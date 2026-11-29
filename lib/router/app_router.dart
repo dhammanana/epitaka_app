@@ -286,7 +286,14 @@ GoRouter buildRouter({GlobalKey<NavigatorState>? navigatorKey}) {
         builder: (context, state) {
           final bookId = state.pathParameters['bookId']!;
           final bookName = state.uri.queryParameters['bookName'] ?? bookId;
-          return OutlineScreen(bookId: bookId, bookName: bookName);
+          final currentParaId = int.tryParse(
+            state.uri.queryParameters['currentParaId'] ?? '',
+          );
+          return OutlineScreen(
+            bookId: bookId,
+            bookName: bookName,
+            currentParaId: currentParaId,
+          );
         },
       ),
     ],

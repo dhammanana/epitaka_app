@@ -28,12 +28,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import 'package:epitaka/core/database/epitaka_database.dart';
 import 'package:epitaka/core/providers/database_provider.dart';
 import 'package:epitaka/core/providers/settings_provider.dart';
 import 'package:epitaka/core/utils/app_localizations.dart';
 import 'package:epitaka/features/contents/screens/contents_screen.dart';
+import 'package:epitaka/features/outline/screens/outline_screen.dart';
+import 'package:epitaka/shared/widgets/filter_list_nav.dart';
 import 'package:epitaka/features/reader/providers/reader_tabs_provider.dart';
 import 'package:epitaka/router/app_router.dart';
 
@@ -193,6 +196,16 @@ void main() {
 
     await openContents(tester);
 
+    // The tab's stored paragraph is the one covering the top band of the
+    // viewport: after the jump the paragraph above the heading peeks in at
+    // the very top, and the old topmost-visible rule stored that one.
+    expect(
+      container.read(readerTabsProvider).activeTab!.currentParaId,
+      _targetParaId,
+      reason: 'the tab stores the heading jumped to, not the paragraph '
+          'peeking in above it',
+    );
+
     // The full-screen ContentsScreen was pushed by the router.
     expect(find.byType(ContentsScreen), findsOneWidget);
 
@@ -234,27 +247,32 @@ void main() {
           reason: 'non-current heading must keep the default weight');
     }
 
-    // 4) The TOC list really scrolled (offset > 0), not just "lucky" layout.
-    // The list that holds the headings; the always-visible search box
-    // (spec I) has a Scrollable of its own.
-    final scrollable = tester.state<ScrollableState>(
-      find
-          .ancestor(
-            of: find
-                .descendant(
-                  of: find.byType(ContentsScreen),
-                  matching: find.textContaining('Heading'),
-                )
-                .first,
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(scrollable.position.pixels, greaterThan(0),
-        reason: 'TOC list must auto-scroll down to the current heading');
+    // (After a jumpTo the inner position reads 0, so "the list really
+    // scrolled" is asserted by the row rect in contents_scroll_to_current
+    // and contents_current_heading tests.)
 
     // Flush the reader's debounced reading-history save timer so the test
     // ends without pending timers.
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('the Outline button passes the paragraph being read',
+      (tester) async {
+    await pumpReader(tester, initialParaId: _targetParaId);
+
+    await tester.tap(find.byIcon(Icons.account_tree_outlined));
+    // Not pumpAndSettle: the Outline's loader first waits on the English
+    // translation database, which this test does not override, so its
+    // loading indicator does not stop.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      tester.widget<OutlineScreen>(find.byType(OutlineScreen)).currentParaId,
+      _targetParaId,
+      reason: 'the Outline opens on the heading jumped to',
+    );
+
     await tester.pump(const Duration(seconds: 4));
   });
 
@@ -281,23 +299,34 @@ void main() {
       expect(style.fontWeight, FontWeight.w400);
     }
 
-    // Nothing to scroll to.
-    // The list that holds the headings; the always-visible search box
-    // (spec I) has a Scrollable of its own.
-    final scrollable = tester.state<ScrollableState>(
+    // Nothing to scroll to. After a jumpTo the inner position reads 0, so
+    // the check is the list's rect: the first heading at the top of the
+    // list (no restored offset). The search box
+    // above has a Scrollable of its own, hence the descendant finder. The
+    // first heading in this book is Heading 5 (headings every 5th para).
+    final list = tester.getRect(
       find
-          .ancestor(
-            of: find
-                .descendant(
-                  of: find.byType(ContentsScreen),
-                  matching: find.textContaining('Heading'),
-                )
-                .first,
-            matching: find.byType(Scrollable),
+          .descendant(
+            of: find.byType(ContentsScreen),
+            matching: find.byType(ScrollablePositionedList),
           )
           .first,
     );
-    expect(scrollable.position.pixels, 0);
+    // Measure the row, not the text: the text sits 12 px inside the
+    // row's own padding, under the list's 16 px top padding.
+    final row = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Heading 5'),
+            matching: find.byType(FilterNavRow),
+          )
+          .first,
+    );
+    expect(
+      row.top,
+      closeTo(list.top + 16, 1.0),
+      reason: 'no position: list at its top',
+    );
 
     await tester.pump(const Duration(seconds: 4));
   });

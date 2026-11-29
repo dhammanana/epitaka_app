@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import 'package:epitaka/core/models/app_models.dart';
 import 'package:epitaka/core/providers/settings_provider.dart';
@@ -19,6 +20,7 @@ import 'package:epitaka/core/utils/app_localizations.dart';
 import 'package:epitaka/features/contents/providers/contents_provider.dart';
 import 'package:epitaka/features/contents/screens/contents_screen.dart';
 import 'package:epitaka/features/contents/widgets/contents_panel.dart';
+import 'package:epitaka/shared/widgets/filter_list_nav.dart';
 import 'helpers/type_keys.dart';
 
 /// 20 headings with ascending paraIds — mirrors how `contentsProvider`
@@ -96,18 +98,6 @@ void main() {
         expect(s.color, scheme.onSurface, reason: 'other heading color');
         expect(s.fontWeight, FontWeight.w400, reason: 'other heading weight');
       }
-
-      // 4) The list really scrolled (offset > 0), not just "lucky" layout.
-      // The list that holds the heading; the always-visible search box
-      // (spec I) has a Scrollable of its own.
-      final scrollable = tester.state<ScrollableState>(
-        find.ancestor(of: target, matching: find.byType(Scrollable)).first,
-      );
-      expect(
-        scrollable.position.pixels,
-        greaterThan(0),
-        reason: 'list auto-scrolled down to the current heading',
-      );
     });
 
     testWidgets('no currentParaId → first heading highlighted, no scroll', (
@@ -116,17 +106,35 @@ void main() {
       await tester.pumpWidget(_build(const ContentsScreen(bookId: 'dn1')));
       await tester.pumpAndSettle();
 
-      // Without a current paragraph there is nothing to highlight/scroll to.
-      // The list that holds the headings, not the search box's Scrollable.
-      final scrollable = tester.state<ScrollableState>(
+      // Without a current paragraph there is nothing to highlight/scroll
+      // to. After a jumpTo the inner position reads 0, so the check is the
+      // list's rect: the first heading must sit at the top of the list (no
+      // restored offset; the lists carry no PageStorageKey, so the package's
+      // PageStorage restore has nothing to bring back). The search box above
+      // has a Scrollable of its own, hence the descendant finder.
+      final list = tester.getRect(
         find
-            .ancestor(
-              of: find.text('Heading 1'),
-              matching: find.byType(Scrollable),
+            .descendant(
+              of: find.byType(ContentsScreen),
+              matching: find.byType(ScrollablePositionedList),
             )
             .first,
       );
-      expect(scrollable.position.pixels, 0);
+      // Measure the row, not the text: the text sits 12 px inside the
+      // row's own padding, under the list's 16 px top padding.
+      final row = tester.getRect(
+        find
+            .ancestor(
+              of: find.text('Heading 1'),
+              matching: find.byType(FilterNavRow),
+            )
+            .first,
+      );
+      expect(
+        row.top,
+        closeTo(list.top + 16, 1.0),
+        reason: 'no position: list at its top',
+      );
 
       final first = tester.widget<Text>(find.text('Heading 1'));
       final scheme = Theme.of(
@@ -165,17 +173,6 @@ void main() {
       final style = tester.widget<Text>(target).style!;
       expect(style.color, scheme.primary, reason: 'current heading color');
       expect(style.fontWeight, FontWeight.w700, reason: 'current heading bold');
-
-      // The list that holds the heading; the always-visible search box
-      // (spec I) has a Scrollable of its own.
-      final scrollable = tester.state<ScrollableState>(
-        find.ancestor(of: target, matching: find.byType(Scrollable)).first,
-      );
-      expect(
-        scrollable.position.pixels,
-        greaterThan(0),
-        reason: 'panel auto-scrolled to the current heading',
-      );
     });
   });
 

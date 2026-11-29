@@ -108,11 +108,13 @@ class ReaderTtsController {
     final positions = positionsFor(activeTab.bookId);
     int startParaIndex = 0;
 
-    // Use canonical viewport-aware paragraph resolution so the beginning
-    // paragraph of the current screen is accurately detected across platforms
-    // (accounting for app bar collapse, header insets, and safe areas).
+    // The paragraph covering the top band of the viewport (the same rule
+    // the tab stores). Unlike the old `threshold: 0.0` call, a paragraph
+    // whose top has scrolled past counts while it still covers the band, so
+    // TTS restarts at that paragraph's first line rather than at the next
+    // paragraph whose top is fully on screen.
     final currentParaId =
-        position_utils.getCurrentParaId(positions, readerState, threshold: 0.0) ??
+        position_utils.getReadingParaId(positions, readerState) ??
         activeTab.currentParaId ??
         activeTab.initialParaId;
 

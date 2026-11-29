@@ -33,7 +33,8 @@ import '../providers/reader_provider.dart';
 import '../providers/reader_selection_notifier.dart';
 import '../providers/reader_tabs_provider.dart';
 import '../providers/reader_tts_sync_provider.dart';
-import '../utils/reader_position_utils.dart' show getCurrentParaId;
+import '../utils/reader_position_utils.dart'
+    show getReadingParaId, readingParaIndex;
 import '../utils/reader_word_hit_test.dart' show ReaderLineMetadata;
 
 /// Owns the reader's scroll controllers, position tracking, jumping, and
@@ -49,6 +50,7 @@ class ReaderScrollController {
     this.onFirstVisiblePosition,
     this.contentRoot,
     this.onAnyPositions,
+    this.clock = DateTime.now,
   });
 
   /// Riverpod reference for provider reads/writes.
@@ -77,9 +79,10 @@ class ReaderScrollController {
   )
   onTtsManualScroll;
 
-  /// Called once per book when a new topmost paragraph first becomes
-  /// visible (used by the screen for tab-switch timing + position logs).
-  final void Function(String bookId, int topIndex, int paraId)?
+  /// Called once per book when the reading paragraph ([getReadingParaId],
+  /// the one covering the top band) first becomes a new paragraph (used by
+  /// the screen for tab-switch timing + position logs).
+  final void Function(String bookId, int readingIndex, int paraId)?
   onFirstVisiblePosition;
 
   /// The active tab's drawn reader content. Side-by-side line jumps measure
@@ -91,6 +94,11 @@ class ReaderScrollController {
   /// Called first on every position change of any book's list, before the
   /// guards below (the columns sync needs every column's moves).
   final void Function(String bookId)? onAnyPositions;
+
+  /// The position throttle's clock. A test replaces it, because a frame
+  /// dropped by the throttle depends on real time between two reports and
+  /// cannot be produced on demand otherwise.
+  final DateTime Function() clock;
 
   // One controller/listener pair per open book tab.
   final Map<String, ItemScrollController> _itemScrollControllers = {};
@@ -195,6 +203,13 @@ class ReaderScrollController {
   /// frequently. Per book because columns scroll together.
   final Map<String, DateTime> _lastPositionThrottle = {};
   static const Duration _kPositionThrottleDuration = Duration(milliseconds: 50);
+
+  /// Trailing pass per book: when the throttle drops a report, one timer
+  /// runs an unthrottled pass over the positions the list holds when it
+  /// fires. The resting position after an animated jump or a fling follows
+  /// the frame before it by about 16 ms, so without it the last report of
+  /// the burst was always dropped and the tab kept a mid-scroll paragraph.
+  final Map<String, Timer> _trailingPositionTimers = {};
 
   /// The item positions of the reader list for [bookId], or null when the
   /// tab has no mounted list yet (no listener is created by this getter).
@@ -379,7 +394,7 @@ class ReaderScrollController {
     }
 
     // Throttle: skip heavy work if called too frequently (e.g. every scroll frame)
-    final now = DateTime.now();
+    final now = clock();
     final lastThrottle = _lastPositionThrottle[bookId];
     final shouldThrottle =
         lastThrottle != null &&
@@ -418,6 +433,7 @@ class ReaderScrollController {
 
     // When throttled, skip all provider writes but keep _preciseScrollOffset
     if (shouldThrottle && _lastScrollParaId[bookId] != null) {
+      _scheduleTrailingPass(bookId);
       if (!isActive) return;
       // Still update visible range for selection auto-scroll
       if (visible.isNotEmpty) {
@@ -437,15 +453,20 @@ class ReaderScrollController {
     final tabIndex = tabsState.tabs.indexWhere((t) => t.bookId == bookId);
     if (tabIndex >= 0) {
       final readerState = ref.read(readerDataProvider(bookId));
-      if (topIndex >= 0 && topIndex < readerState.paragraphs.length) {
-        final para = readerState.paragraphs[topIndex];
+      // The paragraph being read (the one covering the top band), not the
+      // topmost visible one: after a jump the paragraph above the target
+      // peeks in at the very top, and storing that made Contents and
+      // Outline mark the row before the one tapped.
+      final readingIndex = readingParaIndex(positions, readerState) ?? -1;
+      if (readingIndex >= 0 && readingIndex < readerState.paragraphs.length) {
+        final para = readerState.paragraphs[readingIndex];
         final visibleParaId = para.paraId;
         final visibleLineId = para.lines.isNotEmpty
             ? para.lines.first.lineId
             : null;
 
         if (_lastScrollParaId[bookId] != visibleParaId) {
-          onFirstVisiblePosition?.call(bookId, topIndex, visibleParaId);
+          onFirstVisiblePosition?.call(bookId, readingIndex, visibleParaId);
           _lastScrollParaId[bookId] = visibleParaId;
 
           ref
@@ -497,6 +518,7 @@ class ReaderScrollController {
     double alignment = 0.0,
     int? lineId,
     int retryCount = 0,
+    double? restoreOffset,
   }) async {
     // Suppress app bar during this programmatic scroll
     beginControlledScroll();
@@ -557,6 +579,18 @@ class ReaderScrollController {
       }
     }
 
+    // A tab's saved offset is the TOP visible paragraph's index plus its
+    // leading edge, while its paragraph id is the one being read, which
+    // can sit below the top one. Pairing that id with the offset's edge
+    // shifted the restore by the top paragraph's height, so a restore
+    // takes both index and edge from the offset. It is decoded here, after
+    // the load wait, because at start-up the restore is scheduled before
+    // the book's paragraphs may have loaded.
+    if (restoreOffset != null && state.paragraphs.isNotEmpty) {
+      index = restoreOffset.ceil().clamp(0, state.paragraphs.length - 1);
+      alignment = restoreOffset - restoreOffset.ceil();
+    }
+
     final controller = _itemScrollControllers[bookId];
     if (controller == null || !controller.isAttached) {
       // Bounded retry: if the controller never attaches (e.g. the list is
@@ -592,6 +626,7 @@ class ReaderScrollController {
           alignment: alignment,
           lineId: lineId,
           retryCount: retryCount + 1,
+          restoreOffset: restoreOffset,
         ).then((_) => endControlledScroll());
       });
       return;
@@ -1124,14 +1159,15 @@ class ReaderScrollController {
     endControlledScroll();
   }
 
-  /// Get the paraId of the paragraph the user is actually reading: the first
-  /// paragraph whose leading edge is >= 0.0 (top fully scrolled past the
-  /// viewport top). See [getCurrentParaId] for why 0.0 rather than the
-  /// topmost visible paragraph.
+  /// Get the [paraId] of the paragraph being read: the one covering the
+  /// top band of the viewport ([getReadingParaId]). Used by the Contents
+  /// and Outline openers, which must name the paragraph the tab stores, not
+  /// the topmost visible one. (The jump sheet's action controller keeps
+  /// `getCurrentParaId` at its own threshold.)
   int? currentParaId(String bookId) {
     final positions = _itemPositionsListeners[bookId]?.itemPositions.value;
     final readerState = ref.read(readerDataProvider(bookId));
-    return getCurrentParaId(positions, readerState, threshold: 0.0);
+    return getReadingParaId(positions, readerState);
   }
 
   // ── Reading History ──────────────────────────────────────────────────
@@ -1160,6 +1196,20 @@ class ReaderScrollController {
     }
   }
 
+  /// One trailing pass for [bookId], restarted on every dropped report so
+  /// that it runs once, after the burst: the list's positions then are the
+  /// resting ones. The pass must not be dropped again, so the throttle
+  /// timestamp is cleared first.
+  void _scheduleTrailingPass(String bookId) {
+    _trailingPositionTimers[bookId]?.cancel();
+    _trailingPositionTimers[bookId] = Timer(_kPositionThrottleDuration, () {
+      _trailingPositionTimers.remove(bookId);
+      if (!isMounted()) return;
+      _lastPositionThrottle.remove(bookId);
+      onPositionsChanged(bookId);
+    });
+  }
+
   void _scheduleSaveHistory(String bookId, String? bookName, int paraId) {
     if (_lastSavedParaIdPerBook[bookId] == paraId) return;
     _lastSavedParaIdPerBook[bookId] = paraId;
@@ -1181,6 +1231,10 @@ class ReaderScrollController {
       timer.cancel();
     }
     _saveHistoryTimers.clear();
+    for (final timer in _trailingPositionTimers.values) {
+      timer.cancel();
+    }
+    _trailingPositionTimers.clear();
     for (final entry in _itemPositionsListeners.entries) {
       final listener = _positionsListenerRefs[entry.key];
       if (listener != null) {
