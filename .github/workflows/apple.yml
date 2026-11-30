@@ -195,6 +195,10 @@ jobs:
               cp "$RUNNER_TEMP/profile" "$dir/$uuid.$ext"
             done
 
+            # Kept for the macOS step, which embeds the raw profile in the app
+            # by hand (exportArchive cannot be used there).
+            cp "$RUNNER_TEMP/profile" "$RUNNER_TEMP/${prefix}.provisionprofile"
+
             echo "${prefix}_PROFILE_NAME=$name" >> "$GITHUB_ENV"
             echo "${prefix} profile: $name ($appid)"
           }
@@ -338,9 +342,17 @@ jobs:
             --apple-id "$ASC_APP_ID" \
             --apiKey "$APPLE_KEY_ID" --apiIssuer "$APPLE_ISSUER_ID"
 
-      # The archive is signed only to run; the export signs it again with
-      # the distribution certificate and the Mac App Store profile.
-      - name: Build and export macOS
+      # xcodebuild -exportArchive cannot be used for the Mac App Store build:
+      # with manual signing it pushes the Mac App Store profile onto every
+      # nested framework (CSQLite, flutter_tts, OrderedSet, ...), and those
+      # bundles do not support provisioning profiles, so the export fails with
+      # "exportArchive <framework> does not support provisioning profiles".
+      #
+      # So the archived .app is signed here instead: every nested bundle gets
+      # the distribution certificate (no profile), the app itself gets the
+      # certificate, its entitlements and the embedded App Store profile, and
+      # the .pkg is signed with the Mac Installer Distribution certificate.
+      - name: Build and sign macOS package
         if: inputs.platform == 'both' || inputs.platform == 'macos'
         run: |
           set -euo pipefail
@@ -355,25 +367,42 @@ jobs:
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             PROVISIONING_PROFILE_SPECIFIER= PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" archive
 
-          cat > "$RUNNER_TEMP/mac-export.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>export</string>
-            <key>teamID</key><string>${TEAM_ID}</string>
-            <key>signingStyle</key><string>manual</string>
-            <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>provisioningProfiles</key>
-            <dict><key>${BUNDLE_ID}</key><string>${MACOS_PROFILE_NAME}</string></dict>
-          </dict>
-          </plist>
-          EOF
+          APP="build/macos/Runner.xcarchive/Products/Applications/epitaka.app"
+          test -d "$APP" || { echo "::error::archived .app not found at $APP"; exit 1; }
 
-          xcodebuild -exportArchive -archivePath build/macos/Runner.xcarchive \
-            -exportOptionsPlist "$RUNNER_TEMP/mac-export.plist" \
-            -exportPath build/macos/export
+          identity() {
+            security find-identity -v | sed -E 's/^[^\"]*\"([^\"]+)\".*/\1/' | grep -m1 -- "$1" || true
+          }
+          APP_SIGN_ID=$(identity 'Apple Distribution')
+          INSTALLER_ID=$(identity 'Installer')
+          [ -n "$APP_SIGN_ID" ] || { echo "::error::No Apple Distribution identity in the keychain"; exit 1; }
+          [ -n "$INSTALLER_ID" ] || { echo "::error::No Mac Installer Distribution identity in the keychain"; exit 1; }
+          echo "app identity:       $APP_SIGN_ID"
+          echo "installer identity: $INSTALLER_ID"
+
+          # Deepest bundles first, so signing a parent never invalidates a
+          # child that was signed earlier.
+          find "$APP/Contents" -depth \
+            \( -name "*.framework" -o -name "*.app" -o -name "*.appex" \
+               -o -name "*.xpc" -o -name "*.dylib" -o -name "*.so" \) \
+            -print0 |
+          while IFS= read -r -d '' item; do
+            codesign --force --timestamp --sign "$APP_SIGN_ID" "$item"
+          done
+
+          cp "$RUNNER_TEMP/MACOS.provisionprofile" "$APP/Contents/embedded.provisionprofile"
+
+          codesign --force --timestamp --sign "$APP_SIGN_ID" \
+            --entitlements macos/Runner/Release.entitlements \
+            --generate-entitlement-der "$APP"
+
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+          mkdir -p build/macos/export
+          productbuild --component "$APP" /Applications \
+            --sign "$INSTALLER_ID" --timestamp \
+            build/macos/export/ePitaka.pkg
+          pkgutil --check-signature build/macos/export/ePitaka.pkg
           ls -l build/macos/export
 
       - name: Upload macOS
