@@ -39,6 +39,20 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!--
+	  ePitaka asks only for notifications. permission_handler compiles every
+	  permission into the iOS binary, so App Store Connect's scan (ITMS-90683)
+	  demands a purpose string for each API it links against even though the
+	  app never calls it.
+	-->
+	<key>NSCameraUsageDescription</key>
+	<string>ePitaka does not use the camera. This entry is required because a bundled system library references the camera API.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ePitaka does not record audio. This entry is required because a bundled system library references the microphone API.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ePitaka does not open your photo library. This entry is required because a bundled system library references the photo library API.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ePitaka does not use your location. This entry is required because a bundled system library references the location API.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
