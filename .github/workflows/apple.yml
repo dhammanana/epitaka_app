@@ -217,9 +217,15 @@ jobs:
         run: |
           set -euo pipefail
           export API_PRIVATE_KEYS_DIR="$HOME/.appstoreconnect/private_keys"
-          OUT=$(xcrun altool --list-apps --apiKey "$APPLE_KEY_ID" \
-            --apiIssuer "$APPLE_ISSUER_ID" --output-format json 2>&1 | sed -n '/^{/,$p')
-          test -n "$OUT" || { echo "::error::Could not authenticate the App Store Connect API key"; exit 1; }
+          RAW=$(xcrun altool --list-apps --apiKey "$APPLE_KEY_ID" \
+            --apiIssuer "$APPLE_ISSUER_ID" --output-format json 2>&1 || true)
+          echo "$RAW"
+          # altool prints a banner line (or an error) before the JSON, and how
+          # it formats the JSON differs between Xcode versions, so the payload
+          # is taken from the first brace to the end rather than line by line.
+          OUT=$(printf '%s' "$RAW" | python3 -c 'import sys; s = sys.stdin.read(); i = s.find("{"); sys.stdout.write(s[i:] if i >= 0 else "")')
+          echo "$OUT" | jq -e . > /dev/null 2>&1 \
+            || { echo "::error::Could not authenticate the App Store Connect API key"; exit 1; }
           echo "$OUT" | jq -r '.applications[] | "\(.Application) — \(.ReservedBundleIdentifier) (\(.Type))"' | sort -u
           if [ "${{ inputs.platform }}" != "macos" ]; then
             echo "$OUT" | jq -e --arg b "$BUNDLE_ID" 'any(.applications[]; .ReservedBundleIdentifier == $b and (.Type | contains("iOS")))' > /dev/null \
