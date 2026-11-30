@@ -1,0 +1,358 @@
+name: Build Apple (iOS & macOS) and upload to App Store Connect
+
+# Ported from tipitaka-pali-reader/.github/workflows/apple.yml.
+#
+# Builds, signs and uploads from GitHub's macOS runner. Signing uses the
+# team's distribution certificate and App Store profiles, kept as secrets;
+# the upload uses the App Store Connect team API key.
+#
+# Secrets (repository or the 'apple' environment):
+#   IOS_CERTIFICATE_BASE64, IOS_CERTIFICATE_PASSWORD
+#       base64 .p12 of "Apple Distribution" (2VX863B4ZS)
+#   MACOS_INSTALLER_CERTIFICATE_BASE64,
+#   MACOS_INSTALLER_CERTIFICATE_PASSWORD
+#       base64 .p12 of "Mac Installer Distribution" / "3rd Party Mac
+#       Developer Installer" (macOS .pkg only)
+#   IOS_PROVISION_PROFILE_BASE64
+#       App Store profile for org.epitaka.app (iOS)
+#   MACOS_PROVISION_PROFILE_BASE64
+#       Mac App Store profile for org.epitaka.app (macOS)
+#   APPLE_KEY_ID, APPLE_ISSUER_ID, APPLE_PRIVATE_KEY
+#       App Store Connect team API key (issuer + .p8)
+#
+# After the upload the build shows in App Store Connect / TestFlight; the
+# What's New text and the review submission are still done there by hand.
+#
+# The macOS app is sandboxed (Release.entitlements), so its Mac App Store
+# profile must allow the App Sandbox and the app's network/file entitlements.
+# The iOS Runner target has no CODE_SIGN_ENTITLEMENTS set, so the iOS profile
+# needs no Associated Domains capability.
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'What to build'
+        required: true
+        default: 'both'
+        type: choice
+        options: [both, ios, macos]
+      upload:
+        description: 'Upload to App Store Connect (off: build and keep the files only)'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  TEAM_ID: 2VX863B4ZS
+  BUNDLE_ID: org.epitaka.app
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.2'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Extract version
+        run: |
+          scripts/app-version.sh >> "$GITHUB_ENV"
+          dart run tool/gen_app_version.dart
+
+      # iOS release builds download translations on demand and bundle no
+      # core DB; the directory still has to exist for the asset declaration.
+      # The macOS build ships the two core DBs, as the DMG build does.
+      - name: Prepare assets/db
+        run: mkdir -p assets/db
+
+      - name: Download macOS core DBs
+        if: inputs.platform == 'both' || inputs.platform == 'macos'
+        run: |
+          set -euo pipefail
+          EPITAKA_URL=$(python3 -c "import json;print(json.load(open('assets/translations_manifest.json'))['core']['epitaka']['url'])")
+          EN_URL=$(python3 -c "import json;print(json.load(open('assets/translations_manifest.json'))['languages']['en']['versions']['default']['url'])")
+
+          curl -fL -o /tmp/epitaka.zip "$EPITAKA_URL"
+          curl -fL -o /tmp/epitaka_en.zip "$EN_URL"
+          unzip -o /tmp/epitaka.zip -d /tmp/epitaka_x
+          unzip -o /tmp/epitaka_en.zip -d /tmp/epitaka_en_x
+          find /tmp/epitaka_x -name '*.db' -exec cp {} assets/db/ \;
+          find /tmp/epitaka_en_x -name '*.db' -exec cp {} assets/db/ \;
+          ls -la assets/db/
+
+          for f in epitaka.db epitaka_en.db; do
+            test -s "assets/db/$f" || { echo "::error::assets/db/$f missing from bundle"; exit 1; }
+          done
+
+      - name: Install CocoaPods
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.platform }}" != "macos" ]; then
+            (cd ios && pod install)
+          fi
+          if [ "${{ inputs.platform }}" != "ios" ]; then
+            (cd macos && pod install)
+          fi
+
+      # A keychain of its own, so codesign never stops to ask.
+      - name: Certificates, profiles and API key
+        env:
+          APPLE_DIST_P12: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          APPLE_P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          APPLE_INSTALLER_P12: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_BASE64 }}
+          APPLE_INSTALLER_P12_PASSWORD: ${{ secrets.MACOS_INSTALLER_CERTIFICATE_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          MACOS_PROFILE: ${{ secrets.MACOS_PROVISION_PROFILE_BASE64 }}
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APPLE_PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          [ -n "$APPLE_DIST_P12" ] || { echo "::error::IOS_CERTIFICATE_BASE64 is empty"; exit 1; }
+          [ -n "$APPLE_KEY_ID" ] || { echo "::error::APPLE_KEY_ID is empty"; exit 1; }
+          [ -n "$APPLE_ISSUER_ID" ] || { echo "::error::APPLE_ISSUER_ID is empty"; exit 1; }
+          [ -n "$APPLE_PRIVATE_KEY" ] || { echo "::error::APPLE_PRIVATE_KEY is empty"; exit 1; }
+
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PW=$(openssl rand -hex 16)
+          security create-keychain -p "$KC_PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PW" "$KC"
+
+          import_p12() {
+            local b64=$1 pass=$2
+            printf '%s' "$b64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$pass" \
+              -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/security
+            rm -f "$RUNNER_TEMP/cert.p12"
+          }
+
+          import_p12 "$APPLE_DIST_P12" "$APPLE_P12_PASSWORD"
+          if [ "${{ inputs.platform }}" != "ios" ]; then
+            [ -n "$APPLE_INSTALLER_P12" ] || { echo "::error::MACOS_INSTALLER_CERTIFICATE_BASE64 is empty"; exit 1; }
+            import_p12 "$APPLE_INSTALLER_P12" "$APPLE_INSTALLER_P12_PASSWORD"
+          fi
+
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KC_PW" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v "$KC"
+
+          # Each profile goes where Xcode looks, and its name is kept for
+          # the export options. The team and app id are checked first, so a
+          # profile for another app fails here rather than at signing.
+          install_profile() {
+            local b64=$1 prefix=$2
+            [ -n "$b64" ] || { echo "::error::${prefix}_PROFILE is empty"; exit 1; }
+            printf '%s' "$b64" | base64 --decode > "$RUNNER_TEMP/profile"
+            security cms -D -i "$RUNNER_TEMP/profile" > "$RUNNER_TEMP/profile.plist"
+
+            local uuid name team appid ext dir
+            uuid=$(plutil -extract UUID raw "$RUNNER_TEMP/profile.plist")
+            name=$(plutil -extract Name raw "$RUNNER_TEMP/profile.plist")
+            team=$(plutil -extract TeamIdentifier.0 raw "$RUNNER_TEMP/profile.plist")
+            # iOS profiles use application-identifier; macOS profiles use the
+            # com.apple.-prefixed key. PlistBuddy's ':' path keeps the dots.
+            if [ "$prefix" = "MACOS" ]; then
+              appid=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.application-identifier" "$RUNNER_TEMP/profile.plist")
+            else
+              appid=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" "$RUNNER_TEMP/profile.plist")
+            fi
+
+            [ "$team" = "$TEAM_ID" ] || {
+              echo "::error::${prefix} profile is for team $team, expected $TEAM_ID"
+              exit 1
+            }
+            case "$appid" in
+              *".$BUNDLE_ID") ;;
+              *) echo "::error::${prefix} profile is for $appid, expected *.$BUNDLE_ID"; exit 1 ;;
+            esac
+
+            ext=$([ "$prefix" = "MACOS" ] && echo provisionprofile || echo mobileprovision)
+            for dir in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
+              mkdir -p "$dir"
+              cp "$RUNNER_TEMP/profile" "$dir/$uuid.$ext"
+            done
+
+            echo "${prefix}_PROFILE_NAME=$name" >> "$GITHUB_ENV"
+            echo "${prefix} profile: $name ($appid)"
+          }
+
+          if [ "${{ inputs.platform }}" != "macos" ]; then
+            install_profile "$IOS_PROFILE" IOS
+          fi
+          if [ "${{ inputs.platform }}" != "ios" ]; then
+            install_profile "$MACOS_PROFILE" MACOS
+          fi
+
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s\n' "$APPLE_PRIVATE_KEY" \
+            > "$HOME/.appstoreconnect/private_keys/AuthKey_${APPLE_KEY_ID}.p8"
+          chmod 600 "$HOME/.appstoreconnect/private_keys/AuthKey_${APPLE_KEY_ID}.p8"
+
+      # Fail before the long build if the key cannot see this app: a key from
+      # another team gives an authentication error, and a wrong bundle id
+      # gives "no suitable application records" at upload time.
+      - name: Check App Store Connect access
+        env:
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          export API_PRIVATE_KEYS_DIR="$HOME/.appstoreconnect/private_keys"
+          OUT=$(xcrun altool --list-apps --apiKey "$APPLE_KEY_ID" \
+            --apiIssuer "$APPLE_ISSUER_ID" --output-format json 2>&1 | sed -n '/^{/,$p')
+          test -n "$OUT" || { echo "::error::Could not authenticate the App Store Connect API key"; exit 1; }
+          echo "$OUT" | jq -r '.applications[] | "\(.Application) — \(.ReservedBundleIdentifier) (\(.Type))"' | sort -u
+          if [ "${{ inputs.platform }}" != "macos" ]; then
+            echo "$OUT" | jq -e --arg b "$BUNDLE_ID" 'any(.applications[]; .ReservedBundleIdentifier == $b and (.Type | contains("iOS")))' > /dev/null \
+              || { echo "::error::No iOS App Store Connect record for $BUNDLE_ID"; exit 1; }
+          fi
+          if [ "${{ inputs.platform }}" != "ios" ]; then
+            echo "$OUT" | jq -e --arg b "$BUNDLE_ID" 'any(.applications[]; .ReservedBundleIdentifier == $b and (.Type | contains("macOS")))' > /dev/null \
+              || { echo "::error::No macOS App Store Connect record for $BUNDLE_ID"; exit 1; }
+          fi
+
+      # Only the Runner target is switched to the App Store profile; the
+      # pods are left as they are. PRODUCT_BUNDLE_IDENTIFIER is set here
+      # because the Xcode projects still carry the older com.dn.epitaka id.
+      - name: Build and export iOS
+        if: inputs.platform == 'both' || inputs.platform == 'ios'
+        run: |
+          set -euo pipefail
+          flutter build ios --release --config-only \
+            --build-name="$APP_VERSION" --build-number="$APP_BUILD_NUMBER" \
+            --dart-define=APP_VERSION="$APP_VERSION" \
+            --dart-define=APP_BUILD_NUMBER="$APP_BUILD_NUMBER"
+
+          ruby -rxcodeproj -e '
+            p = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+            t = p.targets.find { |x| x.name == "Runner" }
+            c = t.build_configurations.find { |x| x.name == "Release" }
+            s = c.build_settings
+            s["CODE_SIGN_STYLE"] = "Manual"
+            s["DEVELOPMENT_TEAM"] = ENV["TEAM_ID"]
+            s["PRODUCT_BUNDLE_IDENTIFIER"] = ENV["BUNDLE_ID"]
+            s["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+            s["CODE_SIGN_IDENTITY[sdk=iphoneos*]"] = "Apple Distribution"
+            s["PROVISIONING_PROFILE_SPECIFIER"] = ENV["IOS_PROFILE_NAME"]
+            p.save'
+
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/ios/Runner.xcarchive archive
+
+          cat > "$RUNNER_TEMP/ios-export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>${BUNDLE_ID}</key><string>${IOS_PROFILE_NAME}</string></dict>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive -archivePath build/ios/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/ios-export.plist" \
+            -exportPath build/ios/export
+          ls -l build/ios/export
+
+      - name: Upload iOS
+        if: inputs.upload && (inputs.platform == 'both' || inputs.platform == 'ios')
+        env:
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcrun altool --upload-app --type ios \
+            --file build/ios/export/*.ipa \
+            --apiKey "$APPLE_KEY_ID" --apiIssuer "$APPLE_ISSUER_ID"
+
+      # The archive is signed only to run; the export signs it again with
+      # the distribution certificate and the Mac App Store profile.
+      - name: Build and export macOS
+        if: inputs.platform == 'both' || inputs.platform == 'macos'
+        run: |
+          set -euo pipefail
+          flutter build macos --release --config-only \
+            --build-name="$APP_VERSION" --build-number="$APP_BUILD_NUMBER" \
+            --dart-define=APP_VERSION="$APP_VERSION" \
+            --dart-define=APP_BUILD_NUMBER="$APP_BUILD_NUMBER"
+
+          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=macOS' \
+            -archivePath build/macos/Runner.xcarchive \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            PROVISIONING_PROFILE_SPECIFIER= PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" archive
+
+          cat > "$RUNNER_TEMP/mac-export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>${BUNDLE_ID}</key><string>${MACOS_PROFILE_NAME}</string></dict>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive -archivePath build/macos/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/mac-export.plist" \
+            -exportPath build/macos/export
+          ls -l build/macos/export
+
+      - name: Upload macOS
+        if: inputs.upload && (inputs.platform == 'both' || inputs.platform == 'macos')
+        env:
+          APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcrun altool --upload-app --type macos \
+            --file build/macos/export/*.pkg \
+            --apiKey "$APPLE_KEY_ID" --apiIssuer "$APPLE_ISSUER_ID"
+
+      - name: Remove the key and keychain
+        if: always()
+        run: |
+          rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${{ secrets.APPLE_KEY_ID }}.p8"
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+
+      # With upload off, the signed files are kept here for a hand upload.
+      - name: Keep the exported files
+        if: ${{ !inputs.upload }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-export
+          path: |
+            build/ios/export/
+            build/macos/export/
+          if-no-files-found: ignore
