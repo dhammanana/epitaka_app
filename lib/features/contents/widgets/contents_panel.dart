@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../../core/models/app_models.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -12,6 +13,7 @@ import '../../../core/utils/responsive_breakpoint.dart';
 import '../../../core/utils/velthuis.dart';
 import '../../../shared/providers/side_panel_provider.dart';
 import '../../../shared/widgets/filter_list_nav.dart';
+import '../../../shared/widgets/list_row_jump.dart';
 import '../../../shared/widgets/pali_text.dart';
 import '../../../shared/widgets/search_box_actions.dart';
 import '../../../shared/widgets/search_box_decoration.dart';
@@ -48,7 +50,7 @@ class ContentsPanel extends ConsumerStatefulWidget {
 }
 
 class _ContentsPanelState extends ConsumerState<ContentsPanel> {
-  final _scrollController = ScrollController();
+  final _itemScrollController = ItemScrollController();
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   late final _nav = FilterListNav(
@@ -62,7 +64,9 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
   /// path.
   List<HeadingInfo> _found = const [];
 
-  bool _didScrollToCurrent = false;
+  bool _jumpDue = true;
+  bool _wasTree = false;
+  String? _jumpedForBook;
   String _searchQuery = '';
 
   final Set<int> _collapsedParaIds = {};
@@ -91,8 +95,7 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
 
   int? get _effectiveCurrentParaId {
     if (widget.currentParaId != null) return widget.currentParaId;
-    final activeTab = ref.read(readerTabsProvider).activeTab;
-    return activeTab?.currentParaId;
+    return ref.read(readerTabsProvider).activeTab?.currentParaId;
   }
 
   @override
@@ -119,15 +122,13 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
   @override
   void dispose() {
     _rxFilter.dispose();
-    _scrollController.dispose();
     _searchController.dispose();
     _nav.dispose();
     _searchFocusNode.dispose();
     super.dispose();
   }
 
-  int _currentHeadingIndex(List<HeadingInfo> headings) {
-    final currentParaId = _effectiveCurrentParaId;
+  int _currentHeadingIndex(List<HeadingInfo> headings, int? currentParaId) {
     if (currentParaId == null) return -1;
     int result = -1;
     for (var i = 0; i < headings.length; i++) {
@@ -138,18 +139,6 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
       }
     }
     return result;
-  }
-
-  void _scrollToIndex(int index) {
-    if (index < 0 || !_scrollController.hasClients) return;
-    const estimatedItemHeight = 52.0;
-    final viewportHeight = _scrollController.position.viewportDimension;
-    final target =
-        (index * estimatedItemHeight -
-                (viewportHeight / 2) +
-                (estimatedItemHeight / 2))
-            .clamp(0.0, _scrollController.position.maxScrollExtent);
-    _scrollController.jumpTo(target);
   }
 
   List<int?> _computeParents(List<HeadingInfo> headings) {
@@ -245,7 +234,16 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final contentsAsync = ref.watch(contentsProvider(_effectiveBookId));
+    // Watched so a tab change rebuilds the panel and can set a jump due:
+    // the jump must come from this widget's own rebuild, not from a parent
+    // that happens to watch the provider (spec 3).
+    final (tabBookId, tabParaId) = ref.watch(
+      readerTabsProvider.select(
+        (s) => (s.activeTab?.bookId, s.activeTab?.currentParaId),
+      ),
+    );
+    final bookId = widget.bookId ?? tabBookId ?? '';
+    final contentsAsync = ref.watch(contentsProvider(bookId));
     final colors = Theme.of(context).colorScheme;
     final loc = AppLocalizations.of(context);
 
@@ -253,15 +251,11 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, stack) => Center(child: Text(loc.errorMessage('$e'))),
       data: (headings) {
-        final currentIndex = _currentHeadingIndex(headings);
+        final currentIndex = _currentHeadingIndex(
+          headings,
+          widget.currentParaId ?? tabParaId,
+        );
         // Inside panel it's always compact
-
-        if (_searchQuery.isEmpty && !_didScrollToCurrent && currentIndex >= 0) {
-          _didScrollToCurrent = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _scrollToIndex(currentIndex);
-          });
-        }
 
         final parents = _parentsFor(headings);
         // rx: the raw text stays the pattern; it matches titles with
@@ -292,6 +286,23 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
             : [for (final i in visibleIndices) headings[i]];
         _nav.count = _found.length;
         if (_nav.selected >= _found.length) _nav.selected = 0;
+
+        // Jump to the current row when the list shows the unfiltered tree:
+        // on open, after a tab change (new book), and when the filter box
+        // clears (tree returns). Never while the box has text, never after
+        // a collapse (spec 1.3–1.5).
+        // A tab change sets the jump due even when the new book has no
+        // current row yet (no position, or hidden by a collapse): the flag
+        // waits for a build that has one, also when the user comes back.
+        final tree = rxText.isEmpty && query.isEmpty;
+        if (tree && (!_wasTree || _jumpedForBook != bookId)) _jumpDue = true;
+        _wasTree = tree;
+        _jumpedForBook = bookId;
+        final rowIndex = tree ? visibleIndices.indexOf(currentIndex) : -1;
+        if (tree && rowIndex >= 0 && _jumpDue) {
+          _jumpDue = false;
+          jumpListToRow(_itemScrollController, rowIndex);
+        }
 
         return Column(
           children: [
@@ -349,9 +360,13 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
                             .toggle(SidePanelType.outline);
                         return;
                       }
-                      context.push(
-                        '/outline/$_effectiveBookId?bookName=${Uri.encodeComponent(_effectiveBookName)}',
-                      );
+                      var url =
+                          '/outline/$_effectiveBookId?bookName=${Uri.encodeComponent(_effectiveBookName)}';
+                      final currentParaId = _effectiveCurrentParaId;
+                      if (currentParaId != null) {
+                        url += '&currentParaId=$currentParaId';
+                      }
+                      context.push(url);
                     },
                   ),
                 ],
@@ -372,8 +387,8 @@ class _ContentsPanelState extends ConsumerState<ContentsPanel> {
                     )
                   : Focus(
                       focusNode: _nav.listFocus,
-                      child: ListView.builder(
-                        controller: _scrollController,
+                      child: ScrollablePositionedList.builder(
+                        itemScrollController: _itemScrollController,
                         padding: const EdgeInsets.fromLTRB(
                           AppDimensions.xs,
                           AppDimensions.sm,

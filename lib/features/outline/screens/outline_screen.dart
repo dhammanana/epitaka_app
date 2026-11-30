@@ -12,6 +12,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/theme/app_dimensions.dart';
@@ -22,11 +23,13 @@ import '../../../core/utils/platform_info.dart';
 import '../../../core/utils/velthuis.dart';
 import '../../../router/app_router.dart';
 import '../../../shared/widgets/filter_list_nav.dart';
+import '../../../shared/widgets/list_row_jump.dart';
 import '../../../shared/widgets/pali_text.dart';
 import '../../../shared/widgets/search_box_actions.dart';
 import '../../../shared/widgets/search_box_decoration.dart';
 import '../../search/services/regex_search.dart';
 import '../models/outline_models.dart';
+import '../models/outline_rows.dart';
 import '../providers/outline_provider.dart';
 import '../widgets/outline_section_sheet.dart';
 
@@ -34,13 +37,23 @@ class OutlineScreen extends ConsumerStatefulWidget {
   final String bookId;
   final String bookName;
 
-  const OutlineScreen({super.key, required this.bookId, this.bookName = ''});
+  /// Paragraph the reader is at, used to mark and jump to the current
+  /// section when this screen opens. Null opens the Outline as before.
+  final int? currentParaId;
+
+  const OutlineScreen({
+    super.key,
+    required this.bookId,
+    this.bookName = '',
+    this.currentParaId,
+  });
 
   @override
   ConsumerState<OutlineScreen> createState() => _OutlineScreenState();
 }
 
 class _OutlineScreenState extends ConsumerState<OutlineScreen> {
+  final _itemScrollController = ItemScrollController();
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   late final _nav = FilterListNav(
@@ -53,6 +66,11 @@ class _OutlineScreenState extends ConsumerState<OutlineScreen> {
   /// The sections the filter box found, in list order, for the Down-arrow
   /// path.
   List<OutlineItem> _found = const [];
+
+  /// Jump to the current section when the list shows the tree: on open and
+  /// when the filter box clears. The screen's book never changes.
+  bool _jumpDue = true;
+  bool _wasTree = false;
 
   String _searchQuery = '';
 
@@ -104,76 +122,6 @@ class _OutlineScreenState extends ConsumerState<OutlineScreen> {
       item: item,
     );
   }
-
-  /// Flat list of rows to render, honouring collapse state and search.
-  List<_Row> _buildRows(List<OutlineGroup> groups) {
-    // rx: the raw text stays the pattern; it matches titles with exact
-    // diacritics (spec H), in a regex job (spec K). An invalid one filters
-    // to nothing.
-    final rxOn = ref.watch(outlineRegexProvider);
-    final rxText = rxOn && _searchQuery.trim().isNotEmpty ? _searchQuery : '';
-    final valid = rxText.isNotEmpty && regexError(rxText) == null;
-    final flat = [
-      for (final g in groups)
-        for (final s in g.suttas) ...s.items,
-    ];
-    final hits = _rxFilter.hitsFor(
-      valid ? rxText : '',
-      groups,
-      () => [
-        for (final item in flat) [item.title.toLowerCase()],
-      ],
-    );
-    if (rxText.isNotEmpty && (!valid || hits == null)) return const [];
-    final rxItems = rxText.isEmpty
-        ? null
-        : (Set<OutlineItem>.identity()
-            ..addAll([for (final i in hits!) flat[i]]));
-    final query = _searchQuery.trim().isEmpty
-        ? ''
-        : rxOn
-        ? _searchQuery
-        : normalizePaliFuzzy(_searchQuery.trim()).toLowerCase();
-
-    final rows = <_Row>[];
-    for (var gi = 0; gi < groups.length; gi++) {
-      final group = groups[gi];
-      final groupCollapsed = _collapsedGroups.contains(gi);
-
-      if (query.isEmpty) {
-        rows.add(_GroupRow(group: group, index: gi));
-        if (groupCollapsed) continue;
-      }
-
-      for (var si = 0; si < group.suttas.length; si++) {
-        final sutta = group.suttas[si];
-        final suttaCollapsed = _collapsedSuttas.contains(_suttaKey(gi, si));
-
-        // Search: flat match list, no group/sutta headers.
-        if (query.isNotEmpty) {
-          for (final item in sutta.items) {
-            final matches = rxItems != null
-                ? rxItems.contains(item)
-                : normalizePaliFuzzy(item.title).toLowerCase().contains(query);
-            if (matches) rows.add(_ItemRow(item: item));
-          }
-          continue;
-        }
-
-        final visibleItems = suttaCollapsed ? <OutlineItem>[] : sutta.items;
-        if (sutta.title.isNotEmpty && visibleItems.isNotEmpty) {
-          rows.add(_SuttaRow(title: sutta.title));
-        } else if (sutta.title.isEmpty && visibleItems.isNotEmpty) {
-          // Unnamed sutta (e.g. a level-2 item listing directly under the
-          // group) — render items flat.
-        }
-        rows.addAll(visibleItems.map((i) => _ItemRow(item: i)));
-      }
-    }
-    return rows;
-  }
-
-  int _suttaKey(int gi, int si) => gi * 1000 + si;
 
   @override
   Widget build(BuildContext context) {
@@ -235,17 +183,74 @@ class _OutlineScreenState extends ConsumerState<OutlineScreen> {
             );
           }
 
-          final rows = _buildRows(groups);
+          // rx: the raw text stays the pattern; it matches titles with
+          // exact diacritics (spec H), in a regex job (spec K). An invalid
+          // one filters to nothing.
+          final rxOn = ref.watch(outlineRegexProvider);
+          final patternError = rxOn && _searchQuery.trim().isNotEmpty
+              ? regexError(_searchQuery)
+              : null;
+          final query = _searchQuery.trim().isEmpty
+              ? ''
+              : rxOn
+              ? _searchQuery
+              : normalizePaliFuzzy(_searchQuery.trim()).toLowerCase();
+          final rxText = rxOn ? query : '';
+          final flat = [
+            for (final g in groups)
+              for (final s in g.suttas) ...s.items,
+          ];
+          final hits = _rxFilter.hitsFor(
+            rxText.isNotEmpty && patternError == null ? rxText : '',
+            groups,
+            () => [
+              for (final item in flat) [item.title.toLowerCase()],
+            ],
+          );
+          final rxItems = Set<OutlineItem>.identity()
+            ..addAll([
+              if (patternError == null && hits != null)
+                for (final i in hits) flat[i],
+            ]);
+          bool matches(OutlineItem item) => rxText.isNotEmpty
+              ? rxItems.contains(item)
+              : normalizePaliFuzzy(item.title).toLowerCase().contains(query);
+          final rows = buildOutlineRows(
+            groups,
+            collapsedGroups: _collapsedGroups,
+            collapsedSuttas: _collapsedSuttas,
+            matches: matches,
+            searching: query.isNotEmpty,
+          );
           // With a query every row is a found section, in this order.
-          _found = _searchQuery.trim().isEmpty
+          _found = query.isEmpty
               ? const []
               : [
                   for (final row in rows)
-                    if (row is _ItemRow) row.item,
+                    if (row is OutlineItemRow) row.item,
                 ];
           _nav.count = _found.length;
           if (_nav.selected >= _found.length) _nav.selected = 0;
           final total = groups.fold<int>(0, (sum, g) => sum + g.itemCount);
+
+          final current = currentOutlineItem(groups, widget.currentParaId);
+          // Jump to the current row when the list shows the tree (spec 2.3):
+          // on open and when the box clears. Never while the box has text,
+          // never after a collapse; a hidden current row leaves the jump
+          // due for a later build that has a row for it. No book field:
+          // the screen's book never changes.
+          final tree = query.isEmpty;
+          if (tree && !_wasTree) _jumpDue = true;
+          _wasTree = tree;
+          final rowIndex = tree
+              ? rows.indexWhere(
+                  (r) => r is OutlineItemRow && identical(r.item, current),
+                )
+              : -1;
+          if (tree && rowIndex >= 0 && _jumpDue) {
+            _jumpDue = false;
+            jumpListToRow(_itemScrollController, rowIndex);
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -276,7 +281,8 @@ class _OutlineScreenState extends ConsumerState<OutlineScreen> {
                       )
                     : Focus(
                         focusNode: _nav.listFocus,
-                        child: ListView.builder(
+                        child: ScrollablePositionedList.builder(
+                          itemScrollController: _itemScrollController,
                           padding: const EdgeInsets.only(
                             left: AppDimensions.md,
                             right: AppDimensions.md,
@@ -285,7 +291,7 @@ class _OutlineScreenState extends ConsumerState<OutlineScreen> {
                           itemCount: rows.length,
                           itemBuilder: (context, i) => FilterNavRow(
                             selected: _nav.isSelected(i),
-                            child: _buildRow(rows[i], colors),
+                            child: _buildRow(rows[i], current, colors),
                           ),
                         ),
                       ),
@@ -297,9 +303,13 @@ class _OutlineScreenState extends ConsumerState<OutlineScreen> {
     );
   }
 
-  Widget _buildRow(_Row row, ColorScheme colors) {
+  Widget _buildRow(
+    OutlineRow row,
+    OutlineItem? current,
+    ColorScheme colors,
+  ) {
     return switch (row) {
-      _GroupRow(:final group, :final index) => _GroupHeader(
+      OutlineGroupRow(:final group, :final index) => _GroupHeader(
         title: group.title.isEmpty ? widget.bookName : group.title,
         count: group.itemCount,
         collapsed: _collapsedGroups.contains(index),
@@ -312,33 +322,16 @@ class _OutlineScreenState extends ConsumerState<OutlineScreen> {
           });
         },
       ),
-      _SuttaRow(:final title) => _SuttaLabel(title: title, colors: colors),
-      _ItemRow(:final item) => _ItemTile(
+      OutlineSuttaRow(:final sutta) =>
+        _SuttaLabel(title: sutta.title, colors: colors),
+      OutlineItemRow(:final item) => _ItemTile(
         item: item,
+        isCurrent: identical(item, current),
         colors: colors,
         onTap: () => _openItem(item),
       ),
     };
   }
-}
-
-/// A row in the flattened outline list.
-sealed class _Row {}
-
-class _GroupRow extends _Row {
-  final OutlineGroup group;
-  final int index;
-  _GroupRow({required this.group, required this.index});
-}
-
-class _SuttaRow extends _Row {
-  final String title;
-  _SuttaRow({required this.title});
-}
-
-class _ItemRow extends _Row {
-  final OutlineItem item;
-  _ItemRow({required this.item});
 }
 
 /// Intro block: the outline title + section count + search field.
@@ -574,11 +567,15 @@ class _SuttaLabel extends StatelessWidget {
 /// One numbered section row — tap to preview.
 class _ItemTile extends ConsumerWidget {
   final OutlineItem item;
+
+  /// The section the reader is inside: title in the primary color, bold.
+  final bool isCurrent;
   final ColorScheme colors;
   final VoidCallback onTap;
 
   const _ItemTile({
     required this.item,
+    required this.isCurrent,
     required this.colors,
     required this.onTap,
   });
@@ -586,6 +583,12 @@ class _ItemTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final script = ref.watch(settingsProvider.select((s) => s.paliScript));
+    final titleStyle = AppTypography.bodyTranslation.copyWith(
+      color: isCurrent ? colors.primary : colors.onSurface,
+      fontWeight: isCurrent ? FontWeight.w700 : null,
+      fontSize: 14,
+      height: 1.4,
+    );
 
     return InkWell(
       onTap: onTap,
@@ -618,20 +621,12 @@ class _ItemTile extends ConsumerWidget {
               child: item.translated
                   ? Text(
                       item.title.isEmpty ? '—' : item.title,
-                      style: AppTypography.bodyTranslation.copyWith(
-                        color: colors.onSurface,
-                        fontSize: 14,
-                        height: 1.4,
-                      ),
+                      style: titleStyle,
                     )
                   : PaliTextStatic(
                       item.title.isEmpty ? '—' : item.title,
                       script,
-                      style: AppTypography.bodyTranslation.copyWith(
-                        color: colors.onSurface,
-                        fontSize: 14,
-                        height: 1.4,
-                      ),
+                      style: titleStyle,
                     ),
             ),
             const SizedBox(width: 8),

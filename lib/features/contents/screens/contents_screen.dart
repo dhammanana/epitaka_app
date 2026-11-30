@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../../core/models/app_models.dart';
 import '../../../core/providers/settings_provider.dart';
@@ -11,6 +12,7 @@ import '../../../core/utils/pali_search_utils.dart';
 import '../../../core/utils/platform_info.dart';
 import '../../../core/utils/velthuis.dart';
 import '../../../shared/widgets/filter_list_nav.dart';
+import '../../../shared/widgets/list_row_jump.dart';
 import '../../../shared/widgets/pali_text.dart';
 import '../../../shared/widgets/search_box_actions.dart';
 import '../../../shared/widgets/search_box_decoration.dart';
@@ -44,7 +46,7 @@ class ContentsScreen extends ConsumerStatefulWidget {
 }
 
 class _ContentsScreenState extends ConsumerState<ContentsScreen> {
-  final _scrollController = ScrollController();
+  final _itemScrollController = ItemScrollController();
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   late final _nav = FilterListNav(
@@ -58,7 +60,8 @@ class _ContentsScreenState extends ConsumerState<ContentsScreen> {
   /// path.
   List<HeadingInfo> _found = const [];
 
-  bool _didScrollToCurrent = false;
+  bool _jumpDue = true;
+  bool _wasTree = false;
   String _searchQuery = '';
 
   /// paraIds of headings whose children are currently collapsed.
@@ -106,7 +109,6 @@ class _ContentsScreenState extends ConsumerState<ContentsScreen> {
   @override
   void dispose() {
     _rxFilter.dispose();
-    _scrollController.dispose();
     _searchController.dispose();
     _nav.dispose();
     _searchFocusNode.dispose();
@@ -127,22 +129,6 @@ class _ContentsScreenState extends ConsumerState<ContentsScreen> {
       }
     }
     return result;
-  }
-
-  void _scrollToIndex(int index) {
-    if (index < 0 || !_scrollController.hasClients) return;
-    // Rough estimate: each row ~52px. Good enough for the initial jump;
-    // ListView.builder rows aren't uniform-height-guaranteed.
-    const estimatedItemHeight = 52.0;
-    final viewportHeight = _scrollController.position.viewportDimension;
-    // Offset so the target row lands in the middle of the visible area,
-    // not pinned to the very top.
-    final target =
-        (index * estimatedItemHeight -
-                (viewportHeight / 2) +
-                (estimatedItemHeight / 2))
-            .clamp(0.0, _scrollController.position.maxScrollExtent);
-    _scrollController.jumpTo(target);
   }
 
   /// For each heading, the index of its nearest ancestor with a strictly
@@ -268,15 +254,6 @@ class _ContentsScreenState extends ConsumerState<ContentsScreen> {
         data: (headings) {
           final currentIndex = _currentHeadingIndex(headings);
 
-          if (_searchQuery.isEmpty &&
-              !_didScrollToCurrent &&
-              currentIndex >= 0) {
-            _didScrollToCurrent = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _scrollToIndex(currentIndex);
-            });
-          }
-
           final parents = _parentsFor(headings);
           // rx: the raw text stays the pattern; it matches titles with
           // exact diacritics (spec H), in a regex job (spec K). An invalid one
@@ -317,6 +294,20 @@ class _ContentsScreenState extends ConsumerState<ContentsScreen> {
           _nav.count = _found.length;
           if (_nav.selected >= _found.length) _nav.selected = 0;
 
+          // Jump to the current row when the list shows the unfiltered
+          // tree: on open and when the filter box clears (the tree returns
+          // at the current heading, not at the top — spec 1.3–1.5). Never
+          // while the box has text, never after a collapse. The screen's
+          // book never changes, so no book field is kept.
+          final tree = rxText.isEmpty && query.isEmpty;
+          if (tree && !_wasTree) _jumpDue = true;
+          _wasTree = tree;
+          final rowIndex = tree ? visibleIndices.indexOf(currentIndex) : -1;
+          if (tree && rowIndex >= 0 && _jumpDue) {
+            _jumpDue = false;
+            jumpListToRow(_itemScrollController, rowIndex);
+          }
+
           return Column(
             children: [
               // Top bar with title/search toggle and close
@@ -351,8 +342,8 @@ class _ContentsScreenState extends ConsumerState<ContentsScreen> {
                       )
                     : Focus(
                         focusNode: _nav.listFocus,
-                        child: ListView.builder(
-                          controller: _scrollController,
+                        child: ScrollablePositionedList.builder(
+                          itemScrollController: _itemScrollController,
                           padding: EdgeInsets.fromLTRB(
                             listLeftPadding,
                             AppDimensions.md,
@@ -419,9 +410,13 @@ class _ContentsScreenState extends ConsumerState<ContentsScreen> {
               color: colors.onSurfaceVariant,
               tooltip: loc.outline,
               onPressed: () {
-                context.push(
-                  '/outline/${widget.bookId}?bookName=${Uri.encodeComponent(widget.bookName)}',
-                );
+                var url =
+                    '/outline/${widget.bookId}?bookName=${Uri.encodeComponent(widget.bookName)}';
+                final currentParaId = widget.currentParaId;
+                if (currentParaId != null) {
+                  url += '&currentParaId=$currentParaId';
+                }
+                context.push(url);
               },
             ),
             IconButton(

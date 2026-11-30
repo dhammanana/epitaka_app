@@ -1104,10 +1104,13 @@ class AppShortcuts {
       final activeTab = ref.read(readerTabsProvider).activeTab;
       if (activeTab == null) return;
       final readerState = ref.read(readerDataProvider(activeTab.bookId));
-      context.push(
-        '/outline/${activeTab.bookId}'
-        '?bookName=${Uri.encodeComponent(readerState.bookName ?? activeTab.bookId)}',
-      );
+      var url =
+          '/outline/${activeTab.bookId}'
+          '?bookName=${Uri.encodeComponent(readerState.bookName ?? activeTab.bookId)}';
+      // Appended only when set, unlike toggleContents (spec 2.4).
+      final currentParaId = activeTab.currentParaId;
+      if (currentParaId != null) url += '&currentParaId=$currentParaId';
+      context.push(url);
     }
 
     void toggleContents() {

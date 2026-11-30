@@ -334,11 +334,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     }
     final readerState = _toolbarReaderState(activeTab);
     // The TOC must highlight the section the reader is actually in. Use the
-    // live position (first paragraph fully past the viewport top) rather
-    // than the tab's topmost-visible paragraph: after jumping to a heading
-    // the target sits a few percent below the top, so the topmost visible
-    // paragraph is the one ABOVE the jump target and the TOC would
-    // highlight the wrong section.
+    // live reading paragraph (the one covering the top band of the
+    // viewport, see [getReadingParaId]) rather than the tab's stored value:
+    // after jumping to a heading the target sits a few percent below the
+    // top, and a topmost-visible rule would name the paragraph ABOVE the
+    // jump target, so the TOC would highlight the wrong section.
     final currentParaId =
         _scroll.currentParaId(activeTab.bookId) ?? activeTab.currentParaId;
     var url =
@@ -360,9 +360,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       return;
     }
     final readerState = _toolbarReaderState(activeTab);
-    context.push(
-      '/outline/${activeTab.bookId}?bookName=${Uri.encodeComponent(readerState.bookName ?? activeTab.bookId)}',
-    );
+    final currentParaId =
+        _scroll.currentParaId(activeTab.bookId) ?? activeTab.currentParaId;
+    var url =
+        '/outline/${activeTab.bookId}?bookName=${Uri.encodeComponent(readerState.bookName ?? activeTab.bookId)}';
+    if (currentParaId != null) url += '&currentParaId=$currentParaId';
+    context.push(url);
   }
 
   void _handleToolbarSearch() => _toggleInBookSearch();
@@ -598,13 +601,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       onAnyPositions: (bookId) => _sync.onPositions(bookId),
       onTtsManualScroll: (bookId, visible, paragraphs) =>
           _tts.handleManualScroll(bookId, visible, paragraphs),
-      onFirstVisiblePosition: (bookId, topIndex, paraId) {
+      onFirstVisiblePosition: (bookId, readingIndex, paraId) {
         if (_tabSwitchStartMs != null) {
           final posElapsed =
               DateTime.now().millisecondsSinceEpoch - _tabSwitchStartMs!;
           developer.log(
             '[TAB_SW] book=$bookId FIRST visible position in ${posElapsed}ms '
-            'topIndex=$topIndex paraId=$paraId',
+            'readingIndex=$readingIndex paraId=$paraId',
             name: 'epitaka.reader.ui',
           );
           StartupTiming.mark('book first visible: $bookId (paraId=$paraId)');
@@ -1554,11 +1557,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             name: 'epitaka.reader.ui',
           );
         }
+        // restoreOffset: the paragraph comes from the offset, as in
+        // _restoreMountedList; the tab's id is only the fallback.
         _scroll.jumpToParagraph(
           activeTab.bookId,
           targetParaId,
           animate: false,
           alignment: alignment,
+          restoreOffset: offset,
         );
       });
     }

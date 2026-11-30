@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/theme/app_dimensions.dart';
@@ -9,12 +10,14 @@ import '../../../core/utils/pali_script_converter.dart';
 import '../../../core/utils/pali_search_utils.dart';
 import '../../../core/utils/velthuis.dart';
 import '../../../shared/widgets/filter_list_nav.dart';
+import '../../../shared/widgets/list_row_jump.dart';
 import '../../../shared/widgets/pali_text.dart';
 import '../../../shared/widgets/search_box_actions.dart';
 import '../../../shared/widgets/search_box_decoration.dart';
 import '../../reader/providers/reader_tabs_provider.dart';
 import '../../search/services/regex_search.dart';
 import '../models/outline_models.dart';
+import '../models/outline_rows.dart';
 import '../providers/outline_provider.dart';
 import 'outline_section_sheet.dart';
 
@@ -28,6 +31,7 @@ class OutlinePanel extends ConsumerStatefulWidget {
 }
 
 class _OutlinePanelState extends ConsumerState<OutlinePanel> {
+  final _itemScrollController = ItemScrollController();
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   late final _nav = FilterListNav(
@@ -43,6 +47,12 @@ class _OutlinePanelState extends ConsumerState<OutlinePanel> {
   /// The sections the filter box found, in list order, for the Down-arrow
   /// path.
   List<OutlineItem> _found = const [];
+
+  /// Jump to the current section when the list shows the tree: on open,
+  /// after a tab change (new book) and when the filter box clears.
+  bool _jumpDue = true;
+  bool _wasTree = false;
+  String? _jumpedForBook;
 
   String _searchQuery = '';
   final Set<int> _collapsedGroups = {};
@@ -77,8 +87,6 @@ class _OutlinePanelState extends ConsumerState<OutlinePanel> {
     _searchFocusNode.dispose();
     super.dispose();
   }
-
-  int _suttaKey(int gi, int si) => gi * 1000 + si;
 
   void _openItem(String bookId, String bookName, OutlineItem item) {
     showOutlineSectionSheet(
@@ -201,35 +209,72 @@ class _OutlinePanelState extends ConsumerState<OutlinePanel> {
                   : normalizePaliFuzzy(
                       item.title,
                     ).toLowerCase().contains(query);
+              final rows = buildOutlineRows(
+                groups,
+                collapsedGroups: _collapsedGroups,
+                collapsedSuttas: _collapsedSuttas,
+                matches: matches,
+                searching: query.isNotEmpty,
+              );
               // With a query every row is a found section, in this order.
               _found = query.isEmpty
                   ? const []
                   : [
-                      for (final item in flat)
-                        if (matches(item)) item,
+                      for (final row in rows)
+                        if (row is OutlineItemRow) row.item,
                     ];
               _nav.count = _found.length;
               if (_nav.selected >= _found.length) _nav.selected = 0;
+
+              final bookId = activeTab.bookId;
+              final current = currentOutlineItem(
+                groups,
+                activeTab.currentParaId,
+              );
+              // Jump to the current row when the list shows the tree (spec
+              // 2.3): on open, after a tab change, and when the box
+              // clears. Never while the box has text, never after a
+              // collapse; a hidden current row leaves the jump due for a
+              // later build that has a row for it.
+              // A tab change sets the jump due even when the new book has
+              // no current row yet (no position, or hidden by a collapse):
+              // the flag waits for a build that has one, also when the user
+              // comes back.
+              final tree = query.isEmpty;
+              if (tree && (!_wasTree || _jumpedForBook != bookId)) {
+                _jumpDue = true;
+              }
+              _wasTree = tree;
+              _jumpedForBook = bookId;
+              final rowIndex = tree
+                  ? rows.indexWhere(
+                      (r) => r is OutlineItemRow && identical(r.item, current),
+                    )
+                  : -1;
+              if (tree && rowIndex >= 0 && _jumpDue) {
+                _jumpDue = false;
+                jumpListToRow(_itemScrollController, rowIndex);
+              }
+
               return Focus(
                 focusNode: _nav.listFocus,
-                child: ListView.builder(
+                child: ScrollablePositionedList.builder(
+                  itemScrollController: _itemScrollController,
                   padding: const EdgeInsets.fromLTRB(
                     AppDimensions.xs,
                     AppDimensions.sm,
                     AppDimensions.sm,
                     AppDimensions.sm,
                   ),
-                  itemCount: _rowCount(groups, query, matches),
+                  itemCount: rows.length,
                   itemBuilder: (context, i) => FilterNavRow(
                     selected: _nav.isSelected(i),
                     child: _buildRow(
-                      groups,
-                      query,
-                      matches,
-                      i,
+                      rows[i],
+                      current,
                       colors,
                       script,
-                      activeTab.bookId,
+                      bookId,
                       activeTab.bookName,
                     ),
                   ),
@@ -242,103 +287,38 @@ class _OutlinePanelState extends ConsumerState<OutlinePanel> {
     );
   }
 
-  int _rowCount(
-    List<OutlineGroup> groups,
-    String query,
-    bool Function(OutlineItem item) matches,
-  ) {
-    var n = 0;
-    for (var gi = 0; gi < groups.length; gi++) {
-      final group = groups[gi];
-      if (query.isEmpty) {
-        n++;
-        if (_collapsedGroups.contains(gi)) continue;
-      }
-      for (var si = 0; si < group.suttas.length; si++) {
-        final sutta = group.suttas[si];
-        if (query.isNotEmpty) {
-          for (final item in sutta.items) {
-            if (matches(item)) n++;
-          }
-          continue;
-        }
-        if (_collapsedSuttas.contains(_suttaKey(gi, si))) continue;
-        if (sutta.title.isNotEmpty) n++;
-        n += sutta.items.length;
-      }
-    }
-    return n;
-  }
-
   Widget _buildRow(
-    List<OutlineGroup> groups,
-    String query,
-    bool Function(OutlineItem item) matches,
-    int index,
+    OutlineRow row,
+    OutlineItem? current,
     ColorScheme colors,
     Script script,
     String bookId,
     String bookName,
   ) {
-    var n = 0;
-    for (var gi = 0; gi < groups.length; gi++) {
-      final group = groups[gi];
-      if (query.isEmpty) {
-        if (n++ == index) {
-          final collapsed = _collapsedGroups.contains(gi);
-          return _PanelGroupHeader(
-            title: group.title.isEmpty ? bookName : group.title,
-            count: group.itemCount,
-            collapsed: collapsed,
-            colors: colors,
-            onTap: () {
-              setState(() {
-                if (!collapsed) {
-                  _collapsedGroups.add(gi);
-                } else {
-                  _collapsedGroups.remove(gi);
-                }
-              });
-            },
-          );
-        }
-        if (_collapsedGroups.contains(gi)) continue;
-      }
-      for (var si = 0; si < group.suttas.length; si++) {
-        final sutta = group.suttas[si];
-        if (query.isNotEmpty) {
-          for (final item in sutta.items) {
-            if (!matches(item)) continue;
-            if (n++ == index) {
-              return _PanelItemTile(
-                item: item,
-                colors: colors,
-                script: script,
-                onTap: () => _openItem(bookId, bookName, item),
-              );
+    return switch (row) {
+      OutlineGroupRow(:final group, :final index) => _PanelGroupHeader(
+        title: group.title.isEmpty ? bookName : group.title,
+        count: group.itemCount,
+        collapsed: _collapsedGroups.contains(index),
+        colors: colors,
+        onTap: () {
+          setState(() {
+            if (!_collapsedGroups.remove(index)) {
+              _collapsedGroups.add(index);
             }
-          }
-          continue;
-        }
-        if (_collapsedSuttas.contains(_suttaKey(gi, si))) continue;
-        if (sutta.title.isNotEmpty) {
-          if (n++ == index) {
-            return _PanelSuttaLabel(title: sutta.title, colors: colors);
-          }
-        }
-        for (final item in sutta.items) {
-          if (n++ == index) {
-            return _PanelItemTile(
-              item: item,
-              colors: colors,
-              script: script,
-              onTap: () => _openItem(bookId, bookName, item),
-            );
-          }
-        }
-      }
-    }
-    return const SizedBox.shrink();
+          });
+        },
+      ),
+      OutlineSuttaRow(:final sutta) =>
+        _PanelSuttaLabel(title: sutta.title, colors: colors),
+      OutlineItemRow(:final item) => _PanelItemTile(
+        item: item,
+        isCurrent: identical(item, current),
+        colors: colors,
+        script: script,
+        onTap: () => _openItem(bookId, bookName, item),
+      ),
+    };
   }
 }
 
@@ -428,12 +408,16 @@ class _PanelSuttaLabel extends StatelessWidget {
 
 class _PanelItemTile extends StatelessWidget {
   final OutlineItem item;
+
+  /// The section the reader is inside: title in the primary color, bold.
+  final bool isCurrent;
   final ColorScheme colors;
   final Script script;
   final VoidCallback onTap;
 
   const _PanelItemTile({
     required this.item,
+    required this.isCurrent,
     required this.colors,
     required this.script,
     required this.onTap,
@@ -442,6 +426,11 @@ class _PanelItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = item.title.isEmpty ? '—' : item.title;
+    final titleStyle = AppTypography.labelSmall.copyWith(
+      color: isCurrent ? colors.primary : colors.onSurface,
+      fontWeight: isCurrent ? FontWeight.w700 : null,
+      height: 1.4,
+    );
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
@@ -470,21 +459,8 @@ class _PanelItemTile extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: item.translated
-                  ? Text(
-                      title,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: colors.onSurface,
-                        height: 1.4,
-                      ),
-                    )
-                  : PaliTextStatic(
-                      title,
-                      script,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: colors.onSurface,
-                        height: 1.4,
-                      ),
-                    ),
+                  ? Text(title, style: titleStyle)
+                  : PaliTextStatic(title, script, style: titleStyle),
             ),
             const SizedBox(width: 4),
             Icon(
