@@ -49,6 +49,10 @@ permissions:
 env:
   TEAM_ID: 2VX863B4ZS
   BUNDLE_ID: org.epitaka.app
+  # altool on Xcode 26 picks the wrong app when the account holds several
+  # bundle ids: it transfers the archive, reports success, and the build
+  # never arrives. Passing the app's numeric Apple ID is Apple's workaround.
+  ASC_APP_ID: '6830715108'
 
 jobs:
   build:
@@ -331,6 +335,7 @@ jobs:
           set -euo pipefail
           xcrun altool --upload-app --type ios \
             --file build/ios/export/*.ipa \
+            --apple-id "$ASC_APP_ID" \
             --apiKey "$APPLE_KEY_ID" --apiIssuer "$APPLE_ISSUER_ID"
 
       # The archive is signed only to run; the export signs it again with
@@ -380,6 +385,7 @@ jobs:
           set -euo pipefail
           xcrun altool --upload-app --type macos \
             --file build/macos/export/*.pkg \
+            --apple-id "$ASC_APP_ID" \
             --apiKey "$APPLE_KEY_ID" --apiIssuer "$APPLE_ISSUER_ID"
 
       - name: Remove the key and keychain
@@ -388,9 +394,10 @@ jobs:
           rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_${{ secrets.APPLE_KEY_ID }}.p8"
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
 
-      # With upload off, the signed files are kept here for a hand upload.
+      # The signed files are kept for a hand upload, and to retry the upload
+      # without rebuilding when the upload step itself has to change.
       - name: Keep the exported files
-        if: ${{ !inputs.upload }}
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: apple-export
