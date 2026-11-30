@@ -748,6 +748,14 @@ class AppSettings {
   /// the reader. Defaults to true.
   final bool showBookLinks;
 
+  /// Whether section headings (e.g. "5. Vijjasuttaṁ") are rendered in the
+  /// reader. Defaults to true; hiding them keeps only the running text.
+  final bool showHeadings;
+
+  /// Whether page-break markers (the numbered page badges, e.g. "105") are
+  /// rendered in the reader. Defaults to true.
+  final bool showPageNumbers;
+
   /// Whether the reader app bar + bottom toolbar auto-hide on scroll down
   /// (and reappear on scroll up). Defaults to true (ticked).
   final bool autoHideToolbar;
@@ -769,6 +777,14 @@ class AppSettings {
   /// Extra space added between paragraphs.
   /// Defaults to 8 pixels.
   final int paragraphSpacing;
+
+  /// Left page margin of the reading column in logical pixels.
+  /// Defaults to 12, matching the reader's original fixed inset.
+  final int readingPaddingLeft;
+
+  /// Right page margin of the reading column in logical pixels.
+  /// Defaults to 20, matching the reader's original margin.
+  final int readingPaddingRight;
 
   /// Letter spacing (tracking) for reading content in pixels.
   /// Added between characters of the reader body text.
@@ -878,11 +894,15 @@ class AppSettings {
     this.paliScript = Script.roman,
     this.stripVariantAnnotations = true,
     this.showBookLinks = true,
+    this.showHeadings = true,
+    this.showPageNumbers = true,
     this.autoHideToolbar = true,
     this.wordLookupGesture = WordLookupGesture.singleTap,
     this.textAlign = TextAlignOption.justify,
     this.lineHeight = 0,
     this.paragraphSpacing = 8,
+    this.readingPaddingLeft = 12,
+    this.readingPaddingRight = 20,
     this.letterSpacing = 0,
     this.libraryExpandLevel = LibraryExpandLevel.category,
     this.mdxCollapseByDefault = true,
@@ -938,10 +958,14 @@ class AppSettings {
     TextAlignOption? textAlign,
     int? lineHeight,
     int? paragraphSpacing,
+    int? readingPaddingLeft,
+    int? readingPaddingRight,
     int? letterSpacing,
     bool? mdxCollapseByDefault,
     bool? stripVariantAnnotations,
     bool? showBookLinks,
+    bool? showHeadings,
+    bool? showPageNumbers,
     bool? autoHideToolbar,
     WordLookupGesture? wordLookupGesture,
     Map<String, String>? translationVersionMap,
@@ -1000,11 +1024,15 @@ class AppSettings {
       textAlign: textAlign ?? this.textAlign,
       lineHeight: lineHeight ?? this.lineHeight,
       paragraphSpacing: paragraphSpacing ?? this.paragraphSpacing,
+      readingPaddingLeft: readingPaddingLeft ?? this.readingPaddingLeft,
+      readingPaddingRight: readingPaddingRight ?? this.readingPaddingRight,
       letterSpacing: letterSpacing ?? this.letterSpacing,
       mdxCollapseByDefault: mdxCollapseByDefault ?? this.mdxCollapseByDefault,
       stripVariantAnnotations:
           stripVariantAnnotations ?? this.stripVariantAnnotations,
       showBookLinks: showBookLinks ?? this.showBookLinks,
+      showHeadings: showHeadings ?? this.showHeadings,
+      showPageNumbers: showPageNumbers ?? this.showPageNumbers,
       autoHideToolbar: autoHideToolbar ?? this.autoHideToolbar,
       wordLookupGesture: wordLookupGesture ?? this.wordLookupGesture,
       translationVersionMap:
@@ -1438,6 +1466,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       stripVariantAnnotations:
           prefs.getBool('strip_variant_annotations') ?? true,
       showBookLinks: prefs.getBool('show_book_links') ?? true,
+      showHeadings: prefs.getBool('show_headings') ?? true,
+      showPageNumbers: prefs.getBool('show_page_numbers') ?? true,
       autoHideToolbar: prefs.getBool('auto_hide_toolbar') ?? true,
       wordLookupGesture: _safeWordLookupGesture(
         prefs.getInt('word_lookup_gesture'),
@@ -1448,6 +1478,14 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
               .clamp(0, TextAlignOption.values.length - 1)],
       lineHeight: (prefs.getInt('line_height') ?? 0).clamp(0, 100),
       paragraphSpacing: (prefs.getInt('paragraph_spacing') ?? 8).clamp(0, 100),
+      readingPaddingLeft: (prefs.getInt('reading_padding_left') ?? 12).clamp(
+        0,
+        80,
+      ),
+      readingPaddingRight: (prefs.getInt('reading_padding_right') ?? 20).clamp(
+        0,
+        80,
+      ),
       letterSpacing: (prefs.getInt('letter_spacing') ?? 0).clamp(0, 10),
       translationVersionMap: _loadTranslationVersionMap(),
       leftPanelWidth: prefs.getDouble('left_panel_width') ?? 0,
@@ -1877,6 +1915,20 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     await _prefs?.setInt('paragraph_spacing', clamped);
   }
 
+  /// Set the left page margin of the reading column in pixels.
+  Future<void> setReadingPaddingLeft(int padding) async {
+    final clamped = padding.clamp(0, 80);
+    state = state.copyWith(readingPaddingLeft: clamped);
+    await _prefs?.setInt('reading_padding_left', clamped);
+  }
+
+  /// Set the right page margin of the reading column in pixels.
+  Future<void> setReadingPaddingRight(int padding) async {
+    final clamped = padding.clamp(0, 80);
+    state = state.copyWith(readingPaddingRight: clamped);
+    await _prefs?.setInt('reading_padding_right', clamped);
+  }
+
   /// Set the letter spacing for reading content in pixels.
   Future<void> setLetterSpacing(int spacing) async {
     final clamped = spacing.clamp(0, 10);
@@ -1896,6 +1948,18 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   /// preference — the persisted value returns on the next app start.
   void setShowBookLinksTemporary(bool value) {
     state = state.copyWith(showBookLinks: value);
+  }
+
+  /// Toggle section headings in the reader.
+  Future<void> setShowHeadings(bool value) async {
+    state = state.copyWith(showHeadings: value);
+    await _prefs?.setBool('show_headings', value);
+  }
+
+  /// Toggle page-break markers (page numbers) in the reader.
+  Future<void> setShowPageNumbers(bool value) async {
+    state = state.copyWith(showPageNumbers: value);
+    await _prefs?.setBool('show_page_numbers', value);
   }
 
   /// Toggle whether the reader app bar + bottom toolbar auto-hide on

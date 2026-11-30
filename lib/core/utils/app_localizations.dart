@@ -138,6 +138,12 @@ class AppLocalizations {
   String get showBookLinks => _t('Show Inline Commentaries');
   String get showBookLinksSubtitle =>
       _t('Show links to inlined commentaries & connected books');
+  String get showSectionHeadings => _t('Show section headings');
+  String get showSectionHeadingsSubtitle =>
+      _t('Titles and numbers like “5. Vijjasuttaṁ”');
+  String get showPageNumbers => _t('Show page numbers');
+  String get showPageNumbersSubtitle =>
+      _t('Page-break markers like “105” in the text');
   String get autoHideToolbar => _t('Auto hide toolbar');
   String get libraryBrowser => _t('Library Browser');
   String get defaultExpandLevel => _t('Default expand level');
@@ -300,6 +306,8 @@ class AppLocalizations {
   String get layout => _t('Layout');
   String get sideBySideView => _t('Side-by-Side View');
   String get sideBySideSubtitle => _t('Show Pāli and translation side by side');
+  String get leftPadding => _t('Left padding');
+  String get rightPadding => _t('Right padding');
   String get copyClipboard => _t('Copy / Clipboard');
   String get quoteFormat => _t('Quote Format');
   String get defaultCopyScope => _t('Default Copy Scope');
@@ -907,6 +915,14 @@ class AppLocalizations {
   String get bookmarkName => _t('Bookmark name');
   String get bookmarkSaved => _t('Bookmark saved:');
   String get failedToSaveBookmark => _t('Failed to save bookmark:');
+  String get bookmarkThisLine => _t('Bookmark this line');
+  String get removeBookmarkHere => _t('Remove bookmark');
+  String get bookmarkRemoved => _t('Bookmark removed');
+
+  // ── Reader tab strip menu ────────────────────────────────────────────
+  String get closeOtherTabs => _t('Close other tabs');
+  String get reopenClosedTab => _t('Reopen closed tab');
+  String get openNewBook => _t('Open new book');
 
   // ── Jump Sheet ───────────────────────────────────────────────────────
   String get connectedBooks => _t('Connected Books');

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../dpd/providers/dpd_database_provider.dart';
+import '../../../core/providers/app_db_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
@@ -16,6 +17,7 @@ import '../../../core/utils/pali_script_converter.dart';
 import '../../../core/utils/platform_info.dart';
 import '../../../core/utils/responsive_breakpoint.dart';
 import '../../../core/utils/startup_timing.dart';
+import '../../annotations/models/annotation.dart';
 import '../../annotations/providers/annotations_provider.dart';
 import '../../annotations/widgets/annotations_panel.dart';
 import '../../../shared/providers/side_panel_provider.dart';
@@ -51,6 +53,7 @@ import '../widgets/display_layout_popup.dart';
 import '../widgets/jump_sheet.dart';
 import '../widgets/reader_ai_sheet.dart';
 import '../widgets/reader_app_bar.dart';
+import '../widgets/reader_bookmark_ribbon.dart';
 import '../widgets/reader_bottom_toolbar.dart';
 import '../widgets/reader_column.dart';
 import '../widgets/reader_content_with_selection.dart';
@@ -828,6 +831,82 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       pageNumber: pageNumber,
       suggestedHeading: suggestedHeading,
     );
+  }
+
+  /// Toggle a bookmark at the line currently being read. The quick ribbon
+  /// calls this: one tap saves the spot, a second tap removes it. The
+  /// bookmarked line flashes its jump highlight so the reader sees exactly
+  /// which line was marked.
+  Future<void> _toggleBookmarkHere(
+    ReaderTabInfo activeTab,
+    ReaderDataState readerState,
+  ) async {
+    final bookId = activeTab.bookId;
+    final paraId = activeTab.currentParaId ?? _scroll.currentParaId(bookId);
+    if (paraId == null) return;
+    final lineId = activeTab.currentLineId;
+    final loc = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      final repo = await ref.read(annotationRepositoryProvider.future);
+      final existing = (await repo.annotationsForBook(
+        bookId,
+      )).where((a) => a.isBookmark && a.paraId == paraId).toList();
+
+      if (existing.isNotEmpty) {
+        for (final bookmark in existing) {
+          await repo.delete(bookmark.id);
+        }
+        ref.invalidate(bookmarksProvider);
+        if (!mounted) return;
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(loc.bookmarkRemoved),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+
+      final bookName = readerState.bookName ?? bookId;
+      final nearby = ref
+          .read(readerDataProvider(bookId).notifier)
+          .findNearbyHeading(paraId);
+      final heading = nearby?.title;
+      final name = heading != null && heading.isNotEmpty
+          ? '$bookName — $heading'
+          : bookName;
+
+      await repo.create(
+        type: AnnotationType.bookmark,
+        bookId: bookId,
+        bookName: bookName,
+        name: name,
+        paraId: paraId,
+        lineId: lineId,
+      );
+      ref.invalidate(bookmarksProvider);
+      if (!mounted) return;
+      _startJumpHighlight(paraId, lineId ?? 1, bookId);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('${loc.bookmarkSaved} $name'),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('${loc.failedToSaveBookmark} $e'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   // ── Reading history persistence lives in [ReaderScrollController] ─────
@@ -1806,6 +1885,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             width: 28,
             child: _buildDragThumb(activeTab.bookId, readerState),
           ),
+          // ── Quick bookmark ribbon (top-right, below the tab strip) ──
+          // One tap bookmarks the line being read; tapping again removes
+          // it. Hidden while the in-book search bar covers the top edge.
+          if (!ref.watch(inBookSearchProvider).showSearchBar)
+            Positioned(
+              top: 8,
+              right: 36,
+              child: ReaderBookmarkRibbon(
+                colors: colors,
+                bookmarked:
+                    (ref.watch(
+                              paragraphAnnotationsProvider(activeTab.bookId),
+                            )[activeTab.currentParaId ?? -1] ??
+                            const <Annotation>[])
+                        .any((a) => a.isBookmark),
+                onTap: () => _toggleBookmarkHere(activeTab, readerState),
+              ),
+            ),
         ],
       );
     }
@@ -1888,7 +1985,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         : null,
                   ),
                 ),
-              const TabStrip(),
+              // A single open tab needs no tab strip — hiding it gives the
+              // reading area more room. It animates away when the last
+              // second tab is closed and reappears when another book is
+              // opened.
+              AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: tabsState.tabs.length > 1
+                    ? const TabStrip()
+                    : const SizedBox.shrink(),
+              ),
               Expanded(
                 child: Stack(
                   children: [

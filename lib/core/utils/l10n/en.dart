@@ -272,6 +272,8 @@ const Map<String, String> en = {
   // ── Reading Options ─────────────────────────────────────────────────
   'Page Numbering': 'Page Numbering',
   'Layout': 'Layout',
+  'Left padding': 'Left padding',
+  'Right padding': 'Right padding',
   'Side-by-Side View': 'Side-by-Side View',
   'Show Pāli and translation side by side':
       'Show Pāli and translation side by side',
@@ -286,6 +288,12 @@ const Map<String, String> en = {
   'Show Inline Commentaries': 'Show Inline Commentaries',
   'Show links to inlined commentaries & connected books':
       'Show links to inlined commentaries & connected books',
+  'Show section headings': 'Show section headings',
+  'Titles and numbers like “5. Vijjasuttaṁ”':
+      'Titles and numbers like “5. Vijjasuttaṁ”',
+  'Show page numbers': 'Show page numbers',
+  'Page-break markers like “105” in the text':
+      'Page-break markers like “105” in the text',
   'Auto hide toolbar': 'Auto hide toolbar',
   'Book ID': 'Book ID',
   'Book Name': 'Book Name',
@@ -594,6 +602,12 @@ const Map<String, String> en = {
   'Bookmark name': 'Bookmark name',
   'Bookmark saved:': 'Bookmark saved:',
   'Failed to save bookmark:': 'Failed to save bookmark:',
+  'Bookmark this line': 'Bookmark this line',
+  'Remove bookmark': 'Remove bookmark',
+  'Bookmark removed': 'Bookmark removed',
+  'Close other tabs': 'Close other tabs',
+  'Reopen closed tab': 'Reopen closed tab',
+  'Open new book': 'Open new book',
   'Connected Books': 'Connected Books',
   'Jump to Page': 'Jump to Page',
   'Page Numbering System': 'Page Numbering System',

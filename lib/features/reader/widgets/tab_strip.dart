@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/app_localizations.dart';
+import '../../../core/utils/responsive_breakpoint.dart';
+import '../../../router/app_router.dart';
+import '../../library/widgets/library_dialog.dart';
 import '../providers/reader_tabs_provider.dart';
 
 /// A horizontal tab strip for open reader books.
@@ -80,6 +85,88 @@ class _TabStripState extends ConsumerState<TabStrip> {
       _localTabs = List.from(next.tabs);
       _localActiveIndex = next.activeIndex;
     });
+  }
+
+  /// Tab context menu: long-press on touch, right-click with a mouse.
+  Future<void> _showTabMenu(int index, Offset globalPosition) async {
+    if (index < 0 || index >= _localTabs.length) return;
+    final loc = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final tabsState = ref.read(readerTabsProvider);
+    final canReopen = ref.read(readerTabsProvider.notifier).canReopenClosedTab;
+    final bookId = _localTabs[index].bookId;
+
+    final overlay =
+        Overlay.of(context, rootOverlay: true).context.findRenderObject()
+            as RenderBox?;
+    if (overlay == null) return;
+
+    final action = await showMenu<_TabMenuAction>(
+      context: context,
+      position: RelativeRect.fromRect(
+        globalPosition & const Size(1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem(
+          value: _TabMenuAction.close,
+          child: _menuRow(Icons.close, loc.close, colors),
+        ),
+        PopupMenuItem(
+          value: _TabMenuAction.closeOthers,
+          enabled: tabsState.tabs.length > 1,
+          child: _menuRow(Icons.tab_unselected, loc.closeOtherTabs, colors),
+        ),
+        PopupMenuItem(
+          value: _TabMenuAction.closeAll,
+          enabled: tabsState.tabs.length > 1,
+          child: _menuRow(Icons.clear_all, loc.closeAllTabs, colors),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: _TabMenuAction.reopen,
+          enabled: canReopen,
+          child: _menuRow(Icons.restore, loc.reopenClosedTab, colors),
+        ),
+        PopupMenuItem(
+          value: _TabMenuAction.openNewBook,
+          child: _menuRow(Icons.library_add_outlined, loc.openNewBook, colors),
+        ),
+      ],
+    );
+
+    if (!mounted || action == null) return;
+    final notifier = ref.read(readerTabsProvider.notifier);
+    final currentIndex = ref
+        .read(readerTabsProvider)
+        .tabs
+        .indexWhere((t) => t.bookId == bookId);
+    switch (action) {
+      case _TabMenuAction.close:
+        if (currentIndex >= 0) notifier.closeTab(currentIndex);
+      case _TabMenuAction.closeOthers:
+        if (currentIndex >= 0) notifier.closeOthers(currentIndex);
+      case _TabMenuAction.closeAll:
+        notifier.closeAll();
+      case _TabMenuAction.reopen:
+        notifier.reopenClosedTab();
+      case _TabMenuAction.openNewBook:
+        _openNewBook();
+    }
+  }
+
+  /// Leave the reader so the user can pick another book: dialog inside the
+  /// desktop shell, back to the library page on mobile.
+  void _openNewBook() {
+    if (ResponsiveBreakpoint.isDesktop(context)) {
+      showLibraryDialog(context);
+      return;
+    }
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.library);
+    }
   }
 
   @override
@@ -179,17 +266,24 @@ class _TabStripState extends ConsumerState<TabStrip> {
                     itemBuilder: (context, index) {
                       final tab = _localTabs[index];
                       final isActive = index == _localActiveIndex;
-                      return _TabChip(
+                      return GestureDetector(
                         key: ValueKey('tab-${tab.bookId}'),
-                        index: index,
-                        tab: tab,
-                        isActive: isActive,
-                        onTap: () => ref
-                            .read(readerTabsProvider.notifier)
-                            .switchTo(index),
-                        onClose: () => ref
-                            .read(readerTabsProvider.notifier)
-                            .closeTab(index),
+                        behavior: HitTestBehavior.opaque,
+                        onLongPressStart: (details) =>
+                            _showTabMenu(index, details.globalPosition),
+                        onSecondaryTapDown: (details) =>
+                            _showTabMenu(index, details.globalPosition),
+                        child: _TabChip(
+                          index: index,
+                          tab: tab,
+                          isActive: isActive,
+                          onTap: () => ref
+                              .read(readerTabsProvider.notifier)
+                              .switchTo(index),
+                          onClose: () => ref
+                              .read(readerTabsProvider.notifier)
+                              .closeTab(index),
+                        ),
                       );
                     },
                   ),
@@ -244,6 +338,20 @@ class _TabStripState extends ConsumerState<TabStrip> {
   }
 }
 
+/// Actions offered by the tab context menu.
+enum _TabMenuAction { close, closeOthers, closeAll, reopen, openNewBook }
+
+/// One icon + label row inside the tab context menu.
+Widget _menuRow(IconData icon, String label, ColorScheme colors) {
+  return Row(
+    children: [
+      Icon(icon, size: 18, color: colors.onSurfaceVariant),
+      const SizedBox(width: 12),
+      Text(label),
+    ],
+  );
+}
+
 /// Single tab chip in the strip.
 class _TabChip extends StatelessWidget {
   final int index;
@@ -253,7 +361,6 @@ class _TabChip extends StatelessWidget {
   final VoidCallback onClose;
 
   const _TabChip({
-    super.key,
     required this.index,
     required this.tab,
     required this.isActive,

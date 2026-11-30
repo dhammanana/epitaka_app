@@ -93,6 +93,24 @@ class ReaderTabsNotifier extends StateNotifier<ReaderTabsState> {
   /// NEW request (even for the same paragraph) from a stale rebuild.
   int _jumpRequestCounter = 0;
 
+  /// Tabs closed during this session, newest last. Reopening pops the last
+  /// one and restores its reading position. In-memory only — a restart
+  /// starts with an empty stack.
+  final List<ReaderTabInfo> _closedTabs = [];
+
+  /// How many closed tabs are kept for reopening.
+  static const int _maxClosedTabs = 20;
+
+  /// Whether there is a closed tab available to reopen.
+  bool get canReopenClosedTab => _closedTabs.isNotEmpty;
+
+  void _rememberClosed(Iterable<ReaderTabInfo> tabs) {
+    _closedTabs.addAll(tabs);
+    if (_closedTabs.length > _maxClosedTabs) {
+      _closedTabs.removeRange(0, _closedTabs.length - _maxClosedTabs);
+    }
+  }
+
   /// Open a tab (by bookId). If already open, switch to it and update
   /// fields like [searchQuery].
   void openTab(ReaderTabInfo tab) {
@@ -157,8 +175,10 @@ class ReaderTabsNotifier extends StateNotifier<ReaderTabsState> {
   void closeTab(int index) {
     if (state.tabs.isEmpty || index >= state.tabs.length) return;
 
-    final closedBookId = state.tabs[index].bookId;
+    final closedTab = state.tabs[index];
+    final closedBookId = closedTab.bookId;
     final closedColumn = state.columns.indexOf(closedBookId);
+    _rememberClosed([closedTab]);
     final newTabs = [...state.tabs]..removeAt(index);
 
     if (newTabs.isEmpty) {
@@ -446,7 +466,56 @@ class ReaderTabsNotifier extends StateNotifier<ReaderTabsState> {
 
   /// Close all tabs.
   void closeAll() {
+    _rememberClosed(state.tabs);
     state = const ReaderTabsState(tabs: []);
+  }
+
+  /// Close every tab except the one at [index], which becomes the active
+  /// (and only) tab.
+  void closeOthers(int index) {
+    if (index < 0 || index >= state.tabs.length) return;
+    final kept = state.tabs[index];
+    _rememberClosed([
+      for (var i = 0; i < state.tabs.length; i++)
+        if (i != index) state.tabs[i],
+    ]);
+    state = ReaderTabsState(tabs: [kept]);
+  }
+
+  /// Reopen the most recently closed tab, restoring its reading position.
+  /// When that book is already open, focus its tab instead of adding a
+  /// second one (tabs are keyed by book).
+  void reopenClosedTab() {
+    if (_closedTabs.isEmpty) return;
+    final closed = _closedTabs.removeLast();
+    final existingIndex = state.tabs.indexWhere(
+      (t) => t.bookId == closed.bookId,
+    );
+    if (existingIndex >= 0) {
+      switchTo(existingIndex);
+      return;
+    }
+    final paraId = closed.currentParaId ?? closed.initialParaId;
+    final lineId = closed.currentLineId ?? closed.initialLineId;
+    final reopened = ReaderTabInfo(
+      bookId: closed.bookId,
+      bookName: closed.bookName,
+      bookDescription: closed.bookDescription,
+      initialParaId: paraId,
+      initialLineId: lineId,
+      initialJumpId: paraId != null ? ++_jumpRequestCounter : null,
+      searchQuery: closed.searchQuery,
+      searchQueryFuzzy: closed.searchQueryFuzzy,
+      scrollOffset: closed.scrollOffset,
+      currentParaId: closed.currentParaId,
+      currentLineId: closed.currentLineId,
+    );
+    state = ReaderTabsState(
+      tabs: [...state.tabs, reopened],
+      activeIndex: state.tabs.length,
+      columns: state.columns,
+      columnLocks: state.columnLocks,
+    );
   }
 }
 

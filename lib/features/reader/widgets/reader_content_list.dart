@@ -162,6 +162,8 @@ class _ReaderContentConfig {
   final Map<String, LanguageTypography> langTypographies;
   final List<String> enabledLangs;
   final bool showBookLinks;
+  final bool showHeadings;
+  final bool showPageNumbers;
   final Script script;
   final String pageNumberingSystem;
   final double translationFontSize;
@@ -184,6 +186,8 @@ class _ReaderContentConfig {
     required this.langTypographies,
     required this.enabledLangs,
     required this.showBookLinks,
+    required this.showHeadings,
+    required this.showPageNumbers,
     required this.script,
     required this.pageNumberingSystem,
     required this.translationFontSize,
@@ -227,6 +231,8 @@ class _ReaderContentConfig {
       langTypographies: widget.langTypographies,
       enabledLangs: widget.enabledLangs,
       showBookLinks: widget.showBookLinks,
+      showHeadings: settings.showHeadings,
+      showPageNumbers: settings.showPageNumbers,
       script: settings.paliScript,
       pageNumberingSystem: settings.pageNumberingSystem,
       translationFontSize: settings.typography.fontSizeFor(
@@ -258,6 +264,8 @@ class _ReaderContentConfig {
         mapEquals(other.langTypographies, langTypographies) &&
         listEquals(other.enabledLangs, enabledLangs) &&
         other.showBookLinks == showBookLinks &&
+        other.showHeadings == showHeadings &&
+        other.showPageNumbers == showPageNumbers &&
         identical(other.script, script) &&
         other.pageNumberingSystem == pageNumberingSystem &&
         other.translationFontSize == translationFontSize &&
@@ -284,7 +292,7 @@ class _ReaderContentConfig {
     paliTypography,
     Object.hashAllUnordered(langTypographies.keys),
     Object.hashAll(enabledLangs),
-    showBookLinks,
+    Object.hash(showBookLinks, showHeadings, showPageNumbers),
     script,
     pageNumberingSystem,
     translationFontSize,
@@ -354,6 +362,8 @@ class _ReaderContentListState extends State<ReaderContentList> {
     langTypographies: const {},
     enabledLangs: const [],
     showBookLinks: true,
+    showHeadings: true,
+    showPageNumbers: true,
     script: Script.roman,
     pageNumberingSystem: 'vri',
     translationFontSize: 17,
@@ -462,6 +472,8 @@ class _ReaderContentListState extends State<ReaderContentList> {
         enabledLangCodes: config.enabledLangs,
         bookLinks: paraLinks,
         showBookLinks: config.showBookLinks,
+        showHeadings: config.showHeadings,
+        showPageNumbers: config.showPageNumbers,
         searchQuery: slice.searchQuery,
         searchQueryFuzzy: slice.searchQueryFuzzy,
         lookupHighlight: slice.lookupHighlight,
@@ -582,10 +594,13 @@ class _ReaderContentListState extends State<ReaderContentList> {
               // nested layer per paragraph.
               addAutomaticKeepAlives: false,
               addRepaintBoundaries: false,
+              // Horizontal page margins are user-configurable (Reading
+              // options → Layout). Paragraphs add their own small text offset
+              // inside these margins.
               padding: EdgeInsets.fromLTRB(
-                0,
+                widget.settings.readingPaddingLeft.toDouble(),
                 AppDimensions.lg + pad,
-                AppDimensions.marginMobile,
+                widget.settings.readingPaddingRight.toDouble(),
                 120,
               ),
               itemCount: data.paragraphs.length,

@@ -89,6 +89,33 @@ class ReadingOptionsBody extends ConsumerWidget {
                   ref.read(settingsProvider.notifier).setSideBySide(v),
               colors: colors,
             ),
+            _SliderTile(
+              icon: Icons.format_line_spacing,
+              title: loc.paragraphSpacing,
+              value: settings.paragraphSpacing,
+              max: 100,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setParagraphSpacing(v),
+              colors: colors,
+            ),
+            _SliderTile(
+              icon: Icons.format_indent_increase,
+              title: loc.leftPadding,
+              value: settings.readingPaddingLeft,
+              max: 80,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setReadingPaddingLeft(v),
+              colors: colors,
+            ),
+            _SliderTile(
+              icon: Icons.format_indent_decrease,
+              title: loc.rightPadding,
+              value: settings.readingPaddingRight,
+              max: 80,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setReadingPaddingRight(v),
+              colors: colors,
+            ),
           ],
         ),
         const SizedBox(height: AppDimensions.md),
@@ -171,6 +198,24 @@ class ReadingOptionsBody extends ConsumerWidget {
               value: settings.showBookLinks,
               onChanged: (v) =>
                   ref.read(settingsProvider.notifier).setShowBookLinks(v),
+              colors: colors,
+            ),
+            _SwitchTile(
+              icon: Icons.title,
+              title: loc.showSectionHeadings,
+              subtitle: loc.showSectionHeadingsSubtitle,
+              value: settings.showHeadings,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setShowHeadings(v),
+              colors: colors,
+            ),
+            _SwitchTile(
+              icon: Icons.numbers,
+              title: loc.showPageNumbers,
+              subtitle: loc.showPageNumbersSubtitle,
+              value: settings.showPageNumbers,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setShowPageNumbers(v),
               colors: colors,
             ),
           ],
@@ -449,6 +494,69 @@ class _QuoteFormatSectionState extends ConsumerState<_QuoteFormatSection> {
     if (label == pageSystemLabel('thai')) return 'thai';
     if (label == pageSystemLabel('my')) return 'my';
     return 'vri';
+  }
+}
+
+/// Slider row for a pixel-valued reading layout setting.
+class _SliderTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final int value;
+  final int max;
+  final ValueChanged<int> onChanged;
+  final ColorScheme colors;
+
+  const _SliderTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.max,
+    required this.onChanged,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.md,
+        AppDimensions.sm,
+        AppDimensions.md,
+        0,
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: colors.primary),
+              const SizedBox(width: AppDimensions.md),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.labelMedium.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              Text(
+                '$value px',
+                style: AppTypography.labelSmall.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: value.clamp(0, max).toDouble(),
+            min: 0,
+            max: max.toDouble(),
+            divisions: max,
+            label: '$value px',
+            onChanged: (v) => onChanged(v.round()),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -122,6 +122,12 @@ class ReadingParagraph extends StatelessWidget {
   /// When false, linked words are shown as plain text with no chips.
   final bool showBookLinks;
 
+  /// Whether section headings ("5. Vijjasuttaṁ") are rendered.
+  final bool showHeadings;
+
+  /// Whether page-break markers (page number badges, "105") are rendered.
+  final bool showPageNumbers;
+
   /// Per-language version badge labels (e.g. "EN", "MY-N", "TH-V2").
   /// When non-empty, small chips are shown next to each translation block.
   final Map<String, String> translationVersionLabels;
@@ -178,6 +184,17 @@ class ReadingParagraph extends StatelessWidget {
   /// Returns the paragraph spacing to apply between paragraphs.
   double get _paragraphSpacing => paragraphSpacing.toDouble();
 
+  /// A structural heading paragraph. Its first sentence is the heading title
+  /// itself, so that line must not be drawn again as body text.
+  ///
+  /// Level-10 rows are inline section markers ("1.[Ka] …") — their text
+  /// belongs to the body and is never drawn as a heading.
+  bool get _isHeadingParagraph =>
+      paragraph.heading != null && paragraph.heading!.level < 10;
+
+  /// Whether the styled heading block is drawn above the paragraph.
+  bool get _rendersHeading => showHeadings && _isHeadingParagraph;
+
   const ReadingParagraph({
     super.key,
     required this.paragraph,
@@ -196,6 +213,8 @@ class ReadingParagraph extends StatelessWidget {
     this.enabledLangCodes = const [],
     this.bookLinks = const {},
     this.showBookLinks = true,
+    this.showHeadings = true,
+    this.showPageNumbers = true,
     this.translationVersionLabels = const {},
     this.searchQuery,
     this.searchQueryFuzzy = true,
@@ -245,7 +264,7 @@ class ReadingParagraph extends StatelessWidget {
         if (isFirst) _buildBookTitle(context, colors),
 
         // Heading (if this paragraph starts a new section)
-        if (paragraph.heading != null)
+        if (_rendersHeading)
           _buildHeading(context, paragraph.heading!, colors),
 
         // Page break marker at paragraph page start. In lineByLine mode the
@@ -254,7 +273,8 @@ class ReadingParagraph extends StatelessWidget {
         // marker when a page break falls mid-paragraph. The joined/side-by-side
         // modes have no per-line anchors, so they keep this paragraph-level
         // marker.
-        if (displayMode != ParagraphDisplayMode.lineByLine &&
+        if (showPageNumbers &&
+            displayMode != ParagraphDisplayMode.lineByLine &&
             paragraph.isPageStart &&
             paragraph.pageNumber != null)
           _buildPageBreakMarker(paragraph.pageNumber!, colors),
@@ -269,7 +289,9 @@ class ReadingParagraph extends StatelessWidget {
           _buildContentBlock(context, colors)
         else if (!showPali || !showTranslation)
           Padding(
-            padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+            // 8px matches the lined modes' text offset (3px line + 5px gap)
+            // inside the reader list's configurable page margin.
+            padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
             child: _buildContentBlock(context, colors),
           )
         else
@@ -508,7 +530,9 @@ class ReadingParagraph extends StatelessWidget {
     ColorScheme colors,
   ) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4, top: 4, bottom: 4),
+      // The horizontal page margin now comes from the reader list, so only
+      // the accent line's own inset (3px border + 5px padding) remains.
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
       child: Container(
         decoration: BoxDecoration(
           border: Border(
@@ -567,11 +591,11 @@ class ReadingParagraph extends StatelessWidget {
         ],
       );
     }
-    // Side-by-side has no vertical accent line, so it needs its own left
-    // inset — otherwise the text sits flush to the screen edge on mobile.
-    // 12 matches the text offset of the lined modes (4 outer + 3 line + 5 gap).
+    // Side-by-side has no vertical accent line, so it needs an 8px inset to
+    // match the text offset of the lined modes (3px line + 5px gap) inside
+    // the reader list's configurable page margin.
     return Padding(
-      padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
+      padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
       child: content,
     );
   }
@@ -587,6 +611,12 @@ class ReadingParagraph extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: para.lines.map((line) {
+        final isHeadingLine =
+            _isHeadingParagraph && identical(line, para.lines.first);
+        // With headings hidden the whole title paragraph goes away, so the
+        // title is not left behind as an untitled body line.
+        if (isHeadingLine && !showHeadings) return const SizedBox.shrink();
+
         final lineId = line.lineId;
         final linePage = line.pageNumbers[pageNumberingSystem];
         final startsNewPage = linePage != null && linePage != runningPage;
@@ -628,8 +658,13 @@ class ReadingParagraph extends StatelessWidget {
 
         final lineLinks = bookLinks[lineId];
 
+        // The heading line's Pāli duplicates the heading block; only its
+        // translation is kept, and it renders directly under the heading.
         final hasPali =
-            showPali && line.paliText != null && line.paliText!.isNotEmpty;
+            showPali &&
+            !isHeadingLine &&
+            line.paliText != null &&
+            line.paliText!.isNotEmpty;
 
         final lineContent = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,7 +673,8 @@ class ReadingParagraph extends StatelessWidget {
             // a divider with the page number on the right, like a printed
             // book (PDF page break). Drawn even when this line carries no
             // Pāli text, so a mid-paragraph break is always visible.
-            if (startsNewPage) _buildPageBreakMarker(linePage, colors),
+            if (showPageNumbers && startsNewPage)
+              _buildPageBreakMarker(linePage, colors),
             // Build the Pāli line lazily (only when it exists) so a line
             // carrying page data but no Pāli text can't crash.
             if (hasPali)
@@ -1072,7 +1108,12 @@ class ReadingParagraph extends StatelessWidget {
   Widget _buildJoinedPali(BuildContext context, ColorScheme colors) {
     if (!showPali) return const SizedBox.shrink();
 
-    final text = paragraph.lines
+    // The first line of a heading paragraph is the heading title itself;
+    // the styled heading block already shows it.
+    final lines = _isHeadingParagraph
+        ? paragraph.lines.skip(1)
+        : paragraph.lines;
+    final text = lines
         .map((l) => l.paliText)
         .where((t) => t != null && t.trim().isNotEmpty)
         .join(' ');
@@ -1136,7 +1177,12 @@ class ReadingParagraph extends StatelessWidget {
 
     final widgets = <Widget>[];
     for (final langCode in langs) {
-      final texts = paragraph.lines
+      // Keep the heading line's translation under the heading, but drop it
+      // with the heading when headings are hidden.
+      final lines = _isHeadingParagraph && !showHeadings
+          ? paragraph.lines.skip(1)
+          : paragraph.lines;
+      final texts = lines
           .map((l) => l.translations[langCode])
           .where((t) => t != null && t.trim().isNotEmpty)
           .join(' ');
@@ -1159,7 +1205,7 @@ class ReadingParagraph extends StatelessWidget {
       // sparse, so this is almost always empty). In joined mode there is
       // no single line anchor, so each line's remarks render their own
       // mark; the editor is opened for the line that owns them.
-      for (final l in paragraph.lines) {
+      for (final l in lines) {
         final remarkList = l.remarks[langCode];
         if (remarkList == null || !remarkList.any((r) => r.hasContent)) {
           continue;

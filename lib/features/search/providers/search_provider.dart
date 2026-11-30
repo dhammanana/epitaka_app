@@ -560,7 +560,11 @@ class SearchNotifier extends StateNotifier<SearchState> {
   /// ON, every term is a prefix (`katv*`) and diacritics are folded
   /// (`assā` finds `assa`); OFF, every term is a whole word, diacritics
   /// and all (`assā` finds only `assā`). With [regex], [query] is a
+<<<<<<< Updated upstream
   /// pattern run over the raw Pāli text of every paragraph, with exact
+=======
+  /// pattern run over the Pāli search copy of every paragraph, with exact
+>>>>>>> Stashed changes
   /// diacritics (see [scanPaliRegex]).
   /// It is kept as typed, spaces included, and stays out of the search
   /// history: re-run from there in normal mode it would mean something
