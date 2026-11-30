@@ -243,8 +243,11 @@ jobs:
 
           APPS=$(echo "$OUT" | jq -c '
             if type == "array" then
-              [ .[] | {name: .attributes.name, bundle: .attributes.bundleId,
-                       platforms: [.appStoreVersions[]?.attributes.platform] } ]
+              [ .[] | {name: (.name // .attributes.name),
+                       bundle: (.bundleId // .attributes.bundleId),
+                       platforms: ([ (.appStoreVersions // .attributes.appStoreVersions
+                                       // .relationships.appStoreVersions.data // [])[]
+                                     | (.attributes.platform // .platform) ])} ]
             elif has("applications") then
               [ .applications[] | {name: .Application, bundle: .ReservedBundleIdentifier,
                                    platforms: [.Type]} ]
