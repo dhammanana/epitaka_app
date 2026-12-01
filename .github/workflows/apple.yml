@@ -392,8 +392,19 @@ jobs:
 
           cp "$RUNNER_TEMP/MACOS.provisionprofile" "$APP/Contents/embedded.provisionprofile"
 
+          # The application-identifier and team identifier come from the
+          # profile when Xcode signs; signing by hand has to add them, or
+          # App Store Connect warns that the bundle "is missing an
+          # application identifier" and refuses it for TestFlight.
+          ENTITLEMENTS="$RUNNER_TEMP/mac-entitlements.plist"
+          cp macos/Runner/Release.entitlements "$ENTITLEMENTS"
+          /usr/libexec/PlistBuddy \
+            -c "Add :com.apple.application-identifier string ${TEAM_ID}.${BUNDLE_ID}" \
+            -c "Add :com.apple.developer.team-identifier string ${TEAM_ID}" \
+            "$ENTITLEMENTS"
+
           codesign --force --timestamp --sign "$APP_SIGN_ID" \
-            --entitlements macos/Runner/Release.entitlements \
+            --entitlements "$ENTITLEMENTS" \
             --generate-entitlement-der "$APP"
 
           codesign --verify --deep --strict --verbose=2 "$APP"
