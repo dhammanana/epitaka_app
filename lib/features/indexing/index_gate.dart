@@ -50,6 +50,10 @@ class _IndexGateState extends ConsumerState<IndexGate>
   /// When set, the inline color picker is shown instead of the normal wizard.
   _ColorPickerConfig? _colorPickerConfig;
 
+  /// Required databases whose download this screen has already started on
+  /// its own, so a rebuild never starts a second transfer for the same file.
+  final Set<String> _autoDownloadStarted = <String>{};
+
   @override
   void initState() {
     super.initState();
@@ -350,6 +354,7 @@ class _IndexGateState extends ConsumerState<IndexGate>
     // Gather required core assets that are not yet installed
     final requiredCoreAssets = <CoreAsset>[];
     requiredCoreAsync.whenData((v) => requiredCoreAssets.addAll(v));
+    _autoDownloadRequiredCoreAssets(requiredCoreAssets);
 
     // Gather required translations that are not yet installed
     final requiredTranslations = <TranslationVersion>[];
@@ -969,31 +974,7 @@ class _IndexGateState extends ConsumerState<IndexGate>
                       const SizedBox(width: 4),
                       IconButton.filledTonal(
                         tooltip: loc.download,
-                        onPressed: () {
-                          if (isDpd) {
-                            installDpdRelease(ref, release: dpdRelease);
-                            return;
-                          }
-                          final filename =
-                              asset.filename ??
-                              '${asset.slug.replaceAll('_', '-')}.db';
-                          ref
-                              .read(translationDownloadProvider.notifier)
-                              .downloadCoreAsset(
-                                url: asset.url,
-                                filename: filename,
-                                displayName: asset.displayName,
-                                ref: ref,
-                                versionKey: assetKey,
-                                // Manifest zip size: fallback progress
-                                // denominator when the server omits
-                                // Content-Length.
-                                expectedBytes: asset.size,
-                                // Continues a stopped transfer instead of
-                                // starting the hundreds of MB over.
-                                resume: true,
-                              );
-                        },
+                        onPressed: () => _downloadCoreAsset(asset),
                         icon: const Icon(Icons.download),
                       ),
                     ],
@@ -1235,6 +1216,59 @@ class _IndexGateState extends ConsumerState<IndexGate>
     );
   }
 
+  /// Starts the download of one core asset.
+  void _downloadCoreAsset(CoreAsset asset) {
+    if (asset.slug == kDpdDownloadKey) {
+      installDpdRelease(
+        ref,
+        release: ref.read(dpdLatestReleaseProvider).valueOrNull,
+      );
+      return;
+    }
+    final filename = asset.filename ?? '${asset.slug.replaceAll('_', '-')}.db';
+    ref
+        .read(translationDownloadProvider.notifier)
+        .downloadCoreAsset(
+          url: asset.url,
+          filename: filename,
+          displayName: asset.displayName,
+          ref: ref,
+          versionKey: asset.slug,
+          // Manifest zip size: fallback progress denominator when the
+          // server omits Content-Length.
+          expectedBytes: asset.size,
+          // Continues a stopped transfer instead of starting the hundreds
+          // of MB over.
+          resume: true,
+        );
+  }
+
+  /// Starts the downloads of the required databases that are still missing.
+  ///
+  /// The setup cannot continue until they are installed, so the screen
+  /// starts them by itself instead of asking the reader to tap each
+  /// download button in turn. An asset is only auto-started while its state
+  /// is idle: a running (or stopped, failed, finished) transfer is left
+  /// alone, so Stop and Retry keep working and a failure never loops.
+  void _autoDownloadRequiredCoreAssets(List<CoreAsset> assets) {
+    if (assets.isEmpty) return;
+    final states = ref.read(translationDownloadProvider);
+    final toStart = <CoreAsset>[];
+    for (final asset in assets) {
+      final status = states[asset.slug]?.status ?? DownloadStatus.idle;
+      if (status != DownloadStatus.idle) continue;
+      if (!_autoDownloadStarted.add(asset.slug)) continue;
+      toStart.add(asset);
+    }
+    if (toStart.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final asset in toStart) {
+        _downloadCoreAsset(asset);
+      }
+    });
+  }
+
   /// Installs a zip the reader already has as a core asset, through the same
   /// picker every download in the app uses.
   Future<void> _importCoreAsset(CoreAsset asset, {required bool isDpd}) {
@@ -1381,21 +1415,6 @@ class _IndexGateState extends ConsumerState<IndexGate>
                       ),
                     ),
                     const SizedBox(height: AppDimensions.md),
-
-                    // ── Sentence count ───────────────────────────────
-                    Text(
-                      state.totalProgress > 0
-                          ? loc.sentenceProgress(
-                              state.currentProgress,
-                              state.totalProgress,
-                            )
-                          : loc.preparing,
-                      style: AppTypography.labelMedium.copyWith(
-                        color: colors.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: AppDimensions.sm),
 
                     // ── Batch + speed row ────────────────────────────
                     Row(

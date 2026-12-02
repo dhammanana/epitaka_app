@@ -89,6 +89,34 @@ class ReadingOptionsBody extends ConsumerWidget {
                   ref.read(settingsProvider.notifier).setSideBySide(v),
               colors: colors,
             ),
+            _AlignTile(
+              icon: Icons.format_align_left,
+              title: loc.textAlign,
+              current: settings.textAlign,
+              onChanged: (align) =>
+                  ref.read(settingsProvider.notifier).setTextAlign(align),
+              colors: colors,
+            ),
+            _StepperTile(
+              icon: Icons.text_fields,
+              title: loc.letterSpacing,
+              value: settings.letterSpacing,
+              min: 0,
+              max: 10,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setLetterSpacing(v),
+              colors: colors,
+            ),
+            _StepperTile(
+              icon: Icons.format_line_spacing,
+              title: loc.lineSpacing,
+              value: settings.lineHeight,
+              min: 0,
+              max: 100,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setLineHeight(v),
+              colors: colors,
+            ),
             _SliderTile(
               icon: Icons.format_line_spacing,
               title: loc.paragraphSpacing,
@@ -553,6 +581,147 @@ class _SliderTile extends StatelessWidget {
             divisions: max,
             label: '$value px',
             onChanged: (v) => onChanged(v.round()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Alignment row: label plus a segmented set of four alignment icons.
+class _AlignTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final TextAlignOption current;
+  final ValueChanged<TextAlignOption> onChanged;
+  final ColorScheme colors;
+
+  const _AlignTile({
+    required this.icon,
+    required this.title,
+    required this.current,
+    required this.onChanged,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final options = [
+      (TextAlignOption.start, loc.textAlignStart, Icons.format_align_left),
+      (TextAlignOption.center, loc.textAlignCenter, Icons.format_align_center),
+      (TextAlignOption.end, loc.textAlignEnd, Icons.format_align_right),
+      (TextAlignOption.justify, loc.textAlignJustify, Icons.format_align_justify),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.md,
+        AppDimensions.md,
+        AppDimensions.md,
+        0,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: colors.primary),
+          const SizedBox(width: AppDimensions.md),
+          Expanded(
+            child: Text(
+              title,
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+          ),
+          for (final (value, tooltip, optionIcon) in options)
+            IconButton(
+              icon: Icon(optionIcon, size: 20),
+              tooltip: tooltip,
+              onPressed: () => onChanged(value),
+              color: current == value
+                  ? colors.primary
+                  : colors.onSurfaceVariant,
+              style: IconButton.styleFrom(
+                minimumSize: const Size(32, 32),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Integer stepper row for a typography value (letter/line spacing).
+class _StepperTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final int value;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+  final ColorScheme colors;
+
+  const _StepperTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.md,
+        AppDimensions.md,
+        AppDimensions.md,
+        0,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: colors.primary),
+          const SizedBox(width: AppDimensions.md),
+          Expanded(
+            child: Text(
+              title,
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.remove, size: 20),
+            onPressed: value > min ? () => onChanged(value - 1) : null,
+            style: IconButton.styleFrom(
+              minimumSize: const Size(32, 32),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+          SizedBox(
+            width: 32,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add, size: 20),
+            onPressed: value < max ? () => onChanged(value + 1) : null,
+            style: IconButton.styleFrom(
+              minimumSize: const Size(32, 32),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
           ),
         ],
       ),

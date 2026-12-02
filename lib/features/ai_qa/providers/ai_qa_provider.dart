@@ -84,6 +84,44 @@ class AiQaNotifier extends StateNotifier<AiQaState> {
     if (done != null && !done.isCompleted) done.complete();
   }
 
+  // ── Streamed text throttling ──────────────────────────────────────────
+
+  /// How often the streaming answer is published to the UI while a model
+  /// generates. Publishing every SSE chunk rebuilds — and re-lays out — the
+  /// whole growing answer 20–60 times a second, which pegs the main isolate
+  /// on low-end phones; Android then shows the "App isn't responding"
+  /// dialog even though generation is working normally.
+  static const Duration _streamFlushInterval = Duration(milliseconds: 150);
+
+  Timer? _streamFlushTimer;
+  String? _pendingStreamText;
+
+  /// Queue [text] as the latest streaming answer. Only the first token of
+  /// each [_streamFlushInterval] window schedules a UI update; the rest just
+  /// overwrite the pending text, so a fast stream cannot flood the UI.
+  void _scheduleStreamFlush(String text) {
+    _pendingStreamText = text;
+    _streamFlushTimer ??= Timer(_streamFlushInterval, _flushStreamingText);
+  }
+
+  /// Publish the pending streaming text now. No-op when nothing is queued or
+  /// the run was cancelled.
+  void _flushStreamingText() {
+    _streamFlushTimer?.cancel();
+    _streamFlushTimer = null;
+    final text = _pendingStreamText;
+    _pendingStreamText = null;
+    if (text == null || _cancelRequested) return;
+    _ref.read(streamingTextProvider.notifier).state = text;
+  }
+
+  /// Drop a queued streaming update without publishing it.
+  void _cancelStreamFlush() {
+    _streamFlushTimer?.cancel();
+    _streamFlushTimer = null;
+    _pendingStreamText = null;
+  }
+
   /// Set the moment the user presses Stop. Checked between pipeline phases
   /// so a stop during the search (tool loop) phase halts immediately
   /// instead of continuing into answer generation.
@@ -204,6 +242,7 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
     _activeStreamClient?.close();
     _activeStreamClient = null;
     _completeStreamDone();
+    _cancelStreamFlush();
     _finalized = false;
     _cancelRequested = false;
     _cancelSignal = Completer<void>();
@@ -233,6 +272,7 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
     _activeStreamClient?.close();
     _activeStreamClient = null;
     _completeStreamDone();
+    _cancelStreamFlush();
     _finalized = false;
     _cancelRequested = false;
     _cancelSignal = Completer<void>();
@@ -338,6 +378,7 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
     _activeStreamClient?.close();
     _activeStreamClient = null;
     _completeStreamDone();
+    _cancelStreamFlush();
     _cancelRequested = false;
     _cancelSignal = Completer<void>();
     _currentToolLogs = [];
@@ -430,6 +471,7 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
     _activeStreamClient?.close();
     _activeStreamClient = null;
     _completeStreamDone();
+    _cancelStreamFlush();
     _cancelRequested = false;
     _cancelSignal = Completer<void>();
     _currentToolLogs = [];
@@ -497,6 +539,7 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
     _activeStreamClient?.close();
     _activeStreamClient = null;
     _completeStreamDone();
+    _cancelStreamFlush();
     _cancelRequested = false;
     _cancelSignal = Completer<void>();
     _currentToolLogs = [];
@@ -815,6 +858,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
         triedModels.add(model);
         accumulatedText = '';
         streamError = null;
+        _cancelStreamFlush();
         _ref.read(streamingTextProvider.notifier).state = '';
         var retriedTransient = false;
         while (true) {
@@ -836,7 +880,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
             (token) {
               if (_cancelRequested) return;
               accumulatedText += token;
-              _ref.read(streamingTextProvider.notifier).state = accumulatedText;
+              _scheduleStreamFlush(accumulatedText);
             },
             onError: (error) {
               if (_cancelRequested || error is AiCallCancelledException) {
@@ -1388,6 +1432,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
   void _finalizeMessage(String text, {String? error}) {
     if (_finalized) return;
     _finalized = true;
+    _cancelStreamFlush();
 
     final citations = _parseCitations(text);
     final messages = [...state.messages];
@@ -1431,6 +1476,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
     _activeStreamClient?.close();
     _activeStreamClient = null;
     _completeStreamDone();
+    _cancelStreamFlush();
     _ref.read(currentThreadIdProvider.notifier).state = null;
     _ref.read(currentThreadTitleProvider.notifier).state = '';
     state = const AiQaState();
@@ -1469,7 +1515,11 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
     _streamSubscription = null;
     _completeStreamDone();
 
-    final text = _ref.read(streamingTextProvider);
+    // Keep the tokens still waiting in the throttle window: stopping must
+    // not drop the last fraction of a second of the answer.
+    final String text =
+        _pendingStreamText ?? _ref.read(streamingTextProvider);
+    _cancelStreamFlush();
     if (_currentStreamingMessageId != null) {
       _finalizeMessage(text);
     } else {
@@ -1504,6 +1554,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
     _streamSubscription = null;
     _activeStreamClient?.close();
     _completeStreamDone();
+    _cancelStreamFlush();
     super.dispose();
   }
 }

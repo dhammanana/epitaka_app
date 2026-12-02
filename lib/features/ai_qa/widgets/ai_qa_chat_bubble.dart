@@ -30,6 +30,12 @@ class AiQaMessageBubble extends ConsumerWidget {
     this.onRetry,
   });
 
+  /// Matches [book_id:para_id:line_id] and range citations while the answer
+  /// streams in. Compiled once: this runs on every streamed update.
+  static final RegExp _citationPattern = RegExp(
+    r'\[([a-zA-Z0-9_.-]+):(\d+):(\d+)(?:[-\u2013](\d+))?\]',
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
@@ -339,16 +345,12 @@ class AiQaMessageBubble extends ConsumerWidget {
     String text,
     ColorScheme colors,
   ) {
-    // Parse [book_id:para_id:line_id] or [book_id:para_id:line1-line2] citations
-    // Matches [book_id:para_id:line_id] or [book_id:para_id:line_from-line_to]
+    // Parse [book_id:para_id:line_id] or [book_id:para_id:line1-line2] citations.
     // Range separator: hyphen (-) or en-dash (–, U+2013).
-    final citationRegex = RegExp(
-      r'\[([a-zA-Z0-9_.-]+):(\d+):(\d+)(?:[-\u2013](\d+))?\]',
-    );
     final spans = <InlineSpan>[];
     int lastEnd = 0;
 
-    for (final match in citationRegex.allMatches(text)) {
+    for (final match in _citationPattern.allMatches(text)) {
       if (match.start > lastEnd) {
         spans.add(
           TextSpan(
@@ -428,7 +430,12 @@ class AiQaMessageBubble extends ConsumerWidget {
       );
     }
 
-    return SelectableText.rich(TextSpan(children: spans));
+    // Plain Text.rich, not SelectableText: SelectableText is an EditableText,
+    // so every streamed update re-lays out the whole answer, rebuilds its
+    // semantics and republishes text input state — enough sustained work on a
+    // low-end phone to make Android report "App isn't responding". The
+    // finished answer is selectable again once it renders as markdown.
+    return Text.rich(TextSpan(children: spans));
   }
 
   Widget _buildGeneratingIndicator(BuildContext context, ColorScheme colors) {

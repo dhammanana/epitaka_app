@@ -238,7 +238,14 @@ class TtsNotifier extends StateNotifier<TtsPlaybackState> {
 
   /// Notify the Android MediaSession notification of the current TTS state.
   /// Called internally after every state change.
+  ///
+  /// While a reading session is active, [TtsReadingNotifier] owns the
+  /// notification (progress position, estimated duration, skip controls) and
+  /// publishes its own state. The generic play/stop transitions here would
+  /// otherwise reset the notification's seek bar to zero and hide the skip
+  /// buttons between spoken lines.
   void _broadcastToAudioService({bool hasPrev = false, bool hasNext = false}) {
+    if (ttsAudioHandler.readingSessionActive) return;
     ttsAudioHandler.setPlaybackState(
       playing: state == TtsPlaybackState.playing,
       paused: state == TtsPlaybackState.paused,

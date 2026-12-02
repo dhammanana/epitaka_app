@@ -171,6 +171,13 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   /// Called when the user drags the notification/lock-screen seek bar.
   void Function(Duration position)? onSeekPressed;
 
+  /// True while [TtsReadingNotifier] owns the notification. The generic
+  /// [TtsNotifier] broadcasts play/pause transitions for every spoken
+  /// utterance; those must not overwrite the reading session's progress
+  /// position, duration, or prev/next controls (doing so reset the seek
+  /// bar to zero and hid the skip buttons between lines).
+  bool readingSessionActive = false;
+
   // ── MediaSession method overrides ───────────────────────────────
 
   @override
@@ -264,6 +271,12 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     );
     _lastMediaItem = item;
     _lastBroadcast = '';
+    // A new item means a new session: drop any estimate left over from a
+    // previous book/session so the notification starts without a stale bar.
+    _lastPosition = Duration.zero;
+    _lastDuration = null;
+    _lastHasPrev = false;
+    _lastHasNext = false;
     queue.add([item]);
     mediaItem.add(item);
   }
@@ -298,6 +311,11 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     // Clear the queue so the notification is fully dismissed
     queue.add([]);
     mediaItem.add(null);
+    _lastMediaItem = null;
+    _lastPosition = Duration.zero;
+    _lastDuration = null;
+    _lastHasPrev = false;
+    _lastHasNext = false;
     setPlaybackState(playing: false, paused: false);
   }
 
@@ -307,6 +325,14 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   /// when nothing visible changed.
   String _lastBroadcast = '';
 
+  /// Last published transport values, kept so callers that only change the
+  /// play/pause state (the generic TTS notifier) do not erase the reading
+  /// session's progress position, duration, or skip-button availability.
+  Duration _lastPosition = Duration.zero;
+  Duration? _lastDuration;
+  bool _lastHasPrev = false;
+  bool _lastHasNext = false;
+
   /// Updates the playback-state shown in the notification (play/pause
   /// icon, which buttons are visible, whether the notification persists).
   ///
@@ -314,13 +340,17 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   /// state is set to `completed`, which causes the notification to fade
   /// away after a short delay. When [paused] is `true` the notification
   /// stays visible with a Play button.
+  ///
+  /// [hasPrev], [hasNext], [position], and [duration] are optional: when
+  /// omitted the previously published value is kept, so a bare play/pause
+  /// update never resets the seek bar.
   void setPlaybackState({
     required bool playing,
     required bool paused,
-    bool hasPrev = false,
-    bool hasNext = false,
+    bool? hasPrev,
+    bool? hasNext,
     AudioProcessingState? processingState,
-    Duration position = Duration.zero,
+    Duration? position,
     Duration? duration,
   }) {
     final procState =
@@ -330,17 +360,22 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
             : (paused
                   ? AudioProcessingState.ready
                   : AudioProcessingState.completed));
-    _setDuration(duration);
+    _lastHasPrev = hasPrev ?? _lastHasPrev;
+    _lastHasNext = hasNext ?? _lastHasNext;
+    _lastPosition = position ?? _lastPosition;
+    if (duration != null) _lastDuration = duration;
+    _setDuration(_lastDuration);
     final signature =
-        '$playing|$paused|$procState|$hasPrev|$hasNext|${position.inMilliseconds}';
+        '$playing|$paused|$procState|$_lastHasPrev|$_lastHasNext|'
+        '${_lastPosition.inMilliseconds}|${_lastDuration?.inMilliseconds}';
     if (signature == _lastBroadcast) return;
     _lastBroadcast = signature;
     developer.log(
       '[TTS_LIFECYCLE] setPlaybackState: '
       'playing=$playing paused=$paused procState=$procState '
-      'hasPrev=$hasPrev hasNext=$hasNext '
-      'position=${position.inMilliseconds}ms '
-      'duration=${duration?.inMilliseconds}ms',
+      'hasPrev=$_lastHasPrev hasNext=$_lastHasNext '
+      'position=${_lastPosition.inMilliseconds}ms '
+      'duration=${_lastDuration?.inMilliseconds}ms',
       name: 'epitaka.tts',
     );
     playbackState.add(
@@ -348,10 +383,10 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         playing: playing,
         processingState: procState,
         controls: [
-          if (hasPrev) MediaControl.skipToPrevious,
+          if (_lastHasPrev) MediaControl.skipToPrevious,
           if (playing) MediaControl.pause else MediaControl.play,
           MediaControl.stop,
-          if (hasNext) MediaControl.skipToNext,
+          if (_lastHasNext) MediaControl.skipToNext,
         ],
         systemActions: const {
           MediaAction.seek,
@@ -364,8 +399,8 @@ class TtsAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
           MediaAction.skipToPrevious,
         },
         queueIndex: queue.value.isNotEmpty ? 0 : null,
-        updatePosition: position,
-        bufferedPosition: position,
+        updatePosition: _lastPosition,
+        bufferedPosition: _lastPosition,
       ),
     );
   }

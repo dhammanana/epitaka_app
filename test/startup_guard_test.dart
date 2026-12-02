@@ -88,6 +88,38 @@ void main() {
     expect(file(failed.single).readAsStringSync(), cutShort);
   });
 
+  test('a valid JSON file that the store cannot read is set aside too',
+      () async {
+    const nullValue = '{"flutter.a": null}';
+    settings().writeAsStringSync(nullValue);
+
+    final guard = begin();
+    final prefs = await guard.openSettings();
+
+    expect(prefs.getKeys(), isEmpty);
+    expect(settings().existsSync(), isFalse);
+    final failed = failedCopies();
+    expect(failed, hasLength(1));
+    expect(file(failed.single).readAsStringSync(), nullValue);
+    expect(guard.recovery!.cause, StartupRecoveryCause.unreadableFile);
+    expect(guard.recovery!.outcome, StartupRecoveryOutcome.startedEmpty);
+    expect(log.lines, contains('[GUARD] settings: 19 bytes, readable: no '
+        '(null value), keys: -'));
+  });
+
+  test('a valid JSON file that the store cannot read goes back to the last '
+      'good copy', () async {
+    writeJson(settings(), {'flutter.a': null});
+    writeJson(lastGood(), {'flutter.a': 'c'});
+
+    final r = begin().recovery!;
+
+    expect(r.cause, StartupRecoveryCause.unreadableFile);
+    expect(r.outcome, StartupRecoveryOutcome.restored);
+    expect(json.decode(settings().readAsStringSync()), {'flutter.a': 'c'});
+    expect(failedCopies(), hasLength(1));
+  });
+
   group('crash check and readability', () {
     test('no marker and a readable file: no recovery, the marker counts '
         'this start', () {

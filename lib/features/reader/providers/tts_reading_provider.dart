@@ -319,6 +319,8 @@ class TtsReadingNotifier extends StateNotifier<TtsReadingState> {
       title: _bookNameCache[bookId] ?? bookId,
       artist: 'ePitaka',
     );
+    // From here on this notifier owns the notification's progress state.
+    ttsAudioHandler.readingSessionActive = true;
 
     // Start foregrounding the notification.
     _publishPlaybackState(playing: true, paused: false);
@@ -462,6 +464,7 @@ class TtsReadingNotifier extends StateNotifier<TtsReadingState> {
     // the whole process (init-once), so the next startReading() reuses it.
     // Clearing them here + broadcasting `idle` killed restart ("after stop,
     // cannot start again" — the service never came back).
+    ttsAudioHandler.readingSessionActive = false;
     ttsAudioHandler.dismiss();
   }
 
@@ -481,6 +484,7 @@ class TtsReadingNotifier extends StateNotifier<TtsReadingState> {
     try {
       ttsAudioHandler.dismiss();
     } catch (_) {}
+    ttsAudioHandler.readingSessionActive = false;
     if (state.isActive) state = const TtsReadingState();
   }
 
@@ -1088,6 +1092,7 @@ class TtsReadingNotifier extends StateNotifier<TtsReadingState> {
     _resetEstimate();
     state = const TtsReadingState();
     // Keep callbacks + service alive for the next session (see stopReading).
+    ttsAudioHandler.readingSessionActive = false;
     ttsAudioHandler.dismiss();
   }
 
@@ -1131,6 +1136,7 @@ class TtsReadingNotifier extends StateNotifier<TtsReadingState> {
     } catch (_) {}
     _clearUnitSpeechState();
     _cleanupHandlerCallbacks();
+    ttsAudioHandler.readingSessionActive = false;
     try {
       ttsAudioHandler.dismiss();
     } catch (_) {}

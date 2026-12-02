@@ -1434,10 +1434,6 @@ class AppLocalizations {
   String indexedSentenceSummary(String lang, int count) =>
       'Pāli + ${lang.toUpperCase()} translation indexed\n$count ${_t('sentences')}';
 
-  /// `X / Y sentences`
-  String sentenceProgress(int current, int total) =>
-      '${_fmt(current)} / ${_fmt(total)} ${_t('sentences')}';
-
   /// `Batch X / Y`
   String batchProgress(int current, int total) => 'Batch $current / $total';
 
@@ -1572,19 +1568,6 @@ class AppLocalizations {
 
   /// `No results for "QUERY"`
   String noResultsForQuery(String query) => '${_t('No results for')} "$query"';
-
-  String _fmt(int n) {
-    if (n < 1000) return n.toString();
-    final s = n.toString();
-    final b = StringBuffer();
-    int count = 0;
-    for (int i = s.length - 1; i >= 0; i--) {
-      if (count > 0 && count % 3 == 0) b.write(',');
-      b.write(s[i]);
-      count++;
-    }
-    return b.toString().split('').reversed.join();
-  }
 }
 
 /// Delegate that creates [AppLocalizations] for supported locales.

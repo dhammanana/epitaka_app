@@ -393,8 +393,9 @@ class _SettingsRead {
   }
 }
 
-/// Strict UTF-8, as the settings store reads it; it must give a JSON object.
-/// An empty file fails too: it is what a write cut short leaves.
+/// Strict UTF-8, as the settings store reads it; it must give a JSON object
+/// whose values are all non-null. An empty file fails too: it is what a write
+/// cut short leaves.
 _SettingsRead _read(File f) {
   final List<int> bytes;
   try {
@@ -407,10 +408,16 @@ _SettingsRead _read(File f) {
   }
   try {
     final data = json.decode(utf8.decode(bytes));
-    if (data is Map<String, Object?>) {
-      return _SettingsRead(bytes: bytes, map: data);
+    if (data is! Map<String, Object?>) {
+      return _SettingsRead(bytes: bytes, error: 'not a JSON object');
     }
-    return _SettingsRead(bytes: bytes, error: 'not a JSON object');
+    // The store copies every value into a Map<String, Object>, so a null value
+    // throws there even though the JSON itself is valid. Set such a file aside
+    // instead of letting the first settings read stop the start.
+    if (data.values.any((value) => value == null)) {
+      return _SettingsRead(bytes: bytes, error: 'null value');
+    }
+    return _SettingsRead(bytes: bytes, map: data);
   } on FormatException catch (e) {
     final at = e.offset == null ? '' : ' at ${e.offset}';
     return _SettingsRead(bytes: bytes, error: 'FormatException$at');

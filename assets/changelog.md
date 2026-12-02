@@ -1,17 +1,17 @@
-## What's new in version 1.1.13 (build 44)
+## What's new in version 1.1.16 (build 48)
 
-- [Fix] Remove font downloader
-- [Add] Change font, letter spacing, all trans in booklink chips
-- [Add] Korean scripts, chinese+hindi UI trans, TTS multiple languages
-- [Add] mūla, aṭṭhakathā and ṭīkā open as a tab on phones (#51)
-- [Fix] Visuddhimagga shows as aṭṭhakathā, not mūla
-- [Add] mūla, aṭṭhakathā and ṭīkā as linked reader columns (#51)
-- [Fix] UI, Linux build #52
-- [Fix] Hindi font #49, claude api #50
-- Update translation manifest
-- [Fix] more space of searchbox, keep UI clean
-- Update translation manifest
-- [Add] Down arrow enters found rows in Library, Contents, Outline
-- [Fix] Rx button keeps its place and spacing when switched on
-- [Add] Resume and import from file for the DPD download
-- [Add] Keyboard path between the Search box and its results
+- [Fix] Workflow
+- [Fix] macOS App Store upload - app category and signing identifier entitlements
+- [Fix] Resolve committed conflict markers in search_provider doc comment
+- [Fix] Sign and package macOS App Store build without exportArchive
+- chore: bump build number to 46 for App Store Connect upload
+- Bump pubspec to +46 for next upload
+- [Fix] Cleanup the UI
+- Bump the build number to 45 for the next App Store Connect upload
+- [Fix] Add the privacy purpose strings App Store Connect requires
+- [Fix] Pass the app's Apple ID to altool on upload
+- [Fix] Read app fields from either altool layout
+- [Fix] Indent the preflight parser and report altool's error
+- [Fix] Accept both altool app-list shapes in the preflight
+- [Fix] Read altool's JSON from the first brace
+- [Add] Signed Apple build and App Store Connect upload workflow

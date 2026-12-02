@@ -10,7 +10,6 @@ import '../index_state.dart';
 /// Shows:
 /// - Phase icon + step label (e.g. "Step 2/4" + "Indexing Pāli sentences…")
 /// - Circular percentage indicator
-/// - Formatted sentence count ("3,420 / 15,000 sentences")
 /// - Batch progress ("Batch 14 / 30")
 /// - Processing speed ("~340/s")
 /// - Linear progress bar
@@ -115,19 +114,6 @@ class FtsBuildProgress extends StatelessWidget {
 
           const SizedBox(height: AppDimensions.md),
 
-          // ── Sentence count (formatted) ──────────────────────────────
-          Text(
-            total > 0
-                ? '${_fmt(current)} / ${_fmt(total)} sentences'
-                : 'Preparing…',
-            style: AppTypography.labelMedium.copyWith(
-              color: colors.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-
-          const SizedBox(height: AppDimensions.sm),
-
           // ── Batch progress + speed row ──────────────────────────────
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -186,18 +172,4 @@ class FtsBuildProgress extends StatelessWidget {
         return Icons.build;
     }
   }
-}
-
-/// Format a large number with comma separators (e.g. 15000 → "15,000").
-String _fmt(int n) {
-  if (n < 1000) return n.toString();
-  final s = n.toString();
-  final b = StringBuffer();
-  int count = 0;
-  for (int i = s.length - 1; i >= 0; i--) {
-    if (count > 0 && count % 3 == 0) b.write(',');
-    b.write(s[i]);
-    count++;
-  }
-  return b.toString().split('').reversed.join();
 }

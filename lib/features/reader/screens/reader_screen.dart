@@ -1890,8 +1890,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           // it. Hidden while the in-book search bar covers the top edge.
           if (!ref.watch(inBookSearchProvider).showSearchBar)
             Positioned(
-              top: 8,
-              right: 36,
+              top: 0,
+              right: 0,
               child: ReaderBookmarkRibbon(
                 colors: colors,
                 bookmarked:
@@ -2083,8 +2083,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                                     AppDimensions.bottomToolbarBottomMargin +
                                     14)
                               : AppDimensions.bottomToolbarBottomMargin,
-                          left: 0,
-                          right: 0,
+                          left: 5,
+                          right: 5,
                           child: Center(
                             child: ReaderBottomToolbar(
                               colors: colors,
