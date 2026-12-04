@@ -53,6 +53,8 @@
 	<string>ePitaka does not open your photo library. This entry is required because a bundled system library references the photo library API.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ePitaka does not use your location. This entry is required because a bundled system library references the location API.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>ePitaka does not use your location. This entry is required because a bundled system library references the location API.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
