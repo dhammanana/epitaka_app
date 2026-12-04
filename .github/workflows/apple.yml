@@ -333,6 +333,15 @@ jobs:
             -exportPath build/ios/export
           ls -l build/ios/export
 
+          # App Store Connect reads the minimum OS from the bundle. Fail the
+          # build if the 15.0 target ever creeps back up to 16.0, which would
+          # drop iPhone 6s through iPhone 7 and the first-gen SE from the
+          # supported list (iOS 15 is their last release).
+          IOS_APP=$(find build/ios/Runner.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)
+          IOS_MIN_OS=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$IOS_APP/Info.plist")
+          echo "iOS MinimumOSVersion: $IOS_MIN_OS"
+          [ "$IOS_MIN_OS" = "15.0" ] || { echo "::error::expected iOS 15.0 minimum, got $IOS_MIN_OS"; exit 1; }
+
       - name: Upload iOS
         if: inputs.upload && (inputs.platform == 'both' || inputs.platform == 'ios')
         env:
@@ -372,6 +381,21 @@ jobs:
 
           APP="build/macos/Runner.xcarchive/Products/Applications/epitaka.app"
           test -d "$APP" || { echo "::error::archived .app not found at $APP"; exit 1; }
+
+          # Universal binary + 10.15 minimum: Intel Macs must stay supported.
+          APP_ARCHS=$(lipo -archs "$APP/Contents/MacOS/epitaka")
+          echo "macOS architectures: $APP_ARCHS"
+          case " $APP_ARCHS " in
+            *" arm64 "*) ;;
+            *) echo "::error::missing arm64 slice"; exit 1 ;;
+          esac
+          case " $APP_ARCHS " in
+            *" x86_64 "*) ;;
+            *) echo "::error::missing x86_64 slice - Intel Macs would be unsupported"; exit 1 ;;
+          esac
+          MAC_OS=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")
+          echo "macOS LSMinimumSystemVersion: $MAC_OS"
+          [ "$MAC_OS" = "10.15" ] || { echo "::error::expected macOS 10.15 minimum, got $MAC_OS"; exit 1; }
 
           identity() {
             security find-identity -v | sed -E 's/^[^\"]*\"([^\"]+)\".*/\1/' | grep -m1 -- "$1" || true

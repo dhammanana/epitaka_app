@@ -436,6 +436,31 @@ jobs:
         # architectures. There is no --target-platform option for macos.
         run: flutter build macos --release --build-name="$APP_VERSION" --build-number="$APP_BUILD_NUMBER" --dart-define=APP_VERSION="$APP_VERSION" --dart-define=APP_BUILD_NUMBER="$APP_BUILD_NUMBER"
 
+      - name: Verify Universal Binary (Intel + Apple Silicon)
+        # The DMG must run on Intel Macs, not just Apple Silicon. A regression
+        # in ARCHS/EXCLUDED_ARCHS silently drops the x86_64 slice and the app
+        # then installs but refuses to launch on any Intel Mac.
+        run: |
+          set -euo pipefail
+          APP_DIR="build/macos/Build/Products/Release/epitaka.app"
+          BIN="$APP_DIR/Contents/MacOS/epitaka"
+          test -f "$BIN" || { echo "::error::app binary not found at $BIN"; exit 1; }
+
+          ARCHS=$(lipo -archs "$BIN")
+          echo "architectures: $ARCHS"
+          case " $ARCHS " in
+            *" arm64 "*) ;;
+            *) echo "::error::missing arm64 slice"; exit 1 ;;
+          esac
+          case " $ARCHS " in
+            *" x86_64 "*) ;;
+            *) echo "::error::missing x86_64 slice - Intel Macs would be unsupported"; exit 1 ;;
+          esac
+
+          MIN_OS=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP_DIR/Contents/Info.plist")
+          echo "LSMinimumSystemVersion: $MIN_OS"
+          [ "$MIN_OS" = "10.15" ] || { echo "::error::expected macOS 10.15 minimum, got $MIN_OS"; exit 1; }
+
       - name: Build DMG Installer
         run: |
           set -e
