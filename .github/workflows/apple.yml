@@ -342,6 +342,15 @@ jobs:
           echo "iOS MinimumOSVersion: $IOS_MIN_OS"
           [ "$IOS_MIN_OS" = "15.0" ] || { echo "::error::expected iOS 15.0 minimum, got $IOS_MIN_OS"; exit 1; }
 
+          # App Store Connect rejects the delivery (ITMS-90683) when a linked
+          # SDK references location but this key is absent.
+          /usr/libexec/PlistBuddy -c 'Print :NSLocationAlwaysAndWhenInUseUsageDescription' "$IOS_APP/Info.plist" >/dev/null \
+            || { echo "::error::missing NSLocationAlwaysAndWhenInUseUsageDescription (ITMS-90683)"; exit 1; }
+
+          # Without this the ASC upload stops at the export-compliance prompt.
+          IOS_ENC=$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$IOS_APP/Info.plist")
+          [ "$IOS_ENC" = "false" ] || { echo "::error::ITSAppUsesNonExemptEncryption must be false, got '$IOS_ENC'"; exit 1; }
+
       - name: Upload iOS
         if: inputs.upload && (inputs.platform == 'both' || inputs.platform == 'ios')
         env:
@@ -396,6 +405,9 @@ jobs:
           MAC_OS=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")
           echo "macOS LSMinimumSystemVersion: $MAC_OS"
           [ "$MAC_OS" = "10.15" ] || { echo "::error::expected macOS 10.15 minimum, got $MAC_OS"; exit 1; }
+
+          MAC_ENC=$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Contents/Info.plist")
+          [ "$MAC_ENC" = "false" ] || { echo "::error::ITSAppUsesNonExemptEncryption must be false, got '$MAC_ENC'"; exit 1; }
 
           identity() {
             security find-identity -v | sed -E 's/^[^\"]*\"([^\"]+)\".*/\1/' | grep -m1 -- "$1" || true

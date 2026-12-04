@@ -55,6 +55,11 @@
 	<string>ePitaka does not use your location. This entry is required because a bundled system library references the location API.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>ePitaka does not use your location. This entry is required because a bundled system library references the location API.</string>
+	<!-- Export compliance: the app only uses standard HTTPS/TLS and the
+	     encryption built into iOS, so it is exempt from the US export
+	     documentation prompt in App Store Connect. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

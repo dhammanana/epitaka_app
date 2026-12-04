@@ -33,6 +33,11 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Export compliance: the app only uses standard HTTPS/TLS and the
+	     encryption built into macOS, so it is exempt from the US export
+	     documentation prompt in App Store Connect. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.reference</string>
 	<key>LSMinimumSystemVersion</key>
