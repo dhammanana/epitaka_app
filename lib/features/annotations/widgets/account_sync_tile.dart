@@ -21,6 +21,10 @@ class AccountSyncTile extends ConsumerStatefulWidget {
 class _AccountSyncTileState extends ConsumerState<AccountSyncTile> {
   bool _busy = false;
 
+  /// Shown under the tile after a browser sign-in finished: Google's page
+  /// keeps its progress bar, so the user is told the tab can be closed.
+  bool _browserTabNotice = false;
+
   Future<void> _signIn() async {
     setState(() => _busy = true);
     final ok = await ref.read(authServiceProvider).signInWithGoogle();
@@ -51,10 +55,23 @@ class _AccountSyncTileState extends ConsumerState<AccountSyncTile> {
     final loc = AppLocalizations.of(context);
     final auth = ref.watch(authProvider);
 
+    ref.listen<AsyncValue<AuthState>>(authProvider, (prev, next) {
+      final service = ref.read(authServiceProvider);
+      final signedIn = next.valueOrNull?.isSignedIn ?? false;
+      final wasSignedIn = prev?.valueOrNull?.isSignedIn ?? false;
+      if (!signedIn) {
+        if (_browserTabNotice) setState(() => _browserTabNotice = false);
+        return;
+      }
+      if (!service.browserSignInWaiting || wasSignedIn) return;
+      service.browserSignInWaiting = false;
+      setState(() => _browserTabNotice = true);
+    });
+
     final authState = auth.valueOrNull ??
         const AuthState(status: AuthStatus.unknown);
 
-    return Material(
+    final card = Material(
       color: colors.surfaceContainerHighest.withValues(alpha: 0.4),
       borderRadius: BorderRadius.circular(16),
       child: Padding(
@@ -79,7 +96,7 @@ class _AccountSyncTileState extends ConsumerState<AccountSyncTile> {
                               width: 44,
                               height: 44,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) =>
+                              errorBuilder: (_, _, _) =>
                                   const Icon(Icons.person),
                             ),
                           )
@@ -135,6 +152,66 @@ class _AccountSyncTileState extends ConsumerState<AccountSyncTile> {
                   authState.isSignedIn ? loc.signOut : loc.signIn,
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+
+    if (!_browserTabNotice) return card;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        card,
+        const SizedBox(height: 8),
+        _BrowserTabNotice(
+          text: loc.signedInCloseBrowserTab,
+          onClose: () => setState(() => _browserTabNotice = false),
+        ),
+      ],
+    );
+  }
+}
+
+/// A card under the account tile, in the tile's own shape and the theme's
+/// accent colours, so it is seen on the Account page where the user looks.
+class _BrowserTabNotice extends StatelessWidget {
+  const _BrowserTabNotice({required this.text, required this.onClose});
+
+  final String text;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.primaryContainer,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(
+              Icons.check_circle_outline,
+              size: 22,
+              color: colors.onPrimaryContainer,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: colors.onPrimaryContainer,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: onClose,
+              icon: Icon(Icons.close, size: 18, color: colors.onPrimaryContainer),
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+              visualDensity: VisualDensity.compact,
+            ),
           ],
         ),
       ),

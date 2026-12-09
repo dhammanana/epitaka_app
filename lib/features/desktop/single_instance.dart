@@ -24,10 +24,18 @@ const _maxLinkBytes = 2048;
 /// How long the running copy waits for the line after a connection.
 const _linkReadLimit = Duration(seconds: 2);
 
-/// The hosts a link from another launch may open. `login-callback` is never
+/// The hosts a link from another launch may open. `login-callback` is not
 /// among them: that link completes a sign-in, and the loopback port has no
-/// password, so any program of the same user can write to it.
+/// password, so any program of the same user can write to it. It passes only
+/// while this app waits for a sign-in (see [acceptedSocketLink]).
 const _socketHosts = {'sutta', 'reader', 'search'};
+
+/// The one host that completes a sign-in.
+const _signInHost = 'login-callback';
+
+/// The query keys of a sign-in callback that are kept: the code, or the
+/// error Supabase gives back. Anything else is dropped.
+const _signInKeys = {'code', 'error', 'error_code', 'error_description'};
 
 /// A reader link's `#paraId` or `#paraId-lineId` position.
 final _position = RegExp(r'^\d+(-\d+)?$');
@@ -35,14 +43,38 @@ final _position = RegExp(r'^\d+(-\d+)?$');
 /// The link a second launch handed over, rebuilt from its safe parts, or null
 /// when it must be refused. `sutta` and `search` keep scheme, host and query;
 /// `reader` also keeps its first path segment (the book id) and a numeric
-/// position fragment (`#123-45`). Anything else, and any link with a
-/// `login-callback` host or path segment, gives null.
-Uri? acceptedSocketLink(String line) {
+/// position fragment (`#123-45`). Anything else gives null.
+///
+/// A `login-callback` link passes only when [signInPending] is true, and only
+/// in the host form `epitaka://login-callback/?code=…`. It is rebuilt with
+/// just the keys in [_signInKeys]. A `login-callback` path segment under any
+/// other host is always refused.
+Uri? acceptedSocketLink(String line, {bool signInPending = false}) {
   final Uri uri;
   try {
     uri = Uri.parse(line.trim());
   } on FormatException {
     return null;
+  }
+  if (uri.scheme == 'epitaka' && uri.host == _signInHost) {
+    if (!signInPending) return null;
+    final Map<String, String> params;
+    try {
+      params = uri.queryParameters;
+    } on FormatException {
+      return null;
+    }
+    final kept = {
+      for (final e in params.entries)
+        if (_signInKeys.contains(e.key)) e.key: e.value,
+    };
+    if (kept.isEmpty) return null;
+    return Uri(
+      scheme: 'epitaka',
+      host: _signInHost,
+      path: '/',
+      queryParameters: kept,
+    );
   }
   if (uri.scheme != 'epitaka' || !_socketHosts.contains(uri.host)) return null;
   if (uri.pathSegments.contains('login-callback')) return null;
@@ -65,12 +97,14 @@ Uri? acceptedSocketLink(String line) {
 /// caller should quit.
 ///
 /// The running copy calls [onAnotherLaunch] when a second copy connects, and
-/// [onLink] for a link that passes [acceptedSocketLink].
+/// [onLink] for a link that passes [acceptedSocketLink]. [signInPending] says
+/// whether this copy waits for a sign-in callback at that moment.
 Future<bool> claimSingleInstance(
   Directory dir, {
   String? launchLink,
   required void Function() onAnotherLaunch,
   required void Function(Uri) onLink,
+  bool Function()? signInPending,
 }) async {
   await dir.create(recursive: true);
   final portFile = File('${dir.path}/single_instance.port');
@@ -93,7 +127,7 @@ Future<bool> claimSingleInstance(
   server.listen(
     (socket) {
       onAnotherLaunch();
-      unawaited(_receiveLink(socket, onLink));
+      unawaited(_receiveLink(socket, onLink, signInPending));
     },
     onError: (Object e) => developer.log('Single-copy listener failed: $e',
         name: 'epitaka.single_instance'),
@@ -105,11 +139,16 @@ Future<bool> claimSingleInstance(
 /// Reads one line from [socket] and passes an accepted link to [onLink]. A
 /// bare launch, an old second launch, a long line, a partial line and a line
 /// that is not an accepted link all leave the window forward and nothing else.
-Future<void> _receiveLink(Socket socket, void Function(Uri) onLink) async {
+Future<void> _receiveLink(
+  Socket socket,
+  void Function(Uri) onLink,
+  bool Function()? signInPending,
+) async {
   try {
     final line = await _readLine(socket).timeout(_linkReadLimit);
     if (line == null || line.trim().isEmpty) return;
-    final link = acceptedSocketLink(line);
+    final link =
+        acceptedSocketLink(line, signInPending: signInPending?.call() ?? false);
     if (link == null) {
       developer.log('Refused a link from another launch',
           name: 'epitaka.single_instance');

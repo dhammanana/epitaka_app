@@ -443,6 +443,8 @@ class AppLocalizations {
   String get signOut => _t('Sign out');
   String get signInTitle => _t('Sign in to sync');
   String get signInFailed => _t('Sign in failed. Please try again.');
+  String get signedInCloseBrowserTab =>
+      _t('Signed in. You can close the browser tab.');
   String get syncActive =>
       _t('Sync active — highlights, notes & bookmarks are backed up');
   String get syncDisabled =>

@@ -117,6 +117,67 @@ void main() {
     // A cold `dart` start for the helper can take longer than the default.
   }, timeout: const Timeout(Duration(seconds: 60)));
 
+  test('a holder that waits for a sign-in gets the sign-in link, one that '
+      'does not refuses it', () async {
+    final dir = await Directory.systemTemp.createTemp('single_instance_signin');
+    addTearDown(() => dir.delete(recursive: true));
+    final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+    final dart = flutterRoot == null ? 'dart' : '$flutterRoot/bin/dart';
+
+    Future<Stream<String>> start(List<String> args) async {
+      final holder = await Process.start(
+        dart,
+        ['test/support/hold_single_instance.dart', ...args],
+      );
+      addTearDown(() => holder.kill(ProcessSignal.sigkill));
+      final lines = holder.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .asBroadcastStream();
+      await lines
+          .firstWhere((l) => l.startsWith('claimed:'))
+          .timeout(const Duration(seconds: 30));
+      return lines;
+    }
+
+    const signInLink = 'epitaka://login-callback/?code=abc';
+
+    // A holder with no sign-in waiting: nothing reaches its handler.
+    final idle = await start([dir.path]);
+    final idleSeen = <String>[];
+    idle.listen(idleSeen.add, onError: (_) {});
+    expect(
+      await claimSingleInstance(
+        dir,
+        launchLink: signInLink,
+        onAnotherLaunch: () {},
+        onLink: (_) {},
+      ),
+      isFalse,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    expect(idleSeen.where((l) => l.startsWith('link:')), isEmpty);
+
+    // A holder that waits: the link reaches its handler.
+    final dir2 = await Directory.systemTemp.createTemp('single_instance_wait');
+    addTearDown(() => dir2.delete(recursive: true));
+    final waiting = await start([dir2.path, 'pending']);
+    final got = waiting.firstWhere((l) => l.startsWith('link:'));
+    expect(
+      await claimSingleInstance(
+        dir2,
+        launchLink: signInLink,
+        onAnotherLaunch: () {},
+        onLink: (_) {},
+      ),
+      isFalse,
+    );
+    expect(
+      await got.timeout(const Duration(seconds: 5)),
+      'link:$signInLink',
+    );
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   group('acceptedSocketLink', () {
     test('sutta, reader and search links pass', () {
       expect(
@@ -156,6 +217,114 @@ void main() {
       expect(
         acceptedSocketLink('epitaka://sutta/extra?code=x#frag'),
         Uri.parse('epitaka://sutta?code=x'),
+      );
+    });
+
+    test('a sign-in link is accepted while a sign-in waits', () {
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/?code=abc',
+          signInPending: true,
+        ),
+        Uri.parse('epitaka://login-callback/?code=abc'),
+      );
+    });
+
+    test('a sign-in link keeps only the code and error keys', () {
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/?code=abc&foo=1#frag',
+          signInPending: true,
+        ),
+        Uri.parse('epitaka://login-callback/?code=abc'),
+      );
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/?error=access_denied&error_description=No',
+          signInPending: true,
+        ),
+        Uri.parse(
+          'epitaka://login-callback/?error=access_denied&error_description=No',
+        ),
+      );
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/?foo=1',
+          signInPending: true,
+        ),
+        isNull,
+      );
+      expect(
+        acceptedSocketLink('epitaka://login-callback/', signInPending: true),
+        isNull,
+      );
+    });
+
+    test('a sign-in link never carries a token through', () {
+      // gotrue turns `#` into `&` and, with no `code`, accepts an
+      // `access_token` as a ready session: that must never get through.
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/?code=a&access_token=x&refresh_token=r'
+          '#access_token=y',
+          signInPending: true,
+        ),
+        Uri.parse('epitaka://login-callback/?code=a'),
+      );
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/?access_token=x&refresh_token=r',
+          signInPending: true,
+        ),
+        isNull,
+      );
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/#access_token=y&refresh_token=r',
+          signInPending: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('a sign-in link with a broken % escape is refused, not thrown', () {
+      expect(
+        acceptedSocketLink(
+          'epitaka://login-callback/?code=a%E0%A4%A',
+          signInPending: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('a sign-in link under another host is refused even while waiting', () {
+      expect(
+        acceptedSocketLink(
+          'epitaka://sutta/login-callback?code=x',
+          signInPending: true,
+        ),
+        isNull,
+      );
+      expect(
+        acceptedSocketLink(
+          'epitaka://reader/login-callback?code=x',
+          signInPending: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('a waiting sign-in does not widen the other rules', () {
+      expect(
+        acceptedSocketLink('epitaka://other?code=x', signInPending: true),
+        isNull,
+      );
+      expect(
+        acceptedSocketLink(
+          'https://login-callback/?code=x',
+          signInPending: true,
+        ),
+        isNull,
       );
     });
 

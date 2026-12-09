@@ -17,6 +17,7 @@ import 'core/utils/app_initializer.dart';
 import 'core/utils/frame_stats.dart';
 import 'core/utils/platform_info.dart';
 import 'core/utils/startup_timing.dart';
+import 'features/annotations/services/auth_service.dart';
 import 'features/deep_links/deep_link_service.dart';
 import 'features/desktop/single_instance.dart';
 import 'features/desktop/startup_guard.dart';
@@ -179,6 +180,7 @@ Future<bool> _isFirstCopy(String? launchLink) async {
       onAnotherLaunch: _bringWindowForward,
       // Kept until the screens exist when this copy is still starting.
       onLink: DeepLinkService.instance.handleUri,
+      signInPending: () => AuthService.instance.signInPending,
     );
   } catch (e) {
     developer.log('Single-copy check failed, starting anyway: $e',
