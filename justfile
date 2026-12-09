@@ -7,7 +7,9 @@ deb := "epitaka-linux-x64.deb"
 # still reads 1.1.0), so the tag is the truer version. It is stamped into the
 # build as well as the package, otherwise the app compares its stale pubspec
 # version against the GitHub tag and nags about an update it already is.
-version := `t=$(git describe --tags --abbrev=0 2>/dev/null); t=${t#v}; t=${t%%+*}; echo "${t:-$(grep -E '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d'+' -f1)}"`
+# The highest tag in the history, not `git describe`: that gives the NEAREST
+# tag, which was v1.1.14 while v1.1.15 was also merged (2026-12-09).
+version := `t=$(git tag --merged HEAD 2>/dev/null | grep -E '^v?[0-9]+(\.[0-9]+)+$' | sed 's/^v//' | sort -V | tail -1); t=${t%%+*}; echo "${t:-$(grep -E '^version:' pubspec.yaml | cut -d' ' -f2 | cut -d'+' -f1)}"`
 # The build number always comes from pubspec — tags carry no equivalent, and
 # omitting it while passing --build-name makes flutter drop it to 0.
 build_number := `v=$(grep -E '^version:' pubspec.yaml | cut -d' ' -f2); n=${v#*+}; echo "$([ "$n" = "$v" ] && echo 0 || echo "$n")"`
@@ -59,6 +61,37 @@ linux-restart:
 linux-run:
     -pkill -x epitaka
     flutter run -d linux
+
+# The dictionary database is built in the dpd-db repo and lands in its exporter/share folder.
+# Its stamp lives under build/, like the phone's, so `flutter clean` re-copies.
+linux_docs_dbs := "dpd-mobile.db"
+linux_export_dir := "../dpd-db/exporter/share"
+linux_sent_dir := "build/linux-db-sent"
+
+# The source file is open with unsaved pages in its -wal file, so it is
+# snapshotted. A stale -wal next to a replaced file would be replayed onto it.
+# Copy the dictionary database from the dpd-db export folder into the Linux app
+linux-db:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dest=$(cat "$HOME/.local/share/epitaka_db_path" 2>/dev/null || echo "$HOME/.local/share/com.dn.epitaka")
+    mkdir -p "{{linux_sent_dir}}" "$dest"
+    for db in {{linux_docs_dbs}}; do
+        src="{{linux_export_dir}}/$db"
+        stamp=$(stat -c '%s %Y' "$src" "$src-wal" 2>/dev/null | tr '\n' ' ' || true)
+        if [ -e "$dest/$db" ] && [ "$stamp" = "$(cat "{{linux_sent_dir}}/$db" 2>/dev/null)" ]; then
+            echo "$db: unchanged since the last copy, kept"
+            continue
+        fi
+        pkill -x epitaka || true
+        sleep 1
+        echo "$db: snapshot and copy…"
+        sqlite3 "$src" ".backup '$dest/$db.new'"
+        mv "$dest/$db.new" "$dest/$db"
+        rm -f "$dest/$db-wal" "$dest/$db-shm"
+        echo "$stamp" > "{{linux_sent_dir}}/$db"
+        echo "$db: copied ($(stat -c %s "$dest/$db") bytes)"
+    done
 
 android_pkg := "com.dn.epitaka"
 android_apk := "build/app/outputs/flutter-apk/app-prod-debug.apk"
