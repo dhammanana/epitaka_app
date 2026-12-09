@@ -9,6 +9,7 @@ import '../services/app_analytics.dart';
 import '../utils/database_initializer.dart';
 import '../utils/startup_timing.dart';
 import '../../core/config/supabase_config.dart';
+import '../../features/annotations/services/auth_service.dart';
 import '../../features/annotations/providers/annotations_provider.dart';
 import '../../features/fonts/services/font_library_service.dart';
 import '../../features/settings/services/download_notification_service.dart';
@@ -123,7 +124,13 @@ class AppInitializer {
   /// initialized. Called from [initBackground] and from the app widget's
   /// background init (whichever runs first wins; the other is a no-op).
   Future<void> initSupabaseOnce() async {
-    if (_supabaseDone || skipSupabaseInit) return;
+    // markSupabaseStarted must run on every way out of this method, or the
+    // sign-in state never follows Supabase and the Account tile stays on "Sign in".
+    if (skipSupabaseInit) {
+      AuthService.instance.markSupabaseStarted();
+      return;
+    }
+    if (_supabaseDone) return;
     _supabaseDone = true;
     try {
       await Supabase.initialize(
@@ -148,6 +155,7 @@ class AppInitializer {
         name: 'epitaka.sync',
       );
     }
+    AuthService.instance.markSupabaseStarted();
     StartupTiming.mark('supabase ready');
   }
 

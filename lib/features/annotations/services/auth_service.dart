@@ -4,10 +4,11 @@
 // optional: if Supabase failed to initialize at startup, every method here
 // degrades to a safe no-op / false and the app keeps working offline.
 
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart'
-    show defaultTargetPlatform, kIsWeb, TargetPlatform;
+    show defaultTargetPlatform, kIsWeb, TargetPlatform, visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,10 +19,28 @@ class AuthService {
 
   static final AuthService instance = AuthService._();
 
+  /// Stands in for Supabase's auth client in tests, which cannot start Supabase.
+  @visibleForTesting
+  GoTrueClient Function()? authClientForTest;
+
+  GoTrueClient get _authClient =>
+      authClientForTest?.call() ?? Supabase.instance.client.auth;
+
+  /// Completes when Supabase has finished starting, whether it worked or not.
+  Completer<void> _supabaseStarted = Completer<void>();
+
+  /// Called by the start-up code once Supabase is ready or has failed.
+  void markSupabaseStarted() {
+    if (!_supabaseStarted.isCompleted) _supabaseStarted.complete();
+  }
+
+  @visibleForTesting
+  void resetSupabaseStartedForTest() => _supabaseStarted = Completer<void>();
+
   /// True when Supabase initialized successfully at startup.
   bool get isAvailable {
     try {
-      Supabase.instance.client.auth;
+      _authClient;
       return true;
     } catch (_) {
       return false;
@@ -30,7 +49,7 @@ class AuthService {
 
   User? get currentUser {
     try {
-      return Supabase.instance.client.auth.currentUser;
+      return _authClient.currentUser;
     } catch (_) {
       return null;
     }
@@ -38,10 +57,20 @@ class AuthService {
 
   /// Stream of auth state changes. Never throws — on init failure it emits
   /// [AuthState.unknown] once.
-  Stream<AuthState> authStateChanges() {
+  ///
+  /// The state is first read at the app's first frame, before Supabase has
+  /// finished starting. Ending there would leave the Account tile on
+  /// "unknown" for the whole run, so it emits "unknown" at once and then waits
+  /// for the start before it follows Supabase.
+  Stream<AuthState> authStateChanges() async* {
+    var emittedUnknown = false;
+    if (!isAvailable) {
+      yield const AuthState(status: AuthStatus.unknown);
+      emittedUnknown = true;
+      await _supabaseStarted.future;
+    }
     try {
-      final client = Supabase.instance.client.auth;
-      return client.onAuthStateChange.map((data) {
+      yield* _authClient.onAuthStateChange.map((data) {
         return AuthState(
           status: data.session != null
               ? AuthStatus.signedIn
@@ -50,15 +79,44 @@ class AuthService {
         );
       });
     } catch (_) {
-      return Stream.value(const AuthState(status: AuthStatus.unknown));
+      if (!emittedUnknown) yield const AuthState(status: AuthStatus.unknown);
     }
   }
+
+  @visibleForTesting
+  bool get supabaseStarted => _supabaseStarted.isCompleted;
 
   /// True when we use Google Play Services' native sign-in instead of the
   /// browser. Currently Android only — iOS still uses the browser flow.
   bool get _useNativeGoogleSignIn {
     return !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   }
+
+  /// How long the browser sign-in may take before the callback link is no
+  /// longer expected.
+  static const Duration _signInWindow = Duration(minutes: 10);
+
+  /// When the browser sign-in started, or null when none waits.
+  @visibleForTesting
+  DateTime? signInStartedAt;
+
+  /// True while a sign-in this app started waits for its callback link. The
+  /// single-copy loopback port has no password, so the sign-in link may come
+  /// through it only in this window.
+  bool get signInPending {
+    final started = signInStartedAt;
+    return started != null &&
+        DateTime.now().difference(started) < _signInWindow;
+  }
+
+  void markSignInStarted() => signInStartedAt = DateTime.now();
+
+  /// True from the start of a browser sign-in until the Account tile has told
+  /// the user that the browser tab can be closed. Google's page keeps showing
+  /// its progress bar, because the sign-in ends in a link that opens this app.
+  bool browserSignInWaiting = false;
+
+  void clearSignInPending() => signInStartedAt = null;
 
   /// Whether [GoogleSignIn.instance.initialize] has completed. The plugin
   /// requires it to run exactly once before any other call.
@@ -151,14 +209,23 @@ class AuthService {
   Future<bool> _signInWithGoogleBrowser() async {
     try {
       final client = Supabase.instance.client.auth;
-      await client.signInWithOAuth(
+      markSignInStarted();
+      browserSignInWaiting = !kIsWeb;
+      final opened = await client.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: kIsWeb
             ? Uri.base.replace(query: null, fragment: null).toString()
             : SupabaseConfig.oauthRedirectUri,
       );
+      // No browser, no callback: do not leave the loopback road open.
+      if (!opened) {
+        clearSignInPending();
+        browserSignInWaiting = false;
+      }
       return true;
     } catch (e) {
+      clearSignInPending();
+      browserSignInWaiting = false;
       developer.log('[AUTH] Google sign-in failed: $e', name: 'epitaka.sync');
       return false;
     }
@@ -169,6 +236,9 @@ class AuthService {
   Future<bool> handleRedirectUri(Uri uri) async {
     try {
       await Supabase.instance.client.auth.getSessionFromUrl(uri);
+      // Only on success: a forged link that fails must not end the wait for
+      // the real one.
+      clearSignInPending();
       developer.log(
         '[AUTH] Session exchange succeeded via deep link',
         name: 'epitaka.sync',
