@@ -108,6 +108,53 @@ class HighlightIntervalResolver {
     return merged;
   }
 
+  /// The annotation whose resolved interval covers [offset] in
+  /// [strippedText], or null when the offset misses every highlight.
+  ///
+  /// Used by the reader's tap-on-highlight path: tapping marked text finds
+  /// the annotation to remove. The shortest covering interval wins, because
+  /// overlapping highlights paint later (smaller) intervals on top, and that
+  /// is the mark the tap visually lands on.
+  static Annotation? annotationAt({
+    required String strippedText,
+    required int offset,
+    required List<Annotation> annotations,
+    required String segmentType,
+    String? langCode,
+    Script script = Script.roman,
+  }) {
+    if (strippedText.isEmpty || offset < 0 || offset >= strippedText.length) {
+      return null;
+    }
+    // Locate each annotation on its own: [resolve] merges overlapping
+    // intervals for painting (and keeps the longest), which would make a tap
+    // inside a nested highlight report the outer one.
+    Annotation? best;
+    var bestLength = 1 << 62;
+    for (final a in annotations) {
+      if (a.segment != segmentType) continue;
+      if (segmentType == 'translation' && a.langCode != langCode) continue;
+      if (a.exactText == null || a.exactText!.isEmpty) continue;
+      if (a.paraId == null || a.lineId == null) continue;
+
+      final range = _locate(
+        strippedText,
+        exactText: a.exactText!,
+        startHint: a.startOffset,
+        endHint: a.endOffset,
+        script: script,
+      );
+      if (range == null) continue;
+      final (start, end) = range;
+      if (offset < start || offset >= end) continue;
+      if (end - start < bestLength) {
+        best = a;
+        bestLength = end - start;
+      }
+    }
+    return best;
+  }
+
   /// Locate [exactText] in [strippedText], preferring the stored offsets when
   /// they line up with the quote text. Returns (start, end) or null.
   static (int, int)? _locate(

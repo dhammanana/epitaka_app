@@ -188,6 +188,15 @@ class ReadingOptionsBody extends ConsumerWidget {
               },
               colors: colors,
             ),
+            _SwitchTile(
+              icon: Icons.link,
+              title: loc.addLinkToCopiedText,
+              subtitle: loc.addLinkToCopiedTextSubtitle,
+              value: settings.copyIncludeLink,
+              onChanged: (v) =>
+                  ref.read(settingsProvider.notifier).setCopyIncludeLink(v),
+              colors: colors,
+            ),
           ],
         ),
         const SizedBox(height: AppDimensions.md),

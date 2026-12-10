@@ -280,6 +280,9 @@ const Map<String, String> en = {
   'Copy / Clipboard': 'Copy / Clipboard',
   'Quote Format': 'Quote Format',
   'Default Copy Scope': 'Default Copy Scope',
+  'Add link to copied text': 'Add link to copied text',
+  'A link that opens this passage in ePitaka':
+      'A link that opens this passage in ePitaka',
   'Auto-Scroll Speed': 'Auto-Scroll Speed',
   'Display': 'Display',
   'Keep Screen On': 'Keep Screen On',

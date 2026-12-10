@@ -46,8 +46,29 @@ import '../widgets/reader_context_menu.dart'
     show ContextMenuButton, FullWidthSelectionToolbar;
 import 'book_family_service.dart' show bookFamiliesProvider;
 
+/// One line inside a joined display block (see [_Segment.parts]).
+class _LinePart {
+  final int lineId;
+
+  /// Range of this line inside the segment's tagged text.
+  final int start;
+  final int end;
+
+  const _LinePart({required this.lineId, required this.start, required this.end});
+}
+
+/// One line being rebuilt from matched segments.
+class _LineTexts {
+  String? pali;
+  final Map<String, String> translations = {};
+}
+
 /// One selectable unit of text (a Pāli line, or one enabled translation of
 /// a line) used for selection-range matching and trimming.
+///
+/// In the joined display modes the reader draws a whole paragraph as one
+/// block, so a segment is then a block of lines with [parts] telling where
+/// each line sits inside it.
 class _Segment {
   final int paraId;
   final int lineId;
@@ -58,6 +79,13 @@ class _Segment {
   final List<int> strippedToTaggedMap; // strippedText[i] <- taggedText[map[i]]
   final String text; // current (possibly trimmed) tagged text
 
+  /// The lines a joined block was built from, in display order. Null for a
+  /// segment that is one line's own text (line-by-line mode, headings).
+  final List<_LinePart>? parts;
+
+  /// Where [text] starts inside [taggedText] (a trimmed segment starts later).
+  final int cutStart;
+
   _Segment({
     required this.paraId,
     required this.lineId,
@@ -66,10 +94,27 @@ class _Segment {
     required this.taggedText,
     required this.strippedText,
     required this.strippedToTaggedMap,
+    this.parts,
+    this.cutStart = 0,
     String? text,
   }) : text = text ?? taggedText;
 
-  _Segment withText(String newText) => _Segment(
+  /// A finished piece of one line's [text], split out of a joined block. It
+  /// takes part in the regrouping only, so it carries no matching data.
+  _Segment.line({
+    required this.paraId,
+    required this.lineId,
+    required this.isPali,
+    this.langCode,
+    required String text,
+  }) : taggedText = text,
+       strippedText = '',
+       strippedToTaggedMap = const [],
+       parts = null,
+       cutStart = 0,
+       text = text;
+
+  _Segment withText(String newText, int cutStart) => _Segment(
     paraId: paraId,
     lineId: lineId,
     isPali: isPali,
@@ -77,6 +122,8 @@ class _Segment {
     taggedText: taggedText,
     strippedText: strippedText,
     strippedToTaggedMap: strippedToTaggedMap,
+    parts: parts,
+    cutStart: cutStart,
     text: newText,
   );
 }
@@ -336,9 +383,9 @@ class ReaderCopyService {
               // Fallback: copy just the URL. App-link format so tapping it
               // opens the app; the website redirects /app → /{lang}/book.
               final settings = ref.read(settingsProvider);
-              final lang = settings.primaryTranslationLang;
+              final primary = settings.primaryTranslationLang.trim();
               final url = buildShareUrl(
-                lang: lang,
+                lang: primary.isNotEmpty ? primary : 'en',
                 bookId: bookId,
                 paraId: currentParaId,
               );
@@ -611,6 +658,10 @@ class ReaderCopyService {
       script: settings.paliScript,
       enabledLangCodes: enabledLangs.isNotEmpty ? enabledLangs.toSet() : null,
       nearParaIndex: nearParaIndex,
+      showHeadings: settings.showHeadings,
+      displayMode: settings.translationDisplayMode,
+      showPali: settings.showPali,
+      showTranslation: settings.showTranslation,
     )?.firstOrNull?.paraId;
   }
 
@@ -915,11 +966,7 @@ class ReaderCopyService {
     if (readerState.paragraphs.isEmpty) return;
 
     final settings = ref.read(settingsProvider);
-    final enabledLangs = settings.enabledTranslations.isNotEmpty
-        ? settings.enabledTranslations.toList()
-        : (settings.showTranslation
-              ? [settings.primaryTranslationLang]
-              : <String>[]);
+    final enabledLangs = settings.visibleTranslationLangs;
 
     // ── When a selection exists ────────────────────────────────────
     if (lastSelectedContent != null &&
@@ -933,6 +980,10 @@ class ReaderCopyService {
         visibleEndIndex,
         script: script,
         enabledLangCodes: enabledLangs.isNotEmpty ? enabledLangs.toSet() : null,
+        showHeadings: settings.showHeadings,
+        displayMode: settings.translationDisplayMode,
+        showPali: settings.showPali,
+        showTranslation: settings.showTranslation,
       );
 
       if (paragraphs != null && paragraphs.isNotEmpty) {
@@ -1079,11 +1130,7 @@ class ReaderCopyService {
         transColor = const Color(0xFF33312E);
       }
 
-      final enabledLangs = settings.enabledTranslations.isNotEmpty
-          ? settings.enabledTranslations.toList()
-          : (settings.showTranslation
-                ? [settings.primaryTranslationLang]
-                : <String>[]);
+      final enabledLangs = settings.visibleTranslationLangs;
       final effectiveScript = script ?? settings.paliScript;
 
       final paragraphs = _getParagraphsForSelection(
@@ -1093,6 +1140,10 @@ class ReaderCopyService {
         visibleEndIndex,
         script: effectiveScript,
         enabledLangCodes: enabledLangs.isNotEmpty ? enabledLangs.toSet() : null,
+        showHeadings: settings.showHeadings,
+        displayMode: settings.translationDisplayMode,
+        showPali: settings.showPali,
+        showTranslation: settings.showTranslation,
       );
 
       if (paragraphs != null && paragraphs.isNotEmpty) {
@@ -1119,6 +1170,27 @@ class ReaderCopyService {
           );
         }
 
+        // A link to the copied passage, unless the user turned it off in
+        // Settings. It opens the app at this position and falls back to
+        // the website at the same place.
+        var link = '';
+        if (settings.copyIncludeLink) {
+          final firstPara = paragraphs.first;
+          int? firstLineId;
+          for (final line in firstPara.lines) {
+            if (line.lineId >= 0) {
+              firstLineId = line.lineId;
+              break;
+            }
+          }
+          link = await buildLocationUrl(
+            ref: ref,
+            bookId: activeTab.bookId,
+            paraId: firstPara.paraId,
+            lineId: firstLineId,
+          );
+        }
+
         await ReadingClipboard.copyWithTemplate(
           paragraphs,
           scope: scope,
@@ -1132,6 +1204,7 @@ class ReaderCopyService {
               ? enabledLangs.toSet()
               : null,
           script: effectiveScript,
+          link: link,
         );
 
         // Rich copy succeeded — done.
@@ -1185,6 +1258,10 @@ class ReaderCopyService {
     Script script = Script.roman,
     Set<String>? enabledLangCodes,
     int? nearParaIndex,
+    bool showHeadings = true,
+    TranslationDisplayMode displayMode = TranslationDisplayMode.lineByLine,
+    bool showPali = true,
+    bool showTranslation = true,
   }) {
     if (selection == null || selection.plainText.trim().isEmpty) {
       return null;
@@ -1198,6 +1275,10 @@ class ReaderCopyService {
       visibleEndIndex: visibleEndIndex,
       enabledLangCodes: enabledLangCodes,
       nearParaIndex: nearParaIndex,
+      showHeadings: showHeadings,
+      displayMode: displayMode,
+      showPali: showPali,
+      showTranslation: showTranslation,
     );
     if (trimmed != null && trimmed.isNotEmpty) {
       return trimmed;
@@ -1246,6 +1327,49 @@ class ReaderCopyService {
     return best < 0 ? combined.indexOf(needle) : best;
   }
 
+  /// Finds the longest word-aligned run of [needle] that occurs in
+  /// [combined], after dropping a little unmatched text from either end.
+  ///
+  /// The selection text comes from the rendered page, so it can include
+  /// things the copy does not format: the book title above the content, a
+  /// note chip label at the end of a line. Exact matching then fails and
+  /// the caller would fall back to Flutter's concatenated selection, which
+  /// has no line breaks at all. Trimming that edge text recovers the
+  /// passage in between, so the formatted copy still wins.
+  static ({int pos, int length})? _matchIgnoringEdgeNoise(
+    String combined,
+    String needle,
+  ) {
+    // Edge noise is a title or a chip label, never paragraphs of content.
+    const maxTrim = 240;
+
+    // Trailing noise: cut whole words from the end until the rest is found.
+    for (
+      var end = needle.length - 1;
+      end > 0 && end > needle.length - maxTrim;
+      end--
+    ) {
+      if (!_isBreak(needle[end])) continue; // cut at a word boundary
+      final cut = needle.substring(0, end);
+      final pos = combined.indexOf(cut);
+      if (pos >= 0) return (pos: pos, length: cut.length);
+    }
+
+    // Leading noise: cut whole words from the start until the rest is found.
+    for (var start = 1; start < needle.length && start < maxTrim; start++) {
+      if (!_isBreak(needle[start - 1])) continue; // cut at a word boundary
+      final cut = needle.substring(start);
+      final pos = combined.indexOf(cut);
+      if (pos >= 0) return (pos: pos, length: cut.length);
+    }
+    return null;
+  }
+
+  /// Whether [c] is a whitespace break, i.e. a word boundary in the
+  /// normalized selection text.
+  static bool _isBreak(String c) =>
+      c == ' ' || c == '\n' || c == '\t' || c == '\r';
+
   /// Builds the exact selected sub-range of content as trimmed
   /// [ParagraphData]/[LineData] objects, using "displayed text" matching
   /// (required for non-Roman scripts) plus offset mapping back through
@@ -1266,6 +1390,10 @@ class ReaderCopyService {
     int visibleEndIndex = 0,
     Set<String>? enabledLangCodes,
     int? nearParaIndex,
+    bool showHeadings = true,
+    TranslationDisplayMode displayMode = TranslationDisplayMode.lineByLine,
+    bool showPali = true,
+    bool showTranslation = true,
   }) {
     // Check for hidden characters (U+FFFC from WidgetSpan, zero-width chars)
     final hasFffc = selectedText.contains('\u{FFFC}');
@@ -1289,87 +1417,32 @@ class ReaderCopyService {
       return null;
     }
 
-    // Constrain search to a window around the visible range
-    final searchStart = (visibleStartIndex - 50).clamp(
-      0,
-      allParagraphs.length - 1,
-    );
-    final searchEnd = (visibleEndIndex + 50).clamp(0, allParagraphs.length - 1);
-    final searchRange = allParagraphs.sublist(searchStart, searchEnd + 1);
+    // Use the full paragraph range for matching so that cross-paragraph
+    // selections are always found, regardless of visible viewport position.
+    final searchRange = allParagraphs;
 
     // Lookup so we can preserve pageNumber/heading/etc. when rebuilding.
     final paraLookup = <int, ParagraphData>{
-      for (final p in searchRange) p.paraId: p,
+      for (final p in allParagraphs) p.paraId: p,
     };
 
     // Build one segment per heading text + Pāli line + enabled
     // translation, in the same order Flutter's SelectionArea would
     // present them (headings rendered before lines).
-    final segments = <_Segment>[];
-    for (final para in searchRange) {
-      // Paragraph headings are rendered as selectable PaliTextStatic
-      // widgets — include them so the combined text matches Flutter's
-      // plainText when the selection spans heading text.
-      if (para.heading != null && para.heading!.title.trim().isNotEmpty) {
-        final tagged = convertPaliToScriptPreservingHtml(
-          para.heading!.title.trim(),
-          script,
-        );
-        final (stripped, map) = _stripTagsWithMap(tagged);
-        segments.add(
-          _Segment(
-            paraId: para.paraId,
-            lineId: -1, // Not a real line — heading only
-            isPali: true,
-            langCode: null,
-            taggedText: tagged,
-            strippedText: stripped,
-            strippedToTaggedMap: map,
-          ),
-        );
-      }
-      for (final line in para.lines) {
-        if (line.paliText != null && line.paliText!.trim().isNotEmpty) {
-          final tagged = convertPaliToScriptPreservingHtml(
-            line.paliText!.trim(),
-            script,
-          );
-          final (stripped, map) = _stripTagsWithMap(tagged);
-          segments.add(
-            _Segment(
-              paraId: para.paraId,
-              lineId: line.lineId,
-              isPali: true,
-              langCode: null,
-              taggedText: tagged,
-              strippedText: stripped,
-              strippedToTaggedMap: map,
-            ),
-          );
-        }
-        final entries = enabledLangCodes != null && enabledLangCodes.isNotEmpty
-            ? line.translations.entries.where(
-                (e) => enabledLangCodes.contains(e.key),
-              )
-            : line.translations.entries;
-        for (final entry in entries) {
-          final tagged = entry.value.trim();
-          if (tagged.isEmpty) continue;
-          final (stripped, map) = _stripTagsWithMap(tagged);
-          segments.add(
-            _Segment(
-              paraId: para.paraId,
-              lineId: line.lineId,
-              isPali: false,
-              langCode: entry.key,
-              taggedText: tagged,
-              strippedText: stripped,
-              strippedToTaggedMap: map,
-            ),
-          );
-        }
-      }
-    }
+    //
+    // This must mirror ReadingParagraph's layout exactly: a segment for
+    // text the reader does not draw (or a missing segment for text it
+    // does) makes the selected plainText no longer a substring of the
+    // combined text, and Copy falls back to the unformatted selection.
+    final segments = _buildDisplaySegments(
+      allParagraphs,
+      script: script,
+      enabledLangCodes: enabledLangCodes,
+      displayMode: displayMode,
+      showPali: showPali,
+      showTranslation: showTranslation,
+      showHeadings: showHeadings,
+    );
     if (segments.isEmpty) return null;
 
     // Concatenate normalized segment text, tracking per-segment offset
@@ -1399,7 +1472,7 @@ class ReaderCopyService {
       'start="${combinedText.length > 100 ? combinedText.substring(0, 100) : combinedText}"',
       name: 'epitaka.copy',
     );
-    final matchPos = nearParaIndex == null
+    var matchPos = nearParaIndex == null
         ? combinedText.indexOf(needle)
         : _occurrenceNearParagraph(
             combinedText,
@@ -1412,8 +1485,22 @@ class ReaderCopyService {
             },
             nearParaIndex,
           );
+    var matchLength = needle.length;
+    if (matchPos < 0) {
+      // The selection can carry text that is not paragraph content — the
+      // book title above the first line, a chip label at the end — which
+      // breaks the exact search even though the passage in between is all
+      // there. Drop that edge text so copying a long passage still keeps
+      // its paragraph and line breaks instead of collapsing into one line.
+      final trimmedMatch = _matchIgnoringEdgeNoise(combinedText, needle);
+      if (trimmedMatch != null) {
+        matchPos = trimmedMatch.pos;
+        matchLength = trimmedMatch.length;
+      }
+    }
     developer.log(
-      '[COPY_MATCH] indexOf result=$matchPos (needleLen=${needle.length})',
+      '[COPY_MATCH] indexOf result=$matchPos (needleLen=${needle.length}, '
+      'matchedLen=$matchLength)',
       name: 'epitaka.copy',
     );
     if (matchPos < 0) {
@@ -1428,7 +1515,7 @@ class ReaderCopyService {
       );
       return null;
     }
-    final matchEnd = matchPos + needle.length;
+    final matchEnd = matchPos + matchLength;
 
     int startSegIdx = -1, endSegIdx = -1;
     int startOffsetInSeg = 0, endOffsetInSeg = 0;
@@ -1473,86 +1560,386 @@ class ReaderCopyService {
       }
       if (cutStart > cutEnd) cutStart = cutEnd;
 
-      trimmedSegments.add(
-        seg.withText(seg.taggedText.substring(cutStart, cutEnd)),
+      final cut = seg.withText(
+        seg.taggedText.substring(cutStart, cutEnd),
+        cutStart,
       );
+      final parts = seg.parts;
+      if (parts == null) {
+        trimmedSegments.add(cut);
+        continue;
+      }
+      // A joined block (side-by-side / joined modes) is one selectable unit
+      // on screen but several lines in the book. Split the matched range at
+      // the block's line boundaries so Copy writes one line per line instead
+      // of the block's single run of text.
+      for (final part in parts) {
+        final from = part.start - cutStart;
+        final to = part.end - cutStart;
+        if (to <= 0 || from >= cut.text.length) continue;
+        final text = cut.text
+            .substring(from.clamp(0, cut.text.length), to.clamp(0, cut.text.length))
+            .trim();
+        if (text.isEmpty) continue;
+        trimmedSegments.add(
+          _Segment.line(
+            paraId: seg.paraId,
+            lineId: part.lineId,
+            isPali: seg.isPali,
+            langCode: seg.langCode,
+            text: text,
+          ),
+        );
+      }
     }
 
     return _regroupSegmentsIntoParagraphs(trimmedSegments, paraLookup);
   }
 
+  /// Build one segment per selectable block the reader actually draws, in the
+  /// order [SelectionArea] presents them.
+  ///
+  /// The order depends on the display mode: line-by-line draws each line's
+  /// Pāli followed by that line's translations, while the joined modes
+  /// (side-by-side and translations-hidden) draw ONE Pāli block per paragraph
+  /// and ONE block per translation language, the paragraph's lines joined by
+  /// a space. Building the line-by-line order in a joined mode made every
+  /// selection longer than one line unmatched, and Copy then fell back to
+  /// Flutter's concatenated selection text, which has no line breaks at all.
+  static List<_Segment> _buildDisplaySegments(
+    List<ParagraphData> paragraphs, {
+    required Script script,
+    required Set<String>? enabledLangCodes,
+    required TranslationDisplayMode displayMode,
+    required bool showPali,
+    required bool showTranslation,
+    required bool showHeadings,
+  }) {
+    final segments = <_Segment>[];
+
+    // The reader collapses to joined Pāli when translations are off,
+    // whatever mode is stored (ReadingParagraph._buildContentBlock).
+    final mode = showTranslation
+        ? displayMode
+        : TranslationDisplayMode.hideJoinLines;
+    final joined = mode != TranslationDisplayMode.lineByLine;
+    // Translations are one joined block per language in side-by-side, and
+    // alone in the joined Pāli mode when Pāli is hidden. Line-by-line draws
+    // them per line even when Pāli is hidden, so they are not joined then.
+    final joinedTranslations =
+        showTranslation &&
+        (mode == TranslationDisplayMode.sideBySide || !showPali);
+
+    for (final para in paragraphs) {
+      final heading = para.heading;
+      // A heading paragraph's first line is the heading title itself; the
+      // reader draws the styled heading block instead of that line's Pāli
+      // (and hides the whole line when headings are turned off).
+      final isHeadingPara = heading != null && heading.level < 10;
+      final headingHidden = isHeadingPara && !showHeadings;
+      // Paragraph headings are rendered as selectable widgets — include them
+      // so the combined text matches Flutter's plainText when the selection
+      // spans heading text.
+      if (showHeadings &&
+          heading != null &&
+          heading.title.trim().isNotEmpty) {
+        final tagged = convertPaliToScriptPreservingHtml(
+          heading.title.trim(),
+          script,
+        );
+        final (stripped, map) = _stripTagsWithMap(tagged);
+        segments.add(
+          _Segment(
+            paraId: para.paraId,
+            lineId: -1, // Not a real line — heading only
+            isPali: true,
+            langCode: null,
+            taggedText: tagged,
+            strippedText: stripped,
+            strippedToTaggedMap: map,
+          ),
+        );
+      }
+
+      if (!joined) {
+        for (final line in para.lines) {
+          final isHeadingLine =
+              isHeadingPara && identical(line, para.lines.first);
+          // With headings hidden the whole title line disappears, so it
+          // contributes no Pāli or translation text to the selection.
+          if (isHeadingLine && headingHidden) continue;
+          if (showPali &&
+              !isHeadingLine &&
+              line.paliText != null &&
+              line.paliText!.trim().isNotEmpty) {
+            final tagged = convertPaliToScriptPreservingHtml(
+              line.paliText!.trim(),
+              script,
+            );
+            final (stripped, map) = _stripTagsWithMap(tagged);
+            segments.add(
+              _Segment(
+                paraId: para.paraId,
+                lineId: line.lineId,
+                isPali: true,
+                langCode: null,
+                taggedText: tagged,
+                strippedText: stripped,
+                strippedToTaggedMap: map,
+              ),
+            );
+          }
+          if (!showTranslation) continue;
+          final entries =
+              enabledLangCodes != null && enabledLangCodes.isNotEmpty
+              ? line.translations.entries.where(
+                  (e) => enabledLangCodes.contains(e.key),
+                )
+              : line.translations.entries;
+          for (final entry in entries) {
+            final tagged = entry.value.trim();
+            if (tagged.isEmpty) continue;
+            final (stripped, map) = _stripTagsWithMap(tagged);
+            segments.add(
+              _Segment(
+                paraId: para.paraId,
+                lineId: line.lineId,
+                isPali: false,
+                langCode: entry.key,
+                taggedText: tagged,
+                strippedText: stripped,
+                strippedToTaggedMap: map,
+              ),
+            );
+          }
+        }
+        continue;
+      }
+
+      // Joined: one Pāli block for the paragraph, then one block per
+      // translation language.
+      if (showPali) {
+        final parts = <({int lineId, String text})>[];
+        for (final line in para.lines) {
+          if (isHeadingPara && identical(line, para.lines.first)) continue;
+          final pali = line.paliText;
+          if (pali == null || pali.trim().isEmpty) continue;
+          parts.add((lineId: line.lineId, text: pali));
+        }
+        final block = _joinedSegment(
+          paraId: para.paraId,
+          isPali: true,
+          parts: parts,
+          script: script,
+        );
+        if (block != null) segments.add(block);
+      }
+
+      if (joinedTranslations) {
+        for (final langCode in _translationLangs(enabledLangCodes, para)) {
+          final parts = <({int lineId, String text})>[];
+          for (final line in para.lines) {
+            // With headings hidden the reader drops the title line and its
+            // translation together with the heading block.
+            if (isHeadingPara &&
+                !showHeadings &&
+                identical(line, para.lines.first)) {
+              continue;
+            }
+            final text = line.translations[langCode];
+            if (text == null || text.trim().isEmpty) continue;
+            parts.add((lineId: line.lineId, text: text));
+          }
+          final block = _joinedSegment(
+            paraId: para.paraId,
+            isPali: false,
+            langCode: langCode,
+            parts: parts,
+            script: script,
+          );
+          if (block != null) segments.add(block);
+        }
+      }
+    }
+    return segments;
+  }
+
+  /// Languages drawn as joined translation blocks: the enabled ones, or every
+  /// language the paragraph carries when none was given.
+  static List<String> _translationLangs(
+    Set<String>? enabledLangCodes,
+    ParagraphData para,
+  ) {
+    if (enabledLangCodes != null && enabledLangCodes.isNotEmpty) {
+      return enabledLangCodes.toList();
+    }
+    final langs = <String>{};
+    for (final line in para.lines) {
+      langs.addAll(line.translations.keys);
+    }
+    return langs.toList();
+  }
+
+  /// One joined display block: a paragraph's lines as the reader draws them,
+  /// joined by a space, with the range each line occupies inside the block so
+  /// a matched block can be split back into its lines.
+  ///
+  /// The block's text is converted to [script] AS A WHOLE: the converter is
+  /// not compositional (Roman text of more than one sentence is lower-cased
+  /// as a whole), so converting each line and joining the results would not
+  /// match what the reader paints.
+  static _Segment? _joinedSegment({
+    required int paraId,
+    required bool isPali,
+    required List<({int lineId, String text})> parts,
+    required Script script,
+    String? langCode,
+  }) {
+    if (parts.isEmpty) return null;
+
+    final raw = StringBuffer();
+    final bounds = <({int lineId, int start, int end})>[];
+    for (final part in parts) {
+      if (raw.isNotEmpty) raw.write(' ');
+      final start = raw.length;
+      raw.write(part.text);
+      bounds.add((lineId: part.lineId, start: start, end: raw.length));
+    }
+    final rawText = raw.toString();
+    final tagged = isPali
+        ? convertPaliToScriptPreservingHtml(rawText, script)
+        : rawText;
+    final (stripped, map) = _stripTagsWithMap(tagged);
+    if (stripped.trim().isEmpty) return null;
+
+    // A line's range is measured by converting the raw prefix up to it
+    // rather than assuming conversion keeps character counts.
+    int taggedAt(int rawOffset) => isPali
+        ? convertPaliToScriptPreservingHtml(
+            rawText.substring(0, rawOffset),
+            script,
+          ).length
+        : rawOffset;
+
+    final lineParts = <_LinePart>[];
+    for (final bound in bounds) {
+      final start = taggedAt(bound.start);
+      final end = taggedAt(bound.end);
+      if (end > start) {
+        lineParts.add(
+          _LinePart(lineId: bound.lineId, start: start, end: end),
+        );
+      }
+    }
+    if (lineParts.isEmpty) return null;
+
+    return _Segment(
+      paraId: paraId,
+      lineId: -1,
+      isPali: isPali,
+      langCode: langCode,
+      taggedText: tagged,
+      strippedText: stripped,
+      strippedToTaggedMap: map,
+      parts: lineParts,
+    );
+  }
+
   /// Rebuild [ParagraphData]/[LineData] objects from a flat, trimmed
   /// segment list, preserving each paragraph's original pageNumber/heading.
+  ///
+  /// A joined display block delivers all of a paragraph's Pāli lines and then
+  /// its translation lines, so the two halves of one line can arrive far
+  /// apart. They are merged here by line, and the lines put in book order, so
+  /// each translation ends up under its own Pāli line instead of in a second
+  /// block below it.
   static List<ParagraphData> _regroupSegmentsIntoParagraphs(
     List<_Segment> segs,
     Map<int, ParagraphData> paraLookup,
   ) {
+    final grouped = <int, Map<int, _LineTexts>>{};
+
+    for (final seg in segs) {
+      if (seg.text.trim().isEmpty) continue;
+      final lines = grouped.putIfAbsent(seg.paraId, () => {});
+      final line = lines.putIfAbsent(seg.lineId, _LineTexts.new);
+      final langCode = seg.langCode;
+      final text = _balancedMarkup(seg.text);
+      if (seg.isPali) {
+        line.pali = text;
+      } else if (langCode != null) {
+        line.translations[langCode] = text;
+      }
+    }
+
     final result = <ParagraphData>[];
-
-    int? curParaId;
-    List<LineData> curLines = [];
-    int? curLineId;
-    String? curPali;
-    Map<String, String> curTrans = {};
-
-    void flushLine() {
-      if (curLineId == null) return;
-      if ((curPali != null && curPali!.isNotEmpty) || curTrans.isNotEmpty) {
-        curLines.add(
+    for (final entry in grouped.entries) {
+      final orig = paraLookup[entry.key];
+      if (orig == null) continue;
+      final lineIds = entry.value.keys.toList()..sort();
+      final lines = <LineData>[];
+      for (final lineId in lineIds) {
+        final line = entry.value[lineId]!;
+        final pali = line.pali;
+        if ((pali == null || pali.isEmpty) && line.translations.isEmpty) {
+          continue;
+        }
+        lines.add(
           LineData(
-            lineId: curLineId!,
-            paliText: curPali,
-            translations: Map.of(curTrans),
+            lineId: lineId,
+            paliText: pali,
+            translations: Map.of(line.translations),
             normalizedText: '',
           ),
         );
       }
-      curPali = null;
-      curTrans = {};
-      curLineId = null;
+      if (lines.isNotEmpty) result.add(orig.copyWith(lines: lines));
     }
-
-    void flushPara() {
-      flushLine();
-      if (curParaId != null && curLines.isNotEmpty) {
-        final orig = paraLookup[curParaId!];
-        if (orig != null) {
-          result.add(orig.copyWith(lines: List.of(curLines)));
-        }
-      }
-      curLines = [];
-      curParaId = null;
-    }
-
-    for (final seg in segs) {
-      if (curParaId != seg.paraId) {
-        flushPara();
-        curParaId = seg.paraId;
-      }
-      if (curLineId != seg.lineId) {
-        flushLine();
-        curLineId = seg.lineId;
-      }
-      if (seg.text.isEmpty) continue;
-      if (seg.isPali) {
-        curPali = seg.text;
-      } else {
-        curTrans[seg.langCode!] = seg.text;
-      }
-    }
-    flushPara();
-
     return result;
+  }
+
+  /// Any tag, opening or closing, with its position.
+  static final _anyTag = RegExp(r'<(/)?([a-zA-Z][a-zA-Z0-9]*)[^>]*>');
+
+  /// [text] with its markup kept when every tag in it is closed inside it, or
+  /// with the markup removed when a trim or a line split cut a pair in half.
+  ///
+  /// A tag split across two lines would otherwise paste as a literal `</b>`
+  /// at the start of one of them.
+  static String _balancedMarkup(String text) {
+    if (!text.contains('<')) return text;
+    final open = <String, int>{};
+    for (final match in _anyTag.allMatches(text)) {
+      final name = match.group(2)!.toLowerCase();
+      // <br> and <hr> stand alone; they are never closed.
+      if (name == 'br' || name == 'hr') continue;
+      open[name] = (open[name] ?? 0) + (match.group(1) == '/' ? -1 : 1);
+    }
+    return open.values.any((count) => count != 0) ? stripTags(text) : text;
   }
 
   /// Strip HTML tags from [html], returning the stripped text plus a map
   /// where map[i] is the index in [html] that stripped-text char i came from.
+  ///
+  /// `<br>` becomes a newline first, because that is how the reader paints
+  /// it: a line with a hard break on screen would otherwise be matched
+  /// without its break and the selection would stop matching.
   static (String, List<int>) _stripTagsWithMap(String html) {
+    final br = RegExp(r'<br\s*/?>', caseSensitive: false);
     final buf = StringBuffer();
     final map = <int>[];
     bool inTag = false;
     for (int i = 0; i < html.length; i++) {
       final c = html[i];
+      if (!inTag && c == '<') {
+        final match = br.matchAsPrefix(html, i);
+        if (match != null) {
+          buf.write('\n');
+          map.add(i);
+          i = match.end - 1;
+          continue;
+        }
+      }
       if (c == '<') {
         inTag = true;
         continue;
@@ -1619,15 +2006,14 @@ class ReaderCopyService {
 
     // Build content with citation (like excerpt)
     String textToShare;
+    // Start of the shared passage, for the link appended below.
+    int? shareParaId;
+    int? shareLineId;
 
     if (lastSelectedContent != null &&
         lastSelectedContent.plainText.trim().isNotEmpty) {
       // Try paragraph matching to get citation
-      final enabledLangs = settings.enabledTranslations.isNotEmpty
-          ? settings.enabledTranslations.toList()
-          : (settings.showTranslation
-                ? [settings.primaryTranslationLang]
-                : <String>[]);
+      final enabledLangs = settings.visibleTranslationLangs;
       final paragraphs = _getParagraphsForSelection(
         readerState.paragraphs,
         lastSelectedContent,
@@ -1635,6 +2021,10 @@ class ReaderCopyService {
         visibleEndIndex,
         script: settings.paliScript,
         enabledLangCodes: enabledLangs.isNotEmpty ? enabledLangs.toSet() : null,
+        showHeadings: settings.showHeadings,
+        displayMode: settings.translationDisplayMode,
+        showPali: settings.showPali,
+        showTranslation: settings.showTranslation,
       );
 
       if (paragraphs != null && paragraphs.isNotEmpty) {
@@ -1661,7 +2051,8 @@ class ReaderCopyService {
         }
         textToShare = buf.toString().trim();
 
-        // Only add citation/reference if text has >= 3 words.
+        // Only add citation/reference (and the passage link) if text has
+        // >= 3 words.
         // For short selections (< 3 words), share text alone
         // so users can share single words for dictionary lookup.
         final wordCount = textToShare.split(RegExp(r'\s+')).length;
@@ -1681,6 +2072,13 @@ class ReaderCopyService {
           );
           if (citation.isNotEmpty) {
             textToShare = '$textToShare\n$citation';
+            shareParaId = firstPara.paraId;
+            for (final line in firstPara.lines) {
+              if (line.lineId >= 0) {
+                shareLineId = line.lineId;
+                break;
+              }
+            }
           }
         }
       } else {
@@ -1713,9 +2111,22 @@ class ReaderCopyService {
         if (i < end) buf.writeln();
       }
       textToShare = buf.toString().trim();
+      shareParaId = readerState.paragraphs[start].paraId;
     }
 
     if (textToShare.isEmpty) return;
+
+    // Share the passage with a link to where it was read from, unless the
+    // user turned that off in Settings.
+    if (settings.copyIncludeLink && shareParaId != null) {
+      final link = await buildLocationUrl(
+        ref: ref,
+        bookId: activeTab.bookId,
+        paraId: shareParaId,
+        lineId: shareLineId,
+      );
+      textToShare = '$textToShare\n\n$link';
+    }
 
     await SharePlus.instance.share(ShareParams(text: textToShare));
   }
@@ -1728,8 +2139,10 @@ class ReaderCopyService {
   /// canonical /{lang}/book/... form when the app isn't available:
   ///   https://epitaka.org/app/{lang}/{bookId}/{heading-slug}#{paraId}-{lineId}
   ///
-  /// The heading slug is built from the nearest section heading's lowercased
-  /// title (spaces → hyphens) plus its para_id, e.g. "the-net-of-views-123".
+  /// The heading slug is the nearest section heading's lowercased title with
+  /// punctuation dropped and spaces turned into hyphens, plus its para_id —
+  /// the website's own section URL form ("1. Yamakavaggo" →
+  /// `1-yamakavaggo-4`).
   static Future<void> copyLink({
     required WidgetRef ref,
     required String bookId,
@@ -1737,21 +2150,41 @@ class ReaderCopyService {
     int? lineId,
     String? text,
   }) async {
-    final settings = ref.read(settingsProvider);
-    final lang = settings.primaryTranslationLang;
+    final url = await buildLocationUrl(
+      ref: ref,
+      bookId: bookId,
+      paraId: paraId,
+      lineId: lineId,
+    );
 
-    // Build the heading slug from the nearest section heading
+    final trimmed = text?.trim() ?? '';
+    await Clipboard.setData(
+      ClipboardData(text: trimmed.isEmpty ? url : '$trimmed\n\n$url'),
+    );
+  }
+
+  /// The app-link URL for a position in [bookId], with the nearest heading's
+  /// website slug so the link opens the same passage on the website when the
+  /// app is not installed.
+  static Future<String> buildLocationUrl({
+    required WidgetRef ref,
+    required String bookId,
+    required int? paraId,
+    int? lineId,
+  }) async {
+    final settings = ref.read(settingsProvider);
+    final primary = settings.primaryTranslationLang.trim();
+    final lang = primary.isNotEmpty ? primary : 'en';
+
+    // Build the heading slug from the nearest section heading.
     String slug = '';
     if (paraId != null) {
       try {
         final db = await ref.read(epitakaDbProvider.future);
         final headingInfo = await db.getHeadingAtPara(bookId, paraId);
-        if (headingInfo != null &&
-            headingInfo.title != null &&
-            headingInfo.title!.isNotEmpty &&
-            headingInfo.paraId != null) {
-          slug =
-              '${headingInfo.title!.toLowerCase().replaceAll(' ', '-')}-${headingInfo.paraId}';
+        final title = headingInfo?.title?.trim() ?? '';
+        if (title.isNotEmpty && headingInfo?.paraId != null) {
+          slug = headingSlug(title, headingInfo!.paraId!);
         }
       } catch (e) {
         developer.log(
@@ -1761,24 +2194,39 @@ class ReaderCopyService {
       }
     }
 
-    // Build URL: https://epitaka.org/app/{lang}/{bookId}/{slug}#{paraId}-{lineId}
-    final url = buildShareUrl(
+    return buildShareUrl(
       lang: lang,
       bookId: bookId,
       slug: slug.isNotEmpty ? slug : null,
       paraId: paraId,
       lineId: lineId,
     );
-
-    final String shareText;
-    if (text != null && text.trim().isNotEmpty) {
-      shareText = '$text\n\n$url';
-    } else {
-      shareText = url;
-    }
-
-    await Clipboard.setData(ClipboardData(text: shareText));
   }
+
+  /// The website's heading slug for [title], suffixed with the heading's
+  /// [paraId]: lowercased, punctuation dropped, spaces turned into hyphens
+  /// ("1. Yamakavaggo" → `1-yamakavaggo-4`).
+  ///
+  /// The website builds its section URLs this way, so keeping punctuation
+  /// (the old `1.-yamakavaggo-4`) made the copied link 404 there.
+  static String headingSlug(String title, int paraId) {
+    final buf = StringBuffer();
+    for (final rune in title.toLowerCase().runes) {
+      final char = String.fromCharCode(rune);
+      if (_isSlugChar(char)) {
+        buf.write(char);
+      } else if (char.trim().isEmpty && buf.isNotEmpty) {
+        buf.write(' ');
+      }
+    }
+    final base = buf.toString().trim().replaceAll(RegExp(r'\s+'), '-');
+    return base.isEmpty ? '$paraId' : '$base-$paraId';
+  }
+
+  /// Whether [c] is a letter, combining mark or digit that can stay in a
+  /// heading slug. Pāli diacritics (ā, ṭ, ṃ, ṅ, …) are letters and survive.
+  static bool _isSlugChar(String c) =>
+      RegExp(r'[\p{L}\p{M}\p{N}]', unicode: true).hasMatch(c);
 
   // ── Public helpers ───────────────────────────────────────────────
 
@@ -1795,8 +2243,12 @@ class ReaderCopyService {
     int? paraId,
     int? lineId,
   }) {
-    final baseUri = 'https://epitaka.org/app/$lang/$bookId';
-    final path = (slug != null && slug.isNotEmpty) ? '$baseUri/$slug' : baseUri;
+    final baseUri =
+        'https://epitaka.org/app/${Uri.encodeComponent(lang)}'
+        '/${Uri.encodeComponent(bookId)}';
+    final path = (slug != null && slug.isNotEmpty)
+        ? '$baseUri/${Uri.encodeComponent(slug)}'
+        : baseUri;
     final fragment = paraId != null
         ? '#$paraId${lineId != null ? '-$lineId' : ''}'
         : '';
@@ -1804,8 +2256,13 @@ class ReaderCopyService {
   }
 
   /// Strip HTML tags from a string.
+  ///
+  /// `<br>` variants become a newline, as the reader paints them, so a line
+  /// with a hard break keeps it in the copied text.
   static String stripTags(String html) {
-    return html.replaceAll(RegExp(r'<[^>]*>'), '');
+    return html
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]*>'), '');
   }
 
   // ── Private helpers ──────────────────────────────────────────────

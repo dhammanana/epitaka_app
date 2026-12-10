@@ -19,10 +19,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/utils/app_localizations.dart';
 import '../../reader/providers/reader_provider.dart';
+import '../../reader/utils/reader_word_hit_test.dart'
+    show ReaderTextHitResult;
 import '../models/annotation.dart';
 import '../providers/annotations_provider.dart';
+import '../widgets/annotation_action_sheet.dart';
 import '../widgets/highlight_palette.dart';
 import '../widgets/note_editor_sheet.dart';
+import 'annotation_repository.dart';
+import 'highlight_interval_resolver.dart';
 import 'selection_anchor_builder.dart';
 
 class AnnotationActions {
@@ -44,18 +49,22 @@ class AnnotationActions {
     if (readerState.paragraphs.isEmpty) return const [];
 
     final settings = ref.read(settingsProvider);
-    final enabledLangs = settings.enabledTranslations.isNotEmpty
-        ? settings.enabledTranslations.toSet()
-        : <String>{};
 
     try {
       return SelectionAnchorBuilder.buildAnchors(
         paragraphs: readerState.paragraphs,
         plainText: plainText,
         script: settings.paliScript,
-        enabledLangCodes: enabledLangs,
+        // Exactly the languages the reader draws, and in its order: the
+        // anchor builder must mirror the on-screen text order or a
+        // selection longer than one line never matches.
+        enabledLangCodes: settings.visibleTranslationLangs.toSet(),
         visibleStartIndex: visibleStartIndex,
         visibleEndIndex: visibleEndIndex,
+        displayMode: settings.translationDisplayMode,
+        showPali: settings.showPali,
+        showTranslation: settings.showTranslation,
+        showHeadings: settings.showHeadings,
       );
     } catch (e) {
       // A failure here used to crash highlight/note creation silently (no
@@ -200,7 +209,10 @@ class AnnotationActions {
           ),
         );
       } catch (e) {
-        developer.log('[ANNOT] note update failed: $e', name: 'epitaka.annotations');
+        developer.log(
+          '[ANNOT] note update failed: $e',
+          name: 'epitaka.annotations',
+        );
         _showSaveFailedSnack(context);
       }
       return;
@@ -249,6 +261,10 @@ class AnnotationActions {
   }) async {
     try {
       final repo = await ref.read(annotationRepositoryProvider.future);
+      // One selection → one batch stamp on every row, so the tap actions can
+      // address the whole selection later (color / note / delete) even though
+      // it is stored line by line.
+      final batch = DateTime.now();
       for (final anchor in anchors) {
         developer.log(
           '[ANNOT] createFromAnchors: type=${type.wire} bookId=$bookId '
@@ -274,6 +290,7 @@ class AnnotationActions {
           suffixText: anchor.suffixText,
           color: color,
           note: note,
+          createdAt: batch,
         );
       }
       return true;
@@ -284,6 +301,291 @@ class AnnotationActions {
       );
       return false;
     }
+  }
+
+  /// Resolve the annotation painted at the tapped text of [hit], or null when
+  /// the tap misses every highlight.
+  ///
+  /// The hit's render paragraph draws exactly the stripped segment text the
+  /// highlight intervals are stored against, so the tapped offset can be
+  /// resolved with [HighlightIntervalResolver.annotationAt] — the same
+  /// re-anchoring the paragraph uses to paint.
+  static Annotation? highlightAtTap({
+    required WidgetRef ref,
+    required String bookId,
+    required ReaderTextHitResult hit,
+  }) {
+    final paraId = hit.paraId;
+    if (paraId == null) return null;
+
+    final paragraphAnnotations =
+        ref.read(paragraphAnnotationsProvider(bookId))[paraId];
+    if (paragraphAnnotations == null || paragraphAnnotations.isEmpty) {
+      return null;
+    }
+
+    // A single line draws only its own highlights, so scope to it. A joined
+    // Pāli block (lineId null) and a joined translation block (lineId -1)
+    // draw every line's highlights, so they pass them all.
+    final lineId = hit.lineId;
+    final annotations = lineId != null && lineId > 0
+        ? paragraphAnnotations.where((a) => a.lineId == lineId).toList()
+        : paragraphAnnotations;
+    if (annotations.isEmpty) return null;
+
+    return HighlightIntervalResolver.annotationAt(
+      strippedText: hit.plainText,
+      offset: hit.offset,
+      annotations: annotations,
+      segmentType: hit.segment,
+      langCode: hit.langCode,
+      script: ref.read(settingsProvider).paliScript,
+    );
+  }
+
+  /// Tap on a painted highlight: offer the same actions as the annotations
+  /// overview (change color, edit note, delete) without leaving the reader.
+  static Future<void> showTapActions({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String bookName,
+    required Annotation annotation,
+  }) {
+    // The annotation already knows its book; the caller only supplies the
+    // name to stamp on annotations created from here.
+    return showAnnotationActionSheet(
+      context,
+      annotation: annotation,
+      onChangeColor: (color) => _updateColor(context, ref, annotation, color),
+      onEditNote: () => _editNote(
+        context: context,
+        ref: ref,
+        bookName: bookName,
+        annotation: annotation,
+      ),
+      onDelete: () =>
+          confirmAndDelete(context: context, ref: ref, annotation: annotation),
+    );
+  }
+
+  static Future<void> _updateColor(
+    BuildContext context,
+    WidgetRef ref,
+    Annotation annotation,
+    HighlightColor color,
+  ) async {
+    final loc = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final repo = await ref.read(annotationRepositoryProvider.future);
+      // Recolor the WHOLE selection, not just the fragment that was tapped:
+      // a long selection is stored one row per line/segment.
+      final changed = (await _groupFor(
+        ref,
+        annotation,
+        repo,
+      )).where((m) => m.color != color).toList();
+      if (changed.isEmpty) return;
+      for (final member in changed) {
+        await repo.update(member.copyWith(color: color));
+      }
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(loc.colorUpdated),
+            duration: const Duration(milliseconds: 1200),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      developer.log(
+        '[ANNOT] tap color update failed: $e',
+        name: 'epitaka.annotations',
+      );
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(loc.failedToSave('')),
+            duration: const Duration(milliseconds: 1600),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Confirm and remove [annotation] from the reader itself (tap-on-highlight
+  /// path), so deleting no longer requires opening the annotations screen.
+  static Future<void> confirmAndDelete({
+    required BuildContext context,
+    required WidgetRef ref,
+    required Annotation annotation,
+  }) async {
+    final loc = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    // The tap can land on any fragment of a long selection; delete them all.
+    final members = await _groupFor(ref, annotation);
+    if (!context.mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          members.length > 1
+              ? '${loc.deleteAnnotation} (${members.length})'
+              : loc.deleteAnnotation,
+        ),
+        content: Text(
+          annotation.isBookmark
+              ? loc.deleteAnnotationBookmarkMsg
+              : loc.deleteAnnotationMsg,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(loc.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: Text(loc.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      final repo = await ref.read(annotationRepositoryProvider.future);
+      for (final member in members) {
+        await repo.delete(member.id);
+      }
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(loc.removedLabel + annotation.displayLabel()),
+            duration: const Duration(milliseconds: 1500),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      developer.log(
+        '[ANNOT] tap delete failed: $e',
+        name: 'epitaka.annotations',
+      );
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(loc.failedToSave('')),
+            duration: const Duration(milliseconds: 1600),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Edit the note (and color) of the whole selection a tapped highlight
+  /// belongs to. Mirrors [showNoteEditor]'s single-annotation path, but the
+  /// saved note/color is written to every fragment of the selection.
+  static Future<void> _editNote({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String bookName,
+    required Annotation annotation,
+  }) async {
+    final loc = AppLocalizations.of(context);
+    final members = await _groupFor(ref, annotation);
+    if (!context.mounted) return;
+    if (members.length <= 1) {
+      await showNoteEditor(
+        context: context,
+        ref: ref,
+        bookId: annotation.bookId,
+        bookName: annotation.bookName ?? bookName,
+        selection: null,
+        visibleStartIndex: 0,
+        visibleEndIndex: 0,
+        existingNote: annotation.note ?? '',
+        annotationId: annotation.id,
+      );
+      return;
+    }
+
+    final result = await showNoteEditorSheet(
+      context,
+      initialNote: annotation.note ?? '',
+      initialColor: annotation.color ?? HighlightColor.yellow,
+    );
+    if (result == null) return;
+
+    try {
+      final repo = await ref.read(annotationRepositoryProvider.future);
+      final body = result.note.trim();
+      for (final member in members) {
+        await repo.update(
+          member.copyWith(
+            note: result.note,
+            color: result.color,
+            type: body.isEmpty
+                ? AnnotationType.highlight
+                : AnnotationType.note,
+          ),
+        );
+      }
+    } catch (e) {
+      developer.log(
+        '[ANNOT] group note update failed: $e',
+        name: 'epitaka.annotations',
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(loc.failedToSave('')),
+          duration: const Duration(milliseconds: 1600),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  /// Every annotation created by the same selection as [tapped].
+  ///
+  /// A selection is persisted one row per drawn line/segment (that is what
+  /// keeps painting and re-anchoring exact, in every display mode and for
+  /// both Pāli and translations), and every row of one selection carries the
+  /// same [Annotation.createdAt] batch stamp — so that stamp identifies the
+  /// selection without changing the stored schema.
+  static List<Annotation> groupMembers(
+    List<Annotation> all,
+    Annotation tapped,
+  ) {
+    final members = <Annotation>[
+      for (final a in all)
+        if (!a.isDeleted &&
+            a.bookId == tapped.bookId &&
+            a.createdAt == tapped.createdAt)
+          a,
+    ];
+    // The tapped row may not be in [all] (e.g. just created); never return an
+    // empty group.
+    if (members.every((m) => m.id != tapped.id)) members.add(tapped);
+    return members;
+  }
+
+  static Future<List<Annotation>> _groupFor(
+    WidgetRef ref,
+    Annotation tapped, [
+    AnnotationRepository? repo,
+  ]) async {
+    final AnnotationRepository resolved =
+        repo ?? await ref.read(annotationRepositoryProvider.future);
+    return groupMembers(await resolved.allAnnotations(), tapped);
   }
 
   static void _showSaveFailedSnack(BuildContext context) {

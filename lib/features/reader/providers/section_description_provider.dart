@@ -5,7 +5,7 @@ import '../../../core/database/translation_database.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/settings_provider.dart';
 
-/// A heading's explanation, read from the enabled translation database.
+/// A heading's explanation, read from the English translation database.
 class SectionDescription {
   /// The short description — what the section is about, in a sentence.
   final String title;
@@ -16,17 +16,29 @@ class SectionDescription {
   const SectionDescription({required this.title, required this.text});
 }
 
-/// The translation language whose database is asked for descriptions: the
-/// first enabled translation, or the primary one when translation is shown.
+/// The language whose database ships the section descriptions and summaries:
+/// `epitaka_en.db`. The English package is the only one that carries them, so
+/// the summary is read from it even when the reader is reading in another
+/// translation — otherwise the ⓘ button vanished for anyone whose first
+/// enabled translation was not English.
+const String kSectionSummaryLang = 'en';
+
+/// Languages to try for a section description, in order: English first (the
+/// DB that ships the summaries), then the reading language so a translation
+/// database that carries its own `descriptions` table is still used when the
+/// English DB is not installed.
 ///
-/// Null means no translation is displayed, so no description can be offered
-/// beside a heading.
-final sectionDescriptionLangProvider = Provider<String?>((ref) {
+/// Unlike the old version this no longer depends on whether the translation
+/// is displayed: the summary belongs to the section, not to the layout.
+final sectionDescriptionLangsProvider = Provider<List<String>>((ref) {
   final settings = ref.watch(settingsProvider);
-  if (settings.enabledTranslations.isNotEmpty) {
-    return settings.enabledTranslations.first;
-  }
-  return settings.showTranslation ? settings.primaryTranslationLang : null;
+  final reading = settings.enabledTranslations.isNotEmpty
+      ? settings.enabledTranslations.first
+      : settings.primaryTranslationLang;
+  return <String>[
+    kSectionSummaryLang,
+    if (reading.isNotEmpty && reading != kSectionSummaryLang) reading,
+  ];
 });
 
 /// Languages whose database is known to carry the `descriptions` table.
@@ -54,59 +66,74 @@ Future<bool> hasDescriptionsTable(TranslationDatabase db, String lang) async {
   }
 }
 
-/// The description of one heading, or null when [query]'s language has none
+/// The description of one heading, or null when no available database has one
 /// for it.
 ///
-/// Keyed by language, book and paragraph, so scrolling past a heading and back
-/// does not query the database again.
+/// Keyed by book and paragraph, so scrolling past a heading and back does not
+/// query the database again.
 final sectionDescriptionProvider = FutureProvider.autoDispose
-    .family<SectionDescription?, ({String lang, String bookId, int paraId})>((
+    .family<SectionDescription?, ({String bookId, int paraId})>((
       ref,
       query,
     ) async {
-      final db = await ref.watch(translationDbProvider(query.lang).future);
-      if (db == null) return null;
-      if (!await hasDescriptionsTable(db, query.lang)) return null;
-      try {
-        var rows = await db
-            .customSelect(
-              'SELECT description, summary FROM descriptions '
-              'WHERE book_id = ? AND para_id = ? AND lang = ? LIMIT 1',
-              variables: [
-                Variable.withString(query.bookId),
-                Variable.withInt(query.paraId),
-                Variable.withString(query.lang),
-              ],
-            )
-            .get();
-        if (rows.isEmpty) {
-          // A build may leave `lang` empty; the book and paragraph already
-          // identify the section, so one row of it is still the right one.
-          rows = await db
-              .customSelect(
-                'SELECT description, summary FROM descriptions '
-                'WHERE book_id = ? AND para_id = ? LIMIT 1',
-                variables: [
-                  Variable.withString(query.bookId),
-                  Variable.withInt(query.paraId),
-                ],
-              )
-              .get();
-        }
-        if (rows.isEmpty) return null;
-
-        final description =
-            (rows.first.data['description'] as String?)?.trim() ?? '';
-        final summary = (rows.first.data['summary'] as String?)?.trim() ?? '';
-        if (description.isEmpty && summary.isEmpty) return null;
-
-        return SectionDescription(
-          title: description.isNotEmpty
-              ? description
-              : summary.split('\n').first.trim(),
-          text: summary.isNotEmpty ? summary : description,
+      for (final lang in ref.watch(sectionDescriptionLangsProvider)) {
+        final description = await _readDescription(
+          ref,
+          lang: lang,
+          bookId: query.bookId,
+          paraId: query.paraId,
         );
-      } catch (_) {
-        return null;
+        if (description != null) return description;
       }
+      return null;
     });
+
+Future<SectionDescription?> _readDescription(
+  Ref ref, {
+  required String lang,
+  required String bookId,
+  required int paraId,
+}) async {
+  final db = await ref.watch(translationDbProvider(lang).future);
+  if (db == null) return null;
+  if (!await hasDescriptionsTable(db, lang)) return null;
+  try {
+    var rows = await db
+        .customSelect(
+          'SELECT description, summary FROM descriptions '
+          'WHERE book_id = ? AND para_id = ? AND lang = ? LIMIT 1',
+          variables: [
+            Variable.withString(bookId),
+            Variable.withInt(paraId),
+            Variable.withString(lang),
+          ],
+        )
+        .get();
+    if (rows.isEmpty) {
+      // A build may leave `lang` empty; the book and paragraph already
+      // identify the section, so one row of it is still the right one.
+      rows = await db
+          .customSelect(
+            'SELECT description, summary FROM descriptions '
+            'WHERE book_id = ? AND para_id = ? LIMIT 1',
+            variables: [Variable.withString(bookId), Variable.withInt(paraId)],
+          )
+          .get();
+    }
+    if (rows.isEmpty) return null;
+
+    final description =
+        (rows.first.data['description'] as String?)?.trim() ?? '';
+    final summary = (rows.first.data['summary'] as String?)?.trim() ?? '';
+    if (description.isEmpty && summary.isEmpty) return null;
+
+    return SectionDescription(
+      title: description.isNotEmpty
+          ? description
+          : summary.split('\n').first.trim(),
+      text: summary.isNotEmpty ? summary : description,
+    );
+  } catch (_) {
+    return null;
+  }
+}

@@ -83,6 +83,9 @@ class ReadingClipboard {
   /// Copies [paragraphs] to the clipboard using a custom template string.
   /// The [citation] parameter should be the pre-built citation string
   /// with all placeholders resolved.
+  ///
+  /// [link] is an optional app-link URL appended on its own line, so the
+  /// pasted passage carries a way to open it at the same place.
   static Future<void> copyWithTemplate(
     List<ParagraphData> paragraphs, {
     required CopyScope scope,
@@ -94,6 +97,7 @@ class ReadingClipboard {
     Color paliCssColor = const Color(0xFF7A2E1D),
     Set<String>? enabledLangCodes,
     Script script = Script.roman,
+    String link = '',
   }) async {
     if (paragraphs.isEmpty) return;
 
@@ -105,6 +109,7 @@ class ReadingClipboard {
       paliCssColor: paliCssColor,
       enabledLangCodes: enabledLangCodes,
       script: script,
+      link: link,
     );
   }
 
@@ -117,6 +122,7 @@ class ReadingClipboard {
     required Color paliCssColor,
     Set<String>? enabledLangCodes,
     Script script = Script.roman,
+    String link = '',
   }) async {
     final plain = StringBuffer();
     final html = StringBuffer(
@@ -186,6 +192,17 @@ class ReadingClipboard {
       plain.writeln(citation);
       html.writeln(
         '<p style="margin-top:12px;color:#888;font-style:italic;font-size:13px;">${_escape(citation)}</p>',
+      );
+    }
+
+    // The passage link sits on its own line after the citation so it is
+    // easy to find, and pastes as a working URL in plain-text editors.
+    if (link.isNotEmpty) {
+      if (citation.isNotEmpty) plain.writeln();
+      plain.writeln(link);
+      html.writeln(
+        '<p style="margin-top:12px;font-size:13px;">'
+        '<a href="${_escape(link)}">${_escape(link)}</a></p>',
       );
     }
 

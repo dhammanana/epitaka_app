@@ -15,8 +15,8 @@ the path prefix — everything after it is identical.
 Example:
 
 ```
-https://epitaka.org/app/en/dn1/the-net-of-views-123#123-45
-→ (web) https://epitaka.org/en/book/dn1/the-net-of-views-123#123-45
+https://epitaka.org/app/en/Dhp/1-yamakavaggo-4#4-0
+→ (web) https://epitaka.org/en/book/Dhp/1-yamakavaggo-4#4-0
 ```
 
 Where:
@@ -24,10 +24,11 @@ Where:
 - `{lang}` — translation language the link was copied in (e.g. `en`, `vi`,
   `my`, `si`, `th`, `lo`).
 - `{bookId}` — the book's stable id (e.g. `dn1`).
-- `{heading-slug}` — the nearest section heading, lowercased with spaces
-  turned into hyphens, suffixed with its `para_id` (the "heading-para_id"
-  part), e.g. `the-net-of-views-123`. Optional — omitted when the reader has
-  no heading for the position.
+- `{heading-slug}` — the nearest section heading, lowercased with
+  punctuation dropped, spaces turned into hyphens and suffixed with its
+  `para_id` (the "heading-para_id" part): `1. Yamakavaggo` at para 4 is
+  `1-yamakavaggo-4`, matching the website's own section URLs. Optional —
+  omitted when the reader has no heading for the position.
 - `#paraId-lineId` — exact paragraph (and optional line) to open. The line
   part is optional (`#123` alone is valid).
 
@@ -48,6 +49,14 @@ On Android, `ShareTextActivity` receives text from the share sheet
 (`ACTION_SEND`) and the text-selection menu (`ACTION_PROCESS_TEXT`), and
 forwards it to `MainActivity` as this link. Other platforms can feed the same
 link later.
+
+## Copied and shared passages
+
+Copy, Excerpt, Share and the section Copy menu end with this app link on
+its own line after the citation, so a pasted passage can be reopened at the
+same place (the app when installed, otherwise the website). The link uses
+the reading (primary translation) language as `{lang}`. Settings › Reading
+options › Copy / Clipboard has **Add link to copied text** to turn it off.
 
 ## Sutta links
 

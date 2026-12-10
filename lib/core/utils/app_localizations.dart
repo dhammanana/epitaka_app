@@ -311,6 +311,9 @@ class AppLocalizations {
   String get copyClipboard => _t('Copy / Clipboard');
   String get quoteFormat => _t('Quote Format');
   String get defaultCopyScope => _t('Default Copy Scope');
+  String get addLinkToCopiedText => _t('Add link to copied text');
+  String get addLinkToCopiedTextSubtitle =>
+      _t('A link that opens this passage in ePitaka');
   String get autoScrollSpeed => _t('Auto-Scroll Speed');
   String get display => _t('Display');
   String get keepScreenOn => _t('Keep Screen On');

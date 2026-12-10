@@ -48,5 +48,46 @@ void main() {
       );
       expect(url, 'https://epitaka.org/app/en/dn1/the-net-of-views-123');
     });
+
+    test('diacritics in the slug are percent-encoded', () {
+      final url = ReaderCopyService.buildShareUrl(
+        lang: 'en',
+        bookId: 'Dhp',
+        slug: ReaderCopyService.headingSlug('2. Appamādavaggo', 71),
+        paraId: 72,
+      );
+      expect(
+        url,
+        'https://epitaka.org/app/en/Dhp/2-appam%C4%81davaggo-71#72',
+      );
+    });
+  });
+
+  group('ReaderCopyService.headingSlug matches the website', () {
+    test('drops the section number dot and joins with hyphens', () {
+      expect(
+        ReaderCopyService.headingSlug('1. Yamakavaggo', 4),
+        '1-yamakavaggo-4',
+      );
+      expect(
+        ReaderCopyService.headingSlug('2. Appamādavaggo', 71),
+        '2-appamādavaggo-71',
+      );
+    });
+
+    test('keeps diacritics and turns spaces into hyphens', () {
+      expect(
+        ReaderCopyService.headingSlug('Aṭṭha parikkhārā', 608),
+        'aṭṭha-parikkhārā-608',
+      );
+      expect(
+        ReaderCopyService.headingSlug('Netaṃ ṭhānaṃ vijjativāro', 192),
+        'netaṃ-ṭhānaṃ-vijjativāro-192',
+      );
+    });
+
+    test('a title with no letters still yields the para id', () {
+      expect(ReaderCopyService.headingSlug('—…', 12), '12');
+    });
   });
 }

@@ -735,6 +735,10 @@ class AppSettings {
   /// Default copy scope (Pāli, translation, or both).
   final CopyScope copyDefaultScope;
 
+  /// Whether copied (and shared) text ends with a link that opens the
+  /// passage in the app — and on the website when the app is not installed.
+  final bool copyIncludeLink;
+
   /// Pāli script conversion target (e.g. Roman, Sinhala, Thai, Myanmar).
   final Script paliScript;
 
@@ -891,6 +895,7 @@ class AppSettings {
     this.ttsBackend = TtsBackend.system,
     this.copyQuoteFormat = CopyQuoteFormat.none,
     this.copyDefaultScope = CopyScope.both,
+    this.copyIncludeLink = true,
     this.paliScript = Script.roman,
     this.stripVariantAnnotations = true,
     this.showBookLinks = true,
@@ -953,6 +958,7 @@ class AppSettings {
     TtsBackend? ttsBackend,
     CopyQuoteFormat? copyQuoteFormat,
     CopyScope? copyDefaultScope,
+    bool? copyIncludeLink,
     Script? paliScript,
     LibraryExpandLevel? libraryExpandLevel,
     TextAlignOption? textAlign,
@@ -1019,6 +1025,7 @@ class AppSettings {
       ttsBackend: ttsBackend ?? this.ttsBackend,
       copyQuoteFormat: copyQuoteFormat ?? this.copyQuoteFormat,
       copyDefaultScope: copyDefaultScope ?? this.copyDefaultScope,
+      copyIncludeLink: copyIncludeLink ?? this.copyIncludeLink,
       paliScript: paliScript ?? this.paliScript,
       libraryExpandLevel: libraryExpandLevel ?? this.libraryExpandLevel,
       textAlign: textAlign ?? this.textAlign,
@@ -1458,6 +1465,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       copyDefaultScope: _parseCopyScope(
         prefs.getString('copy_default_scope') ?? 'both',
       ),
+      copyIncludeLink: prefs.getBool('copy_include_link') ?? true,
       paliScript: _parseScript(prefs.getString('pali_script')),
       libraryExpandLevel:
           LibraryExpandLevel.values[prefs.getInt('library_expand_level') ??
@@ -1876,6 +1884,11 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   Future<void> setCopyDefaultScope(CopyScope scope) async {
     state = state.copyWith(copyDefaultScope: scope);
     await _prefs?.setString('copy_default_scope', scope.name);
+  }
+
+  Future<void> setCopyIncludeLink(bool value) async {
+    state = state.copyWith(copyIncludeLink: value);
+    await _prefs?.setBool('copy_include_link', value);
   }
 
   Future<void> setPaliScript(Script script) async {

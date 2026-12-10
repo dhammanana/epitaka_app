@@ -17,6 +17,8 @@
 
 import 'dart:developer' as developer;
 
+import '../../../core/providers/settings_provider.dart'
+    show TranslationDisplayMode;
 import '../../../core/utils/pali_script_converter.dart' show Script;
 import '../../../core/utils/pali_text_utils.dart'
     show convertPaliToScriptPreservingHtml;
@@ -72,6 +74,12 @@ class _Segment {
   /// range when the same text repeats across paragraphs.
   final int paragraphIndex;
 
+  /// The lines making up a joined block (side-by-side / joined Pāli and
+  /// translation blocks), as their RAW line text. Null for a segment that
+  /// already belongs to one line (line-by-line mode, headings), where
+  /// [lineId] is the anchor line.
+  final List<_RawPart>? parts;
+
   _Segment({
     required this.paraId,
     required this.lineId,
@@ -79,7 +87,17 @@ class _Segment {
     this.langCode,
     required this.strippedText,
     required this.paragraphIndex,
+    this.parts,
   });
+}
+
+/// One line's raw (unconverted, unstripped) text inside a joined display
+/// block, in display order.
+class _RawPart {
+  final int lineId;
+  final String text;
+
+  const _RawPart({required this.lineId, required this.text});
 }
 
 /// Builds [SelectionAnchor]s from the current selection.
@@ -103,6 +121,10 @@ class SelectionAnchorBuilder {
     required Set<String> enabledLangCodes,
     int visibleStartIndex = 0,
     int visibleEndIndex = 0,
+    TranslationDisplayMode displayMode = TranslationDisplayMode.lineByLine,
+    bool showPali = true,
+    bool showTranslation = true,
+    bool showHeadings = true,
   }) {
     final needle = _normalize(plainText.replaceAll('\u{FFFC}', '').trim());
     if (needle.isEmpty || paragraphs.isEmpty) return const [];
@@ -110,7 +132,10 @@ class SelectionAnchorBuilder {
     // Constrain matching to a window around the visible range (same as the
     // copy service) — searching the whole book is wasteful and can match
     // identical text far away.
-    final searchStart = (visibleStartIndex - 50).clamp(0, paragraphs.length - 1);
+    final searchStart = (visibleStartIndex - 50).clamp(
+      0,
+      paragraphs.length - 1,
+    );
     final searchEnd = (visibleEndIndex + 50).clamp(0, paragraphs.length - 1);
     final searchRange = paragraphs.sublist(searchStart, searchEnd + 1);
 
@@ -119,6 +144,10 @@ class SelectionAnchorBuilder {
       script,
       enabledLangCodes,
       searchStartIndex: searchStart,
+      displayMode: displayMode,
+      showPali: showPali,
+      showTranslation: showTranslation,
+      showHeadings: showHeadings,
     );
     if (segments.isEmpty) return const [];
 
@@ -209,43 +238,111 @@ class SelectionAnchorBuilder {
         }
       }
       if (cutStart > cutEnd) cutStart = cutEnd;
+      if (cutStart >= cutEnd) continue;
 
-      final exact = seg.strippedText.substring(cutStart, cutEnd);
-      if (exact.isEmpty) continue;
+      final parts = seg.parts;
+      if (parts == null) {
+        anchors.add(
+          _anchor(
+            seg: seg,
+            lineId: seg.lineId,
+            text: seg.strippedText,
+            start: cutStart,
+            end: cutEnd,
+          ),
+        );
+        continue;
+      }
 
-      anchors.add(
-        SelectionAnchor(
-          paraId: seg.paraId,
-          lineId: seg.lineId,
-          segment: seg.isPali ? 'pali' : 'translation',
-          langCode: seg.isPali ? null : seg.langCode,
-          startOffset: cutStart,
-          endOffset: cutEnd,
-          exactText: exact,
-          prefixText: _surrounding(seg.strippedText, cutStart, before: true),
-          suffixText: _surrounding(seg.strippedText, cutEnd, before: false),
-        ),
-      );
+      // Joined block: cut the matched range at the line boundaries so each
+      // anchor keeps a real lineId and offsets inside that line's text.
+      for (final range in _joinedPartRanges(seg, script)) {
+        final start = cutStart.clamp(range.start, range.end) - range.start;
+        final end = cutEnd.clamp(range.start, range.end) - range.start;
+        if (end <= start) continue;
+        anchors.add(
+          _anchor(
+            seg: seg,
+            lineId: range.lineId,
+            text: seg.strippedText.substring(range.start, range.end),
+            start: start,
+            end: end,
+          ),
+        );
+      }
     }
     return anchors;
   }
 
-  /// Build the display segments (headings, Pāli lines, enabled translations)
-  /// in the same order SelectionArea would present them.
+  /// Build one anchor for [start]..[end] of [text], which belongs to
+  /// [seg]'s paragraph and [lineId].
+  static SelectionAnchor _anchor({
+    required _Segment seg,
+    required int lineId,
+    required String text,
+    required int start,
+    required int end,
+  }) {
+    return SelectionAnchor(
+      paraId: seg.paraId,
+      lineId: lineId,
+      segment: seg.isPali ? 'pali' : 'translation',
+      langCode: seg.isPali ? null : seg.langCode,
+      startOffset: start,
+      endOffset: end,
+      exactText: text.substring(start, end),
+      prefixText: _surrounding(text, start, before: true),
+      suffixText: _surrounding(text, end, before: false),
+    );
+  }
+
+  /// Build the display segments (headings, Pāli text, enabled translations)
+  /// in the same order [SelectionArea] presents them.
+  ///
+  /// The order depends on the reader's display mode: line-by-line draws each
+  /// line's Pāli followed by its translations, while the joined modes
+  /// (side-by-side, translations hidden) draw ONE Pāli block per paragraph
+  /// with every line joined by a space, then ONE block per translation
+  /// language joined the same way. Building the line-by-line order in a
+  /// joined mode made any selection longer than one line unmatchable, so
+  /// highlights/notes silently failed.
   static List<_Segment> _buildSegments(
     List<ParagraphData> paragraphs,
     Script script,
     Set<String> enabledLangCodes, {
     int searchStartIndex = 0,
+    TranslationDisplayMode displayMode = TranslationDisplayMode.lineByLine,
+    bool showPali = true,
+    bool showTranslation = true,
+    bool showHeadings = true,
   }) {
     final segments = <_Segment>[];
+
+    // The reader collapses to joined Pāli when translations are off,
+    // whatever mode is stored.
+    final mode = showTranslation
+        ? displayMode
+        : TranslationDisplayMode.hideJoinLines;
+    final joined = mode != TranslationDisplayMode.lineByLine;
+    // Both joined modes draw ONE Pāli block per paragraph when Pāli is on.
+    final joinedPali = showPali;
+    // Translations are drawn as one joined block per language in
+    // side-by-side, and alone in the joined Pāli mode when Pāli is hidden.
+    // Line-by-line draws them per line even when Pāli is hidden, so the
+    // translations must NOT be joined then.
+    final joinedTranslations =
+        showTranslation &&
+        (mode == TranslationDisplayMode.sideBySide || !showPali);
 
     for (int i = 0; i < paragraphs.length; i++) {
       final para = paragraphs[i];
       final paragraphIndex = searchStartIndex + i;
-      if (para.heading != null && para.heading!.title.trim().isNotEmpty) {
+      final heading = para.heading;
+      final isHeadingPara = heading != null && heading.level < 10;
+
+      if (showHeadings && isHeadingPara && heading.title.trim().isNotEmpty) {
         final tagged = convertPaliToScriptPreservingHtml(
-          para.heading!.title.trim(),
+          heading.title.trim(),
           script,
         );
         final stripped = _stripTags(tagged);
@@ -262,8 +359,70 @@ class SelectionAnchorBuilder {
         }
       }
 
+      if (joined) {
+        if (joinedPali) {
+          final parts = <_RawPart>[];
+          for (final line in para.lines) {
+            // The heading paragraph's first line is the heading title
+            // itself; the joined Pāli block draws the heading instead.
+            if (isHeadingPara && identical(line, para.lines.first)) continue;
+            final pali = line.paliText ?? '';
+            if (pali.trim().isEmpty) continue;
+            parts.add(_RawPart(lineId: line.lineId, text: pali));
+          }
+          final block = _joinedBlock(
+            paraId: para.paraId,
+            isPali: true,
+            parts: parts,
+            paragraphIndex: paragraphIndex,
+            script: script,
+          );
+          if (block != null) segments.add(block);
+        }
+
+        if (joinedTranslations) {
+          for (final langCode in _translationLangs(enabledLangCodes)) {
+            final parts = <_RawPart>[];
+            for (final line in para.lines) {
+              // With headings hidden the reader drops the title line (and
+              // its translation) together with the heading block.
+              if (isHeadingPara &&
+                  !showHeadings &&
+                  identical(line, para.lines.first)) {
+                continue;
+              }
+              final text = line.translations[langCode] ?? '';
+              if (text.trim().isEmpty) continue;
+              parts.add(_RawPart(lineId: line.lineId, text: text));
+            }
+            final block = _joinedBlock(
+              paraId: para.paraId,
+              isPali: false,
+              langCode: langCode,
+              parts: parts,
+              paragraphIndex: paragraphIndex,
+              script: script,
+            );
+            if (block != null) segments.add(block);
+          }
+        }
+        continue;
+      }
+
+      // line-by-line: one segment per line's Pāli, then its translations.
       for (final line in para.lines) {
-        if (line.paliText != null && line.paliText!.trim().isNotEmpty) {
+        final isHeadingLine =
+            isHeadingPara && identical(line, para.lines.first);
+        // With headings hidden the whole title line disappears, so it
+        // contributes no Pāli or translation text to the selection.
+        if (isHeadingLine && !showHeadings) continue;
+
+        // The heading line's Pāli duplicates the heading block and is not
+        // drawn; only its translation is.
+        if (showPali &&
+            !isHeadingLine &&
+            line.paliText != null &&
+            line.paliText!.trim().isNotEmpty) {
           final tagged = convertPaliToScriptPreservingHtml(
             line.paliText!.trim(),
             script,
@@ -282,6 +441,7 @@ class SelectionAnchorBuilder {
           }
         }
 
+        if (!showTranslation) continue;
         final entries = enabledLangCodes.isNotEmpty
             ? line.translations.entries.where(
                 (e) => enabledLangCodes.contains(e.key),
@@ -306,6 +466,89 @@ class SelectionAnchorBuilder {
       }
     }
     return segments;
+  }
+
+  /// Translation language codes drawn as joined blocks, in display order.
+  /// Empty when no language is enabled — the reader then draws nothing.
+  static List<String> _translationLangs(Set<String> enabledLangCodes) =>
+      enabledLangCodes.toList();
+
+  /// Join [parts] into one display block and remember the raw line texts so a
+  /// match inside it can be split back into per-line anchors.
+  ///
+  /// The Pāli block is converted to [script] AS A WHOLE, after joining — the
+  /// converter is not compositional. Roman text holding more than one
+  /// sentence is lower-cased as a whole (`Tattha… Kiṃnu…` → `tattha…
+  /// kiṃnu…`), while a single line keeps its capitals; converting each line
+  /// and then joining produced capitals the painted block does not have, so
+  /// any selection covering a line start (i.e. everything spanning more than
+  /// one line, or more than one paragraph) never matched.
+  static _Segment? _joinedBlock({
+    required int paraId,
+    required bool isPali,
+    String? langCode,
+    required List<_RawPart> parts,
+    required int paragraphIndex,
+    required Script script,
+  }) {
+    final kept = [
+      for (final part in parts)
+        if (part.text.trim().isNotEmpty) part,
+    ];
+    if (kept.isEmpty) return null;
+    final raw = kept.map((p) => p.text).join(' ');
+    final converted = isPali
+        ? convertPaliToScriptPreservingHtml(raw, script)
+        : raw;
+    final stripped = _stripTags(converted);
+    if (stripped.isEmpty) return null;
+    return _Segment(
+      paraId: paraId,
+      lineId: -1,
+      isPali: isPali,
+      langCode: langCode,
+      strippedText: stripped,
+      paragraphIndex: paragraphIndex,
+      parts: kept,
+    );
+  }
+
+  /// The stripped-text range of every line inside a joined block, in display
+  /// order.
+  ///
+  /// The block is converted and stripped as a whole (see [_joinedBlock]), so a
+  /// line's range is measured by converting and stripping the raw prefix up
+  /// to that line instead of assuming conversion preserves character counts.
+  static List<({int lineId, int start, int end})> _joinedPartRanges(
+    _Segment seg,
+    Script script,
+  ) {
+    final raw = StringBuffer();
+    final bounds = <({int lineId, int start, int end})>[];
+    for (final part in seg.parts!) {
+      if (raw.isNotEmpty) raw.write(' ');
+      final start = raw.length;
+      raw.write(part.text);
+      bounds.add((lineId: part.lineId, start: start, end: raw.length));
+    }
+    final full = raw.toString();
+    int cut(int rawOffset) {
+      final prefix = full.substring(0, rawOffset);
+      final converted = seg.isPali
+          ? convertPaliToScriptPreservingHtml(prefix, script)
+          : prefix;
+      return _stripTags(converted).length;
+    }
+
+    final ranges = <({int lineId, int start, int end})>[];
+    for (final b in bounds) {
+      final start = cut(b.start);
+      final end = cut(b.end);
+      if (end > start) {
+        ranges.add((lineId: b.lineId, start: start, end: end));
+      }
+    }
+    return ranges;
   }
 
   /// Score how good a match starting in [paragraphIndex] is: 0 when the

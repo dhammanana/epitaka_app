@@ -39,7 +39,7 @@ import '../../library/widgets/history_tabs.dart' show formatTimeAgo;
 import '../../reader/providers/reader_tabs_provider.dart';
 import '../models/annotation.dart';
 import '../providers/annotations_provider.dart';
-import 'highlight_palette.dart' show HighlightColorPickerSwatch;
+import 'annotation_action_sheet.dart';
 import 'note_editor_sheet.dart';
 
 /// Threshold above which a book group starts collapsed.
@@ -879,31 +879,13 @@ class _AnnotationsListState extends ConsumerState<_AnnotationsList> {
 
   /// Long-press / ⋮ menu / right-click: show the action sheet.
   void _showCardActions(BuildContext context, WidgetRef ref, Annotation a) {
-    final loc = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (sheetContext) => _CardActionsSheet(
-        annotation: a,
-        loc: loc,
-        onOpenReader: () {
-          Navigator.of(sheetContext).pop();
-          _openInReader(context, ref, a);
-        },
-        onChangeColor: (c) {
-          Navigator.of(sheetContext).pop();
-          _updateColor(context, ref, a, c);
-        },
-        onEditNote: () {
-          Navigator.of(sheetContext).pop();
-          _editNote(context, ref, a);
-        },
-        onDelete: () {
-          Navigator.of(sheetContext).pop();
-          _requestDelete(context, ref, a);
-        },
-      ),
+    showAnnotationActionSheet(
+      context,
+      annotation: a,
+      onOpenReader: () => _openInReader(context, ref, a),
+      onChangeColor: (c) => _updateColor(context, ref, a, c),
+      onEditNote: () => _editNote(context, ref, a),
+      onDelete: () => _requestDelete(context, ref, a),
     );
   }
 
@@ -1169,164 +1151,6 @@ class _BookHeader extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-// ── Action sheet (long-press / ⋮ menu / right-click) ──────────────────
-
-class _CardActionsSheet extends StatelessWidget {
-  final Annotation annotation;
-  final AppLocalizations loc;
-  final VoidCallback onOpenReader;
-  final ValueChanged<HighlightColor> onChangeColor;
-  final VoidCallback onEditNote;
-  final VoidCallback onDelete;
-
-  const _CardActionsSheet({
-    required this.annotation,
-    required this.loc,
-    required this.onOpenReader,
-    required this.onChangeColor,
-    required this.onEditNote,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final a = annotation;
-    final isBookmark = a.isBookmark;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: AppDimensions.sm),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header — type icon + label
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Row(
-                children: [
-                  Icon(
-                    isBookmark ? Icons.bookmark : Icons.edit_note,
-                    size: 18,
-                    color: colors.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      a.displayLabel(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelMedium.copyWith(
-                        color: colors.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (!isBookmark) ...[
-              // Color row — tap a swatch to change the highlight color; the
-              // rainbow swatch at the end opens the full palette picker.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  children: [
-                    Text(
-                      loc.changeColor,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    for (final c in HighlightColor.quick)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: _ColorSwatch(
-                          color: c,
-                          selected: c == a.color,
-                          onTap: () => onChangeColor(c),
-                        ),
-                      ),
-                    HighlightColorPickerSwatch(
-                      initialColor: a.color,
-                      size: 28,
-                      onColorPicked: onChangeColor,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.edit_note),
-                title: Text(loc.editNoteLabel),
-                onTap: onEditNote,
-              ),
-            ],
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.menu_book_outlined),
-              title: Text(loc.openInReader),
-              onTap: onOpenReader,
-            ),
-            const Divider(height: 1),
-            ListTile(
-              dense: true,
-              leading: Icon(Icons.delete_outline, color: colors.error),
-              title: Text(
-                loc.delete,
-                style: TextStyle(
-                  color: colors.error,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onTap: onDelete,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A tappable color dot inside the action sheet.
-class _ColorSwatch extends StatelessWidget {
-  final HighlightColor color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ColorSwatch({
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: color.swatch,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: selected ? colors.onSurface : colors.outlineVariant,
-            width: selected ? 2.5 : 1,
-          ),
-        ),
-        child: selected
-            ? const Icon(Icons.check, size: 15, color: Colors.black87)
-            : null,
       ),
     );
   }

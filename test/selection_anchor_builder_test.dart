@@ -13,6 +13,8 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import '../lib/core/providers/settings_provider.dart'
+    show TranslationDisplayMode;
 import '../lib/core/utils/pali_script_converter.dart';
 import '../lib/features/annotations/services/selection_anchor_builder.dart';
 import '../lib/features/reader/providers/reader_provider.dart'
@@ -232,5 +234,245 @@ void main() {
 
     expect(anchors, hasLength(1));
     expect(anchors.single.paraId, 100);
+  });
+
+  // In side-by-side / joined modes the reader draws every Pāli line of a
+  // paragraph as ONE block, then each translation language as ONE block.
+  // The anchor builder used to keep the line-by-line order (Pāli line,
+  // translations, next Pāli line, …), so a selection spanning more than one
+  // line was not a substring of the rebuilt text and highlight/note creation
+  // silently failed. Short selections inside a single line still worked.
+  test('side-by-side: selection spanning two Pāli lines anchors per line', () {
+    final paragraphs = [
+      ParagraphData(
+        paraId: 5,
+        lines: const [
+          LineData(lineId: 7, paliText: 'pathavī khamā', normalizedText: ''),
+          LineData(lineId: 8, paliText: 'āpo siyā', normalizedText: ''),
+        ],
+      ),
+    ];
+
+    final anchors = SelectionAnchorBuilder.buildAnchors(
+      paragraphs: paragraphs,
+      plainText: 'pathavī khamā āpo siyā',
+      script: Script.roman,
+      enabledLangCodes: const {},
+      displayMode: TranslationDisplayMode.sideBySide,
+    );
+
+    expect(anchors, hasLength(2));
+    expect(anchors[0].lineId, 7);
+    expect(anchors[0].segment, 'pali');
+    expect(anchors[0].startOffset, 0);
+    expect(anchors[0].endOffset, 'pathavī khamā'.length);
+    expect(anchors[0].exactText, 'pathavī khamā');
+    expect(anchors[1].lineId, 8);
+    expect(anchors[1].startOffset, 0);
+    expect(anchors[1].endOffset, 'āpo siyā'.length);
+    expect(anchors[1].exactText, 'āpo siyā');
+  });
+
+  test('side-by-side: translation selection spanning lines anchors per line',
+      () {
+    final paragraphs = [
+      ParagraphData(
+        paraId: 9,
+        lines: const [
+          LineData(
+            lineId: 3,
+            paliText: 'dhamma',
+            translations: {'en': 'the <i>teaching</i>'},
+            normalizedText: '',
+          ),
+          LineData(
+            lineId: 4,
+            paliText: 'saṅgha',
+            translations: {'en': 'the community'},
+            normalizedText: '',
+          ),
+        ],
+      ),
+    ];
+
+    final anchors = SelectionAnchorBuilder.buildAnchors(
+      paragraphs: paragraphs,
+      plainText: 'the teaching the community',
+      script: Script.roman,
+      enabledLangCodes: const {'en'},
+      displayMode: TranslationDisplayMode.sideBySide,
+    );
+
+    expect(anchors, hasLength(2));
+    expect(anchors[0].lineId, 3);
+    expect(anchors[0].segment, 'translation');
+    expect(anchors[0].langCode, 'en');
+    expect(anchors[0].startOffset, 0);
+    expect(anchors[0].endOffset, 12);
+    expect(anchors[0].exactText, 'the teaching');
+    expect(anchors[1].lineId, 4);
+    expect(anchors[1].startOffset, 0);
+    expect(anchors[1].endOffset, 13);
+    expect(anchors[1].exactText, 'the community');
+  });
+
+  test('side-by-side: selection spanning two paragraphs anchors each', () {
+    final paragraphs = [
+      ParagraphData(
+        paraId: 20,
+        lines: const [
+          LineData(lineId: 1, paliText: 'first line', normalizedText: ''),
+        ],
+      ),
+      ParagraphData(
+        paraId: 21,
+        lines: const [
+          LineData(lineId: 2, paliText: 'second line', normalizedText: ''),
+        ],
+      ),
+    ];
+
+    // Flutter concatenates selectable widgets with no separator.
+    final anchors = SelectionAnchorBuilder.buildAnchors(
+      paragraphs: paragraphs,
+      plainText: 'first linesecond line',
+      script: Script.roman,
+      enabledLangCodes: const {},
+      displayMode: TranslationDisplayMode.sideBySide,
+    );
+
+    expect(anchors, hasLength(2));
+    expect(anchors[0].paraId, 20);
+    expect(anchors[0].lineId, 1);
+    expect(anchors[0].exactText, 'first line');
+    expect(anchors[1].paraId, 21);
+    expect(anchors[1].lineId, 2);
+    expect(anchors[1].exactText, 'second line');
+  });
+
+  // The reader joins a paragraph's lines into ONE Pāli block and converts
+  // that block to the display script AS A WHOLE. That conversion is not
+  // compositional: a Roman block holding an ellipsis (the `… pe …` of the
+  // canon) is lower-cased as a whole (`Tattha …` → `tattha …`), while a
+  // single line keeps its capitals. Converting each line first and joining
+  // afterwards produced capitals the painted block does not have, so every
+  // selection covering a line start (anything spanning more than one
+  // paragraph) failed.
+  test('joined Pāli block matches the painted (converted) text', () {
+    final paragraphs = [
+      ParagraphData(
+        paraId: 40,
+        lines: const [
+          LineData(
+            lineId: 1,
+            paliText: 'Tattha kusalehi dhammehi.',
+            normalizedText: '',
+          ),
+          LineData(
+            lineId: 2,
+            paliText: 'Kiṃnu kho idaṃ suttaṃ … pe … yujjati?',
+            normalizedText: '',
+          ),
+        ],
+      ),
+      ParagraphData(
+        paraId: 41,
+        lines: const [
+          LineData(lineId: 1, paliText: 'Ito paraṃ.', normalizedText: ''),
+        ],
+      ),
+    ];
+
+    // What SelectionArea reports: the joined block as painted (lower-cased),
+    // then the next paragraph (its own block, so its capitals stay).
+    final anchors = SelectionAnchorBuilder.buildAnchors(
+      paragraphs: paragraphs,
+      plainText:
+          'tattha kusalehi dhammehi. kiṃnu kho idaṃ suttaṃ … pe … '
+          'yujjati?Ito paraṃ.',
+      script: Script.roman,
+      enabledLangCodes: const {},
+      displayMode: TranslationDisplayMode.sideBySide,
+    );
+
+    expect(anchors, hasLength(3));
+    expect(anchors[0].paraId, 40);
+    expect(anchors[0].lineId, 1);
+    expect(anchors[0].exactText, 'tattha kusalehi dhammehi.');
+    expect(anchors[1].paraId, 40);
+    expect(anchors[1].lineId, 2);
+    expect(anchors[1].exactText, 'kiṃnu kho idaṃ suttaṃ … pe … yujjati?');
+    expect(anchors[2].paraId, 41);
+    expect(anchors[2].lineId, 1);
+    expect(anchors[2].exactText, 'Ito paraṃ.');
+  });
+
+  // Line-by-line draws each line's translations separately even when Pāli is
+  // hidden; only the joined modes merge them into one block per language.
+  // Joining them here made every multi-line selection in that layout fail.
+  test('line-by-line with Pāli hidden anchors translations per line', () {
+    final paragraphs = [
+      ParagraphData(
+        paraId: 50,
+        lines: const [
+          LineData(
+            lineId: 1,
+            paliText: 'dhamma',
+            translations: {'en': 'oneword'},
+            normalizedText: '',
+          ),
+          LineData(
+            lineId: 2,
+            paliText: 'saṅgha',
+            translations: {'en': 'twoword'},
+            normalizedText: '',
+          ),
+        ],
+      ),
+    ];
+
+    final anchors = SelectionAnchorBuilder.buildAnchors(
+      paragraphs: paragraphs,
+      plainText: 'onewordtwoword',
+      script: Script.roman,
+      enabledLangCodes: const {'en'},
+      displayMode: TranslationDisplayMode.lineByLine,
+      showPali: false,
+    );
+
+    expect(anchors, hasLength(2));
+    expect(anchors[0].lineId, 1);
+    expect(anchors[0].exactText, 'oneword');
+    expect(anchors[1].lineId, 2);
+    expect(anchors[1].exactText, 'twoword');
+  });
+
+  test('joined mode skips translations when they are not displayed', () {
+    final paragraphs = [
+      ParagraphData(
+        paraId: 30,
+        lines: const [
+          LineData(
+            lineId: 1,
+            paliText: 'dhamma',
+            translations: {'en': 'the teaching'},
+            normalizedText: '',
+          ),
+        ],
+      ),
+    ];
+
+    // Selecting the translation text must not match when the reader hides
+    // translations (joined Pāli only).
+    final anchors = SelectionAnchorBuilder.buildAnchors(
+      paragraphs: paragraphs,
+      plainText: 'the teaching',
+      script: Script.roman,
+      enabledLangCodes: const {'en'},
+      displayMode: TranslationDisplayMode.hideJoinLines,
+      showTranslation: true,
+    );
+
+    expect(anchors, isEmpty);
   });
 }

@@ -586,7 +586,12 @@ class AiApiClient {
                 if (p is Map && p['text'] is String) return p['text'] as String;
                 if (p is Map && p['functionResponse'] is Map) {
                   final fr = p['functionResponse'] as Map;
-                  return '[Tool result: ${fr['name']}]';
+                  final resp = fr['response'];
+                  var content = '';
+                  if (resp is Map && resp['content'] is String) {
+                    content = resp['content'] as String;
+                  }
+                  return '[Tool result: ${fr['name']}]\n$content';
                 }
                 return '';
               })

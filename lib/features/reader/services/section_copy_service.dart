@@ -31,6 +31,7 @@ import '../utils/commentary_quote_match.dart'
 import '../utils/reader_quote_utils.dart'
     show buildCitationFromTemplate, firstAvailablePageNumbers;
 import 'jump_service.dart';
+import 'reader_copy_service.dart' show ReaderCopyService;
 
 class _CopyLine {
   final int paraId;
@@ -216,6 +217,13 @@ class SectionCopyService {
         _firstPages(paras),
         paraId: range.start,
       );
+      final link = _sectionLink(
+        settings.copyIncludeLink,
+        lang: settings.primaryTranslationLang,
+        bookId: bookId,
+        heading: heading,
+        paraId: range.start,
+      );
       Color paliColor;
       Color transColor;
       try {
@@ -235,6 +243,7 @@ class SectionCopyService {
           paras: paras,
           scope: scope,
           citation: citation,
+          link: link,
           enabledLangs: enabledLangs.toSet(),
           script: script,
           paliColor: paliColor,
@@ -266,6 +275,7 @@ class SectionCopyService {
         commentaries: commentaries,
         scope: scope,
         citation: citation,
+        link: link,
         enabledLangs: enabledLangs.toSet(),
         script: script,
         paliColor: paliColor,
@@ -343,6 +353,13 @@ class SectionCopyService {
         _firstPages(paras),
         paraId: paras.first.paraId,
       );
+      final link = _sectionLink(
+        settings.copyIncludeLink,
+        lang: settings.primaryTranslationLang,
+        bookId: bookId,
+        heading: nearby,
+        paraId: paras.first.paraId,
+      );
       final outcome = await _copyMain(
         bookId: bookId,
         bookName: bookName,
@@ -350,6 +367,7 @@ class SectionCopyService {
         paras: paras,
         scope: scope,
         citation: citation,
+        link: link,
         enabledLangs: enabledLangs.toSet(),
         script: settings.paliScript,
         paliColor: paliColor,
@@ -1053,6 +1071,28 @@ class SectionCopyService {
     );
   }
 
+  /// The passage link appended to copied text, or '' when the user turned
+  /// it off in Settings.
+  static String _sectionLink(
+    bool enabled, {
+    required String lang,
+    required String bookId,
+    required ParagraphHeading? heading,
+    required int paraId,
+  }) {
+    if (!enabled) return '';
+    final title = heading?.title.trim() ?? '';
+    final slug = title.isNotEmpty
+        ? ReaderCopyService.headingSlug(title, heading!.paraId)
+        : null;
+    return ReaderCopyService.buildShareUrl(
+      lang: lang.trim().isNotEmpty ? lang : 'en',
+      bookId: bookId,
+      slug: slug,
+      paraId: paraId,
+    );
+  }
+
   /// Returns how the output was delivered (full styled copy, plain text
   /// after Android's size limit stripped the styling, or share sheet).
   static Future<_CopyOutcome> _copyMain({
@@ -1062,6 +1102,7 @@ class SectionCopyService {
     required List<_CopyPara> paras,
     required CopyScope scope,
     required String citation,
+    required String link,
     required Set<String> enabledLangs,
     required Script script,
     required Color paliColor,
@@ -1107,6 +1148,14 @@ class SectionCopyService {
         '<p style="margin-top:12px;color:#888;font-style:italic;font-size:13px;">${_escape(citation)}</p>',
       );
     }
+    if (link.isNotEmpty) {
+      plain.writeln();
+      plain.writeln(link);
+      html.writeln(
+        '<p style="margin-top:12px;font-size:13px;">'
+        '<a href="${_escape(link)}">${_escape(link)}</a></p>',
+      );
+    }
     html.writeln('</div>');
     return _writeClipboard(
       plainText: plain.toString().trim(),
@@ -1124,6 +1173,7 @@ class SectionCopyService {
     required List<_CommentaryBlock> commentaries,
     required CopyScope scope,
     required String citation,
+    required String link,
     required Set<String> enabledLangs,
     required Script script,
     required Color paliColor,
@@ -1221,6 +1271,14 @@ class SectionCopyService {
       plain.writeln(citation);
       html.writeln(
         '<p style="margin-top:12px;color:#888;font-style:italic;font-size:13px;">${_escape(citation)}</p>',
+      );
+    }
+    if (link.isNotEmpty) {
+      plain.writeln();
+      plain.writeln(link);
+      html.writeln(
+        '<p style="margin-top:12px;font-size:13px;">'
+        '<a href="${_escape(link)}">${_escape(link)}</a></p>',
       );
     }
     html.writeln('</div>');

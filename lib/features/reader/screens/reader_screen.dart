@@ -19,6 +19,7 @@ import '../../../core/utils/responsive_breakpoint.dart';
 import '../../../core/utils/startup_timing.dart';
 import '../../annotations/models/annotation.dart';
 import '../../annotations/providers/annotations_provider.dart';
+import '../../annotations/services/annotation_actions.dart';
 import '../../annotations/widgets/annotations_panel.dart';
 import '../../../shared/providers/side_panel_provider.dart';
 import '../../../shared/utils/app_shortcuts.dart';
@@ -46,7 +47,7 @@ import '../providers/reader_tts_sync_provider.dart';
 import '../providers/tts_reading_provider.dart';
 import '../providers/tts_speak_unit.dart';
 import '../utils/reader_word_hit_test.dart'
-    show ReaderWordHitResult, pickLookupWord;
+    show ReaderWordHitResult, hitTestTextAt, pickLookupWord;
 import '../widgets/bookmark_dialog.dart';
 import '../widgets/commentary_level_buttons.dart';
 import '../widgets/display_layout_popup.dart';
@@ -193,6 +194,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   int? _jumpHighlightLineId;
   String? _jumpHighlightBookId;
   Timer? _jumpHighlightTimer;
+
+  /// Pending tap-on-highlight action. A clean tap on marked text offers to
+  /// delete it, but in double-tap lookup mode the first tap of a double-tap
+  /// must fall through, so the action waits out the double-tap window and
+  /// [_handlePointerDown] cancels it when the second tap arrives.
+  Timer? _highlightTapTimer;
 
   // App lifecycle state for background TTS optimization
   AppLifecycleState _appLifecycleState = AppLifecycleState.resumed;
@@ -1068,6 +1075,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       _swipeSamples.clear();
     }
 
+    // A new tap means the previous one was not a lone tap (e.g. the second
+    // half of a double-tap): drop any pending tap-on-highlight action.
+    _highlightTapTimer?.cancel();
+
     final controller = ref.read(readerDictionaryLookupController);
     controller.setGesture(ref.read(settingsProvider).wordLookupGesture);
     final result = controller.handlePointerDown(
@@ -1266,19 +1277,69 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     // Single-tap word lookup (when enabled in settings) is confirmed on
     // pointer-up — by then we know the pointer didn't move (no scroll/drag)
     // and no text selection was created (e.g. by a long-press).
-    final result = ref
-        .read(readerDictionaryLookupController)
-        .handlePointerUp(
-          pointer: event.pointer,
-          globalPosition: event.position,
-          timestampMs: event.timeStamp.inMilliseconds,
-          contentHitTestKey: (keys ?? _singleKeys).contentHitTest,
-          hasSelection: ref.read(readerSelectionProvider).hasSelection,
+    final controller = ref.read(readerDictionaryLookupController);
+    final result = controller.handlePointerUp(
+      pointer: event.pointer,
+      globalPosition: event.position,
+      timestampMs: event.timeStamp.inMilliseconds,
+      contentHitTestKey: (keys ?? _singleKeys).contentHitTest,
+      hasSelection: ref.read(readerSelectionProvider).hasSelection,
+    );
+
+    // A clean tap on existing marked text opens its action sheet (change
+    // color / edit note / delete), so removing a highlight no longer needs
+    // the annotations screen. The highlight wins over the dictionary lookup
+    // on the same tap.
+    final tappedHighlight = result.wasTap
+        ? _highlightAt(event.position, keys)
+        : null;
+    if (tappedHighlight != null) {
+      _highlightTapTimer?.cancel();
+      // In double-tap mode a second tap within the window is a lookup, and
+      // the first tap's action must not fire first.
+      final delay = controller.gesture == WordLookupGesture.doubleTap
+          ? const Duration(
+              milliseconds:
+                  ReaderDictionaryLookupController.doubleTapWindowMs + 50,
+            )
+          : Duration.zero;
+      _highlightTapTimer = Timer(delay, () {
+        if (!mounted) return;
+        final tappedBookId =
+            keys?.bookId ?? ref.read(readerTabsProvider).activeTab?.bookId;
+        if (tappedBookId == null || tappedBookId.isEmpty) return;
+        // One tap on marked text opens the same sheet the annotations list
+        // uses — change color, edit note, delete — without leaving the page.
+        AnnotationActions.showTapActions(
+          context: context,
+          ref: ref,
+          bookName:
+              ref.read(readerDataProvider(tappedBookId)).bookName ??
+              tappedBookId,
+          annotation: tappedHighlight,
         );
-    if (result.shouldLookup) {
+      });
+    }
+
+    if (result.shouldLookup && tappedHighlight == null) {
       _onWordLookup(result.word!, hit: result.hit, keys: keys);
     }
     _finishTabSwipe();
+  }
+
+  /// The annotation whose highlight is painted at [globalPosition] in the
+  /// reader content, or null when the tap misses every highlight.
+  Annotation? _highlightAt(Offset globalPosition, ReaderColumnKeys? keys) {
+    final bookId =
+        keys?.bookId ?? ref.read(readerTabsProvider).activeTab?.bookId;
+    if (bookId == null || bookId.isEmpty) return null;
+
+    final hit = hitTestTextAt(
+      (keys ?? _singleKeys).contentHitTest,
+      globalPosition,
+    );
+    if (hit == null) return null;
+    return AnnotationActions.highlightAtTap(ref: ref, bookId: bookId, hit: hit);
   }
 
   /// Handle raw pointer cancel (e.g. system gesture interrupts).
@@ -1350,6 +1411,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     WidgetsBinding.instance.removeObserver(this);
     _autoScrollTimer?.cancel();
     _jumpHighlightTimer?.cancel();
+    _highlightTapTimer?.cancel();
     _settleController.dispose();
     _dragDxNotifier.dispose();
     _noDrag.dispose();

@@ -48,6 +48,12 @@ class AnnotationRepository {
     String? note,
     String? name,
     String? pageNumber,
+
+    /// Batch stamp for a multi-anchor selection: every row created from ONE
+    /// selection passes the same value, which is how the tap actions find the
+    /// other rows of that selection (see `AnnotationActions.groupMembers`).
+    /// Defaults to the creation time for standalone annotations.
+    DateTime? createdAt,
   }) async {
     final now = DateTime.now();
     final annotation = Annotation(
@@ -68,7 +74,7 @@ class AnnotationRepository {
       note: note,
       name: name,
       pageNumber: pageNumber,
-      createdAt: now,
+      createdAt: createdAt ?? now,
       updatedAt: now,
       dirty: true,
     );

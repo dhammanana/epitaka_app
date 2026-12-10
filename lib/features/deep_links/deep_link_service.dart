@@ -422,11 +422,18 @@ class DeepLinkService {
     return (paraPart, linePart);
   }
 
-  /// True when [code] is a known translation language that may prefix the
-  /// bookId in a canonical app link (/app/{lang}/{bookId}/…). Kept in sync
-  /// with the translation languages the app can copy links for (see
-  /// assets/translations_manifest.json — the source of truth).
-  bool _isTranslationLang(String code) => _translationLangCodes.contains(code);
+  /// True when [code] is a translation language that may prefix the bookId
+  /// in a canonical app link (/app/{lang}/{bookId}/…).
+  ///
+  /// The website has one prefix per translation language (en, vi, my, si,
+  /// th, lo, ta, de, pt, zh, bn, cs, es, fr, hi, id, ja, km, ko, mr, ms, ne,
+  /// ru, te, …). Rather than re-listing them — a stale list made the app
+  /// treat a copied link in an unlisted language as a bookId and open the
+  /// wrong thing — accept any two-letter lowercase code. Book ids are never
+  /// two lowercase letters ("Dhp", "It", "D-i", …).
+  bool _isTranslationLang(String code) =>
+      _translationLangCodes.contains(code) ||
+      RegExp(r'^[a-z]{2}$').hasMatch(code);
 
   static const Set<String> _translationLangCodes = {
     'en',

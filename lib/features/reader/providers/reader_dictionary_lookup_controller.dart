@@ -12,11 +12,16 @@ import '../utils/reader_word_hit_test.dart'
 ///
 /// - [word]: the word to look up, or `null` when no lookup should happen.
 /// - [hit]: detailed hit result including paragraph/line/range, if available.
+/// - [wasTap]: whether the pointer-up completed a clean single tap (down → up
+///   with no movement, extra finger or active selection). Reported in BOTH
+///   gesture modes so the widget layer can act on what was tapped — the
+///   reader uses it to delete a tapped highlight — even when no lookup fires.
 class TapLookupResult {
   final String? word;
   final ReaderWordHitResult? hit;
+  final bool wasTap;
 
-  const TapLookupResult({this.word, this.hit});
+  const TapLookupResult({this.word, this.hit, this.wasTap = false});
 
   /// Whether this result carries a word the reader should look up.
   bool get shouldLookup => word != null;
@@ -95,7 +100,10 @@ class ReaderDictionaryLookupController {
   /// Debug counter for pointer-down events.
   int _tapCounter = 0;
 
-  static const int _kDoubleTapTimeMs = 400;
+  /// Time window (and [_kDoubleTapSlopPx]) that makes two taps a double-tap.
+  /// Exposed so the widget layer can defer a tap-on-highlight action past it,
+  /// letting the first tap of a double-tap fall through to the lookup.
+  static const int doubleTapWindowMs = 400;
   static const double _kDoubleTapSlopPx = 40.0;
 
   /// A pointer-up within this many ms of its pointer-down counts as a tap;
@@ -156,7 +164,7 @@ class ReaderDictionaryLookupController {
         lastPos != null) {
       final dt = now - lastTime;
       final dist = (localPosition - lastPos).distance;
-      if (dt >= 0 && dt <= _kDoubleTapTimeMs && dist <= _kDoubleTapSlopPx) {
+      if (dt >= 0 && dt <= doubleTapWindowMs && dist <= _kDoubleTapSlopPx) {
         // Double-tap confirmed. Look up the word at this point.
         developer.log('[DBG] DOUBLE-TAP detected', name: 'epitaka.dict');
         _lastTapDownTime = null;
@@ -213,18 +221,24 @@ class ReaderDictionaryLookupController {
     _isPointerDown = false;
     _activePointer = -1;
 
-    if (gesture != WordLookupGesture.singleTap || !wasDown) {
-      return const TapLookupResult();
-    }
-
     final downMs = _lastTapDownTime;
     final moved = _movedSinceDown;
     _movedSinceDown = false;
-    if (moved || _sawAdditionalPointer || hasSelection || downMs == null) {
-      return const TapLookupResult();
+    final dt = downMs == null ? -1 : timestampMs - downMs;
+    // A clean tap is reported even in double-tap mode, where no lookup fires
+    // on pointer-up: the widget layer acts on it (tap-on-highlight).
+    final cleanTap =
+        wasDown &&
+        !moved &&
+        !_sawAdditionalPointer &&
+        !hasSelection &&
+        dt >= 0 &&
+        dt <= _kSingleTapMaxDurationMs;
+
+    if (gesture != WordLookupGesture.singleTap || !wasDown) {
+      return TapLookupResult(wasTap: cleanTap);
     }
-    final dt = timestampMs - downMs;
-    if (dt < 0 || dt > _kSingleTapMaxDurationMs) {
+    if (!cleanTap || downMs == null) {
       return const TapLookupResult();
     }
 
@@ -232,7 +246,7 @@ class ReaderDictionaryLookupController {
     _lastTapDownTime = null;
     _lastTapDownPosition = null;
     final hit = _selectWordAt(contentHitTestKey, globalPosition);
-    return TapLookupResult(word: hit?.word, hit: hit);
+    return TapLookupResult(word: hit?.word, hit: hit, wasTap: true);
   }
 
   /// Handle a raw pointer-cancel: the gesture is aborted, so any pending

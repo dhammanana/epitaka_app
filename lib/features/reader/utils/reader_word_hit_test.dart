@@ -160,6 +160,34 @@ class ReaderLineMetadata {
   });
 }
 
+/// Result of a plain text hit-test in the reader view: the paragraph under
+/// the point, the character offset inside its plain text, and the line
+/// metadata that identifies which (para, line, segment) it belongs to.
+class ReaderTextHitResult {
+  final RenderParagraph paragraph;
+  final int offset;
+  final ReaderLineMetadata? metadata;
+
+  const ReaderTextHitResult({
+    required this.paragraph,
+    required this.offset,
+    this.metadata,
+  });
+
+  /// The drawn text, i.e. the stripped segment text the highlights are
+  /// stored against (`<br>` already normalized to `\n`).
+  String get plainText => paragraph.text.toPlainText();
+
+  int? get paraId => metadata?.paraId;
+
+  /// Null for a joined block (no per-line anchor), `-1` for a heading and for
+  /// a joined translation block.
+  int? get lineId => metadata?.lineId;
+
+  String get segment => metadata?.segment ?? 'pali';
+  String? get langCode => metadata?.langCode;
+}
+
 /// Result of a word hit-test in the reader view.
 class ReaderWordHitResult {
   /// Cleaned Roman word for dictionary lookup.
@@ -203,8 +231,13 @@ class ReaderWordHitResult {
 }
 
 /// Hit-tests the render tree under [contentHitTestKey] at [globalPosition]
-/// and returns the detailed hit result at that position, or `null` if no word is found.
-ReaderWordHitResult? hitTestWordAt(
+/// and returns the text position at that point, or `null` when the point is
+/// not over selectable reader text.
+///
+/// Unlike [hitTestWordAt] this does not require a word under the point, so a
+/// tap on whitespace or punctuation still reports where it landed — the
+/// reader's tap-on-highlight path uses it to find the annotation there.
+ReaderTextHitResult? hitTestTextAt(
   GlobalKey contentHitTestKey,
   Offset globalPosition,
 ) {
@@ -248,13 +281,13 @@ ReaderWordHitResult? hitTestWordAt(
     }
   }
 
-  if (paragraph == null) return null;
+      if (paragraph == null) return null;
 
   // Skip paragraphs that are NOT part of the selectable region: widgets like
   // the book-link chips are wrapped in SelectionContainer.disabled, which
   // gives their RenderParagraphs a null registrar. Tapping such a widget
   // should perform its own action (e.g. open the linked book), not a
-  // dictionary lookup.
+  // dictionary lookup or a tap on a highlight.
   if (paragraph.registrar == null) return null;
 
   // Convert to paragraph-local coordinates.
@@ -268,12 +301,28 @@ ReaderWordHitResult? hitTestWordAt(
   }
 
   final textPosition = paragraph.getPositionForOffset(localInParagraph);
-  final fullText = paragraph.text.toPlainText();
-  final range = wordRangeAt(fullText, textPosition.offset);
+  return ReaderTextHitResult(
+    paragraph: paragraph,
+    offset: textPosition.offset,
+    metadata: lineMetadata,
+  );
+}
+
+/// Hit-tests the render tree under [contentHitTestKey] at [globalPosition]
+/// and returns the detailed hit result at that position, or `null` if no word is found.
+ReaderWordHitResult? hitTestWordAt(
+  GlobalKey contentHitTestKey,
+  Offset globalPosition,
+) {
+  final hit = hitTestTextAt(contentHitTestKey, globalPosition);
+  if (hit == null) return null;
+
+  final fullText = hit.plainText;
+  final range = wordRangeAt(fullText, hit.offset);
   if (range.isCollapsed) return null;
 
   final rawWord = fullText.substring(range.start, range.end);
-  final isTranslation = lineMetadata?.segment == 'translation';
+  final isTranslation = hit.segment == 'translation';
   // Translation words (Vietnamese, English, …) must NOT go through Pāli
   // script conversion or Pāli-only filtering — clean them with the
   // language-agnostic cleaner so diacritics survive.
@@ -285,10 +334,10 @@ ReaderWordHitResult? hitTestWordAt(
   return ReaderWordHitResult(
     word: cleaned,
     rawWord: rawWord,
-    paraId: lineMetadata?.paraId,
-    lineId: lineMetadata?.lineId,
-    segment: lineMetadata?.segment ?? 'pali',
-    langCode: lineMetadata?.langCode,
+    paraId: hit.paraId,
+    lineId: hit.lineId,
+    segment: hit.segment,
+    langCode: hit.langCode,
     range: range,
     // CST quote-run join candidate (`oghamatarin ’’’ ti` →
     // `oghamatarinti`), Pāli segments only — translation words are never

@@ -955,6 +955,7 @@ class ReadingParagraph extends StatelessWidget {
     required int lineId,
     int? wordIndex,
     String? wordLineText,
+    List<Annotation>? extraAnnotations,
   }) {
     final versionLabel = translationVersionLabels[langCode];
 
@@ -1004,6 +1005,7 @@ class ReadingParagraph extends StatelessWidget {
                 langCode: langCode,
                 wordIndex: wordIndex,
                 wordLineText: wordLineText,
+                extraAnnotations: extraAnnotations,
               ),
             ),
           ),
@@ -1054,49 +1056,54 @@ class ReadingParagraph extends StatelessWidget {
     ColorScheme colors,
   ) {
     final label = AppLocalizations.of(context).translationNote;
-    return Padding(
-      padding: const EdgeInsets.only(top: 3),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Tooltip(
-          message: label,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9999),
-            onTap: () {
-              showTranslationRemarkDialog(
-                context,
-                bookId: bookId ?? '',
-                langCode: langCode,
-                paraId: paragraph.paraId,
-                lineId: lineId,
-                initialRemarks: remarks,
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.tertiary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(9999),
-                border: Border.all(
-                  color: colors.tertiary.withValues(alpha: 0.3),
-                  width: 0.5,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.info_outline, size: 11, color: colors.tertiary),
-                  const SizedBox(width: 3),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                      color: colors.tertiary,
-                      letterSpacing: 0.3,
-                    ),
+    // The chip is a control, not reading text: keep its label out of the
+    // selection so Copy never pastes "Translation note" into the document
+    // (and so the selection still matches the paragraph text on copy).
+    return SelectionContainer.disabled(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Tooltip(
+            message: label,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(9999),
+              onTap: () {
+                showTranslationRemarkDialog(
+                  context,
+                  bookId: bookId ?? '',
+                  langCode: langCode,
+                  paraId: paragraph.paraId,
+                  lineId: lineId,
+                  initialRemarks: remarks,
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: colors.tertiary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(9999),
+                  border: Border.all(
+                    color: colors.tertiary.withValues(alpha: 0.3),
+                    width: 0.5,
                   ),
-                ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.info_outline, size: 11, color: colors.tertiary),
+                    const SizedBox(width: 3),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: colors.tertiary,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1190,6 +1197,19 @@ class ReadingParagraph extends StatelessWidget {
       if (texts.isEmpty) continue;
 
       final typo = langTypographies[langCode];
+      // Joined translation mode draws every line of this paragraph as one
+      // block, so the annotations anchored per line must all be handed to
+      // the block — the resolver re-anchors each by its quote text. Without
+      // this only the heading slot (lineId -1) was passed, and highlights
+      // made in side-by-side mode never painted.
+      final langAnnotations = annotations
+          .where(
+            (a) =>
+                a.paraId == paragraph.paraId &&
+                a.segment == 'translation' &&
+                a.langCode == langCode,
+          )
+          .toList();
       widgets.add(
         _buildTranslationLine(
           context,
@@ -1198,6 +1218,7 @@ class ReadingParagraph extends StatelessWidget {
           typo,
           colors,
           lineId: -1,
+          extraAnnotations: langAnnotations,
         ),
       );
 
@@ -1318,6 +1339,7 @@ class ReadingParagraph extends StatelessWidget {
     String? langCode,
     int? wordIndex,
     String? wordLineText,
+    List<Annotation>? extraAnnotations,
   }) {
     if (NissayaTextParser.isNissayaFormat(text)) {
       return NissayaText(
@@ -1351,11 +1373,9 @@ class ReadingParagraph extends StatelessWidget {
     }
 
     final query = searchQuery;
-    final lineAnnotations = _annotationsForLine(
-      lineId,
-      'translation',
-      langCode,
-    );
+    final lineAnnotations =
+        extraAnnotations ??
+        _annotationsForLine(lineId, 'translation', langCode);
     final isLookupTarget =
         lookupHighlight != null &&
         lookupHighlight!.matches(

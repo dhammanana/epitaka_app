@@ -201,6 +201,58 @@ void main() {
     });
   });
 
+  group('clean tap reporting', () {
+    // The widget layer acts on a clean tap even when no lookup fires (the
+    // reader deletes a tapped highlight), so pointer-up must report it in
+    // both gesture modes.
+    test('double-tap mode reports a clean tap without looking up', () {
+      final c = makeController();
+      c.handlePointerDown(
+        pointer: 1,
+        localPosition: p,
+        globalPosition: p,
+        timestampMs: 0,
+        contentHitTestKey: key,
+      );
+      final result = c.handlePointerUp(
+        pointer: 1,
+        globalPosition: p,
+        timestampMs: 100,
+        contentHitTestKey: key,
+        hasSelection: false,
+      );
+      expect(result.shouldLookup, isFalse);
+      expect(result.wasTap, isTrue);
+    });
+
+    test('a pointer that moved is not a clean tap', () {
+      final c = makeController();
+      c.handlePointerDown(
+        pointer: 1,
+        localPosition: p,
+        globalPosition: p,
+        timestampMs: 0,
+        contentHitTestKey: key,
+      );
+      c.handlePointerMove(1, p + const Offset(30, 0));
+      final result = c.handlePointerUp(
+        pointer: 1,
+        globalPosition: p + const Offset(30, 0),
+        timestampMs: 100,
+        contentHitTestKey: key,
+        hasSelection: false,
+      );
+      expect(result.wasTap, isFalse);
+    });
+
+    test('single-tap mode reports the tap that triggered the lookup', () {
+      final c = makeController(gesture: WordLookupGesture.singleTap);
+      final result = singleTap(c);
+      expect(result.shouldLookup, isTrue);
+      expect(result.wasTap, isTrue);
+    });
+  });
+
   group('single-tap mode', () {
     test('clean tap (down → up, no movement) → lookup', () {
       final c = makeController(gesture: WordLookupGesture.singleTap);

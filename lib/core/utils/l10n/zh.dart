@@ -266,6 +266,8 @@ const Map<String, String> zh = {
   'Copy / Clipboard': '复制 / 剪贴板',
   'Quote Format': '引文格式',
   'Default Copy Scope': '默认复制范围',
+  'Add link to copied text': '在复制内容中添加链接',
+  'A link that opens this passage in ePitaka': '点击可在此处打开 ePitaka 的链接',
   'Auto-Scroll Speed': '自动滚动速度',
   'Display': '显示',
   'Keep Screen On': '保持屏幕常亮',

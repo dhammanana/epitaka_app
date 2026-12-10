@@ -7,9 +7,10 @@ import '../providers/section_description_provider.dart';
 
 /// The ⓘ button beside a heading's copy menu.
 ///
-/// Shown only when the enabled translation carries a description for that
-/// section, so a heading without one keeps the plain row. Tapping it explains
-/// the section: the short description as the title, the summary as the text.
+/// Shown only when `epitaka_en.db` (the DB that ships the summaries) carries a
+/// description for that section, so a heading without one keeps the plain
+/// row. Tapping it explains the section: the short description as the title,
+/// the summary as the text.
 class SectionDescriptionButton extends ConsumerWidget {
   final String bookId;
   final int paraId;
@@ -22,16 +23,8 @@ class SectionDescriptionButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lang = ref.watch(sectionDescriptionLangProvider);
-    if (lang == null) return const SizedBox.shrink();
     final description = ref
-        .watch(
-          sectionDescriptionProvider((
-            lang: lang,
-            bookId: bookId,
-            paraId: paraId,
-          )),
-        )
+        .watch(sectionDescriptionProvider((bookId: bookId, paraId: paraId)))
         .valueOrNull;
     if (description == null) return const SizedBox.shrink();
 
