@@ -13,6 +13,7 @@ import 'package:epitaka/features/guide/feature_guide_content.dart';
 import 'package:epitaka/features/guide/models/feature_guide_section.dart';
 import 'package:epitaka/features/guide/screens/feature_guide_screen.dart';
 import 'package:epitaka/features/guide/widgets/feature_guide_section_card.dart';
+import 'package:epitaka/router/app_router.dart' show AppRoutes;
 import 'package:epitaka/shared/providers/side_panel_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,16 +47,34 @@ void main() {
     }
   });
 
-  test('reader toolbar steps that have a desktop surface are wired', () {
+  test('reader toolbar steps are wired for both phone and desktop', () {
     final toolbar = kFeatureGuideSections.firstWhere((s) => s.id == 'toolbar');
     FeatureGuideStep byText(String prefix) =>
         toolbar.steps.firstWhere((s) => s.textKey.startsWith(prefix));
 
+    // Desktop opens a side panel / center tab; phones open a route instead.
     expect(byText('Contents').sidePanel, SidePanelType.contents);
+    expect(byText('Contents').opensContents, isTrue);
     expect(byText('Outline').sidePanel, SidePanelType.outline);
+    expect(byText('Outline').opensOutline, isTrue);
     expect(byText('Search').sidePanel, SidePanelType.search);
+    expect(byText('Search').route, AppRoutes.search);
     expect(byText('Dictionary').sidePanel, SidePanelType.dictionary);
+    expect(byText('Dictionary').route, AppRoutes.dictionary);
     expect(byText('Ask AI').opensVimamsa, isTrue);
+    expect(byText('Bookmark').sidePanel, SidePanelType.annotations);
+    expect(byText('Bookmark').route, AppRoutes.annotations);
+    expect(byText('Display layout').opensDisplayLayout, isTrue);
+  });
+
+  test('find steps that open a dialog are wired on both platforms', () {
+    final find = kFeatureGuideSections.firstWhere((s) => s.id == 'find');
+    expect(
+      find.steps
+          .firstWhere((s) => s.textKey.startsWith('Go to sutta'))
+          .opensGoToSutta,
+      isTrue,
+    );
   });
 
   testWidgets('the guide screen renders sections on mobile layout', (
