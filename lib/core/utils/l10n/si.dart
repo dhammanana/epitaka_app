@@ -850,4 +850,213 @@ const Map<String, String> si = {
 
   'User': 'පරිශීලක',
   'Assistant': 'සහායක',
+
+  // ── Feature Guide ──────────────────────────────────────────────────
+  'Feature Guide': 'විශේෂාංග මාර්ගෝපදේශය',
+  'Learn what ePitaka can do': 'ePitaka ට කළ හැකි දේ දැනගන්න',
+  'Step-by-step instructions for the reader toolbar, text selection, settings and the AI assistant.':
+      'කියවීමේ මෙවලම් තීරුව, පාඩු තේරීම, සැකසුම් සහ AI සහායක '
+      'සඳහා පියවරෙන් පියවර උපදෙස්.',
+  'Take a quick tour of the main features — you can reopen this guide anytime from the menu.':
+      'ප්‍රධාන විශේෂාංග ඉක්මනින් බලන්න — මෙම මාර්ගෝපදේශය මෙනුවෙන් '
+      'කවදා හරි නැවත විවෘත කළ හැක.',
+  'Explore features': 'විශේෂාංග ගවේෂණය කරන්න',
+  'Got it': 'තේරුණා',
+  'While you wait…': 'රැඳී සිටින අතරතුර…',
+  'While you wait, here is a quick tour of what you can do with ePitaka.':
+      'රැඳී සිටින අතරතුර, ePitaka සමඟ කළ හැකි දේ පිළිබඳ කෙටි '
+      'හැඳින්වීමක්.',
+
+  // ── Feature Guide: Reader Toolbar ─────────────────────────────────
+  'Reader Toolbar': 'කියවීමේ මෙවලම් තීරුව',
+  'The floating toolbar at the bottom of the reader puts every action one tap away.':
+      'කියවීමේ තිරයේ පතුලේ ඇති පාවෙන මෙවලම් තීරුවෙන් සෑම ක්‍රියාවක්ම '
+      'එක ස්පර්ශයකින් ලැබේ.',
+  'Contents — jump between sections from the table of contents.':
+      'අන්තර්ගතය — පටුනෙන් කොටස් අතර ගමන් කරන්න.',
+  'Outline — see every section of the book listed out, with its study guide.':
+      'රූපරේඛාව — ග්‍රන්ථයේ සෑම කොටසක්ම අධ්‍යයන මාර්ගෝපදේශය සමඟ '
+      'ලැයිස්තුගතව දැකගන්න.',
+  'Search — find a word or phrase inside the current book.':
+      'සොයන්න — වත්මන් ග්‍රන්ථය තුළ වචනයක් හෝ වාක්‍ය ඛණ්ඩයක් සොයන්න.',
+  'Dictionary — look up any Pāli word instantly.':
+      'ශබ්දකෝෂය — ඕනෑම පාලි වචනයක් ක්ෂණිකව සොයගන්න.',
+  'Jump — go to a page number or a connected book.':
+      'යන්න — පිටු අංකයකට හෝ සම්බන්ධිත ග්‍රන්ථයකට යන්න.',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      'දර්ශන සැකස්ම — පාලි සහ පරිවර්තනය පෙන්වන ආකාරය තෝරන්න: '
+      'පාලි පමණයි, පේළියෙන් පේළිය, පැතිරට, හෝ පරිවර්තනය පමණයි.',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      'අටුවා — ගැළපෙන අටුවාව හෝ ටීකාව ග්‍රන්ථය අද්දර (හෝ) '
+      'නව පටියක පෙන්වන්න.',
+  'Listen — read the passage aloud with text-to-speech; tap again to stop.':
+      'අසන්න — කොටස හඬින් කියවා දේ; නවත්වන්න නැවත ස්පර්ශ කරන්න.',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      'AI ගෙන අසන්න — කියවන කොටස ගැන කතාබහ කරන්න; එක ස්පර්ශයකින් '
+      'සාරාංශය, විස්තරය, ව්‍යාකරණ විශ්ලේෂණය (හෝ) සිතුම් සිතියම ලැබේ.',
+  'Bookmark — save your place and return to it later from the Library.':
+      'පොත් සලකුණ — කියවන ස්ථානය සුරකින්න; පසුව පුස්තකාලයෙන් නැවත එන්න.',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      'පටි — ග්‍රන්ථ කිහිපයක් එකවර විවෘත කරගන්න; සෑම පටියක්ම '
+      'ඔබ සිටි ස්ථානය මතක තබාගනී.',
+
+  // ── Feature Guide: Context Menu ───────────────────────────────────
+  'Select any text in the reader and a toolbar of smart actions appears above it.':
+      'කියවීමේ තිරයේ ඕනෑම පාඩක් තෝරන්න, ඉහළින් බුද්ධිමත් ක්‍රියා '
+      'මෙවලම් තීරුවක් දිස්වේ.',
+  'Select text — tap and drag, or double-tap a word.':
+      'පාඩු තේරීම — ස්පර්ශ කර ඇදගෙන යන්න, (හෝ) වචනයක් දෙවරක් '
+      'ස්පර්ශ කරන්න.',
+  'Highlight — mark the passage in a colour you choose.':
+      'ඉස්මතු කිරීම — කොටස ඔබ තෝරන වර්ණයකින් සලකුණු කරන්න.',
+  'Note — attach your own note to the passage.':
+      'සටහන — කොටසට ඔබේම සටහනක් එකතු කරන්න.',
+  'Copy — copy the selection as plain text.':
+      'පිටපත් කරන්න — තේරීම සාමාන්‍ය පාඨයක් ලෙස පිටපත් කරන්න.',
+  'Excerpt — copy with a formatted citation.':
+      'උපුටා පිටපත් කරන්න — ආකෘතිගත උපහැරණයක් සමඟ පිටපත් කරන්න.',
+  'Copy Link — copy a shareable link to this exact passage.':
+      'සබැඳිය පිටපත් කරන්න — මේ නිශ්චිත කොටසට බෙදාගත හැකි '
+      'සබැඳියක් පිටපත් කරන්න.',
+  'Dictionary — look up the selected word.':
+      'ශබ්දකෝෂය — තේරූ වචනය සොයන්න.',
+  'Explain — ask Vīmaṃsā AI to explain the selection.':
+      'විස්තර කරන්න — තේරූ දේ විමංස AI ට විස්තර කරන්න කියන්න.',
+  'Summarize Ch. — summarize the current chapter with AI.':
+      'පරිච්ඡේදය සාරාංශ කරන්න — AI මගින් වත්මන් පරිච්ඡේදයේ '
+      'සාරාංශය ලබාගන්න.',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      'හඬා කියවීම — තේරූ පාඩ අසන්න, (හෝ) එතැනින් හඬින් කියවීම '
+      'අරඹන්න.',
+  'Share — share the selection via the system share sheet.':
+      'බෙදාගන්න — පද්ධති බෙදාගැනීම හරහා තේරීම බෙදාගන්න.',
+  'Customize — Settings → Context Menu lets you reorder, hide, or add apps and AI prompts.':
+      'අභිරුචිකරණය — සැකසුම් → සන්දර්භ මෙනුවෙන් අනුපිළිවෙළ වෙනස් කිරීම, '
+      'සැඟවීම, (හෝ) යෙදුම් සහ AI ඉල්ලීම් එකතු කිරීම කළ හැක.',
+
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': 'ඕනෑම දෙයක් සොයන්න',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      'මුළු ත්‍රිපිටකයම සොයන්න, සූත්‍රයකට කෙලින්ම යන්න, (හෝ) '
+      'වෙනත් යෙදුම්වලින් පාඩ ගෙන්වගන්න.',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      'සොයන්න — මුළු ත්‍රිපිටකයේම ඕනෑම වචනයක් හෝ වාක්‍ය ඛණ්ඩයක් '
+      'සොයන්න; මෑත සෙවුම් තබාගන්නා අතර, සෙවුම ත්‍රිපිටකයේ කොටස් '
+      'වලට සීමා කළ හැක.',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      'සූත්‍රයට යන්න — mn10 වැනි සූත්‍ර කේතයක් ටයිප් කරන්න, '
+      'කෙලින්ම එතැනට යයි.',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      'ePitaka ට බෙදාගන්න — ඕනෑම යෙදුමක පාඩක් තෝරා බෙදාගන්න, '
+      'ePitaka එය සොයා දේ.',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      'සබැඳි විවෘත කිරීම — ePitaka වෙතින් පිටපත් කළ කොටස් සබැඳියක් '
+      'නිශ්චිත ස්ථානයේ විවෘත වේ.',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': 'ඉස්මතු කිරීම් සහ සටහන්',
+  'Mark up the texts and find your marks again anytime.':
+      'ග්‍රන්ථවල සලකුණු තබා ඒවා කවදා හරි නැවත සොයාගන්න.',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      'තැනකම — සෑම ඉස්මතු කිරීමක්, සටහනක් සහ පොත් සලකුණක්ම එකට '
+      'ලැයිස්තුගත, සොයාගත හැකි සහ ග්‍රන්ථය අනුව කණ්ඩායම්කර ඇත.',
+  'Colours — change the colour of a highlight whenever you like.':
+      'වර්ණ — ඉස්මතු කිරීමක වර්ණය කැමති ඕනෑම වෙලාවක වෙනස් කරන්න.',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      'සමමුහුර්තකරණය — Google ගිණුමෙන් පිවිසෙන්න, ඔබේ සලකුණු '
+      'ඔබේ අනෙක් උපාංගවලටත් ඔබ සමඟ පැමිණේ.',
+
+  // ── Feature Guide: AI (Vīmaṃsā) ───────────────────────────────────
+  'AI — Vīmaṃsā': 'AI — විමංස',
+  'Ask the AI about the Tipiṭaka. It searches the Canon and answers with citations.':
+      'ත්‍රිපිටකය ගැන AI ගෙන් අසන්න. එය සමීපාගාරයේ සොයා උපහැරණ '
+      'සමඟ පිළිතුරු දේ.',
+  'Ask a question — open Vīmaṃsā from the menu and ask anything.':
+      'ප්‍රශ්නයක් අසන්න — මෙනුවෙන් විමංස විවෘත කර ඕනෑම දෙයක් අසන්න.',
+  'Explain — select text in the reader and tap Explain for a commentary-grounded explanation.':
+      'විස්තර කරන්න — කියවීමේ තිරයේ පාඩක් තෝරා විස්තර කරන්න ඔබන්න, '
+      'අටුවා පදනම් විස්තරයක් ලැබේ.',
+  'Summarize — tap Summarize Ch. to get an overview of the current chapter.':
+      'සාරාංශ — වත්මන් පරිච්ඡේදයේ දළ විශ්ලේෂණයට පරිච්ඡේදය '
+      'සාරාංශ කරන්න ඔබන්න.',
+  'Attach a passage — type @ to attach a sutta or heading to your question.':
+      'කොටසක් අමුණන්න — ඔබේ ප්‍රශ්නයට සූත්‍රයක් හෝ මාතෘකාවක් '
+      'අමුණන්න @ ටයිප් කරන්න.',
+  'Chat history — your conversations are saved; continue them anytime.':
+      'සංවාද ඉතිහාසය — ඔබේ සංවාද සුරකිනව; කවදා හරි ඒවා '
+      'දිගටම කරගෙන යන්න.',
+  'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
+      'අභිරුචි ඉල්ලීම් — සැකසුම් → සන්දර්භ මෙනුවේ ඔබේම AI ඉල්ලීම් '
+      'එකතු කරන්න; {selectedText} ස්ථානවචනය ලෙස යොදන්න.',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'ගවේෂණ — AI සෙවුම',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      'ඔබ සොයන දේ විස්තර කරන්න, AI කොටස් සොයා දේ.',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      'විස්තර කරන්න — සොයන දේ ඔබේ වචනවලින් ටයිප් කරන්න; '
+      'ගවේෂණ සමීපාගාරයේ සොයා කොටස් පෙන්වයි.',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      'සුරකින සෙවුම් — කලින් කළ සෙවුම් තබාගනී; එකක් ස්පර්ශ කර '
+      'ප්‍රතිඵල නැවත බලන්න.',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': 'තවත් මෙවලම්',
+  'A few extras you may find handy.': 'ප්‍රයෝජනවත් විය හැකි කුඩා මෙවලම් කිහිපයක්.',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      'ශබ්දකෝෂය — යෝජනා, ඔබේ සෙවුම් ඉතිහාසය, එකතු කළ හැකි අමතර '
+      'ශබ්දකෝෂ සහිත සම්පූර්ණ ශබ්දකෝෂ තිරයක්.',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      'අක්ෂර පරිවර්තකය — පාලි පාඨය අක්ෂර මාලා 18 න් ඕනෑකකට හරවන්න; '
+      'අල්ලන්න, හරවන්න, පිටපත් කරන්න.',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      'සිතියම — ග්‍රන්ථවල ස්ථාන සිතියම් මත; ස්ථානයක්, පුද්ගලයෙක්, '
+      'දෙවියෙක් (හෝ) සතෙක් සොයා එතැනට විශාලනය කරන්න.',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      'නාම — ග්‍රන්ථවල සෑම නමක්ම — ස්ථාන, පුද්ගල, දෙවි, සතුන් — '
+      'සෑම එකක් කී වරක් දැක්වේද ද සමඟ.',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      'පරිවර්තන නිර්මාණය — ඔබේ AI යතුරෙන්, මුළු පොත් ඔබේ භාෂාවට '
+      'ඔබේ උපාංගයේම පරිවර්තනය කරන්න.',
+
+  // ── Feature Guide: Settings ───────────────────────────────────────
+  'Everything you need to personalize ePitaka.':
+      'ePitaka ඔබේ කැමැත්තට හැඩගැස්වීමට අවශ්‍ය සියල්ල.',
+  'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).':
+      'භාෂාව සහ අක්ෂර — අතුරුමුහුණත භාෂාව සහ පාලි අක්ෂර (රෝම, '
+      'දේවනාගරී, සිංහල, මියන්මාර, තායි…) තෝරන්න.',
+  'Appearance — themes, accent color and reading colors.':
+      'පෙනුම — තේමා, ප්‍රධාන වර්ණය සහ කියවීමේ වර්ණ.',
+  'Translations & Downloads — download, update and reorder translation databases.':
+      'පරිවර්තන සහ බාගැනීම් — පරිවර්තන දත්තගබඩා බාගෙන, '
+      'යාවත්කාලීන කර, අනුපිළිවෙළ වෙනස් කරන්න.',
+  'Reading Options — layout, page numbering, quote format and auto-scroll.':
+      'කියවීමේ විකල්ප — සැකස්ම, පිටු අංකනය, උපහැරණ ආකෘතිය සහ '
+      'ස්වයං-අනුචලනය.',
+  'Text-to-Speech — voice, speed, pitch and word replacements.':
+      'පෙළ-සිට-කථනය — හඬ, වේගය, ශබ්ද උස සහ වචන ආදේශන.',
+  'Dictionaries — enable, disable and reorder dictionaries.':
+      'ශබ්දකෝෂ — ශබ්දකෝෂ සක්‍රීය, අක්‍රීය කර අනුපිළිවෙළ '
+      'වෙනස් කරන්න.',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      'මෙවලම් තීරුව — කියවීමේ මෙවලම් තීරුවේ මොන බොත්තම් ද තෝරා, '
+      'කැමති අනුපිළිවෙළට ඇදගෙන යන්න.',
+  'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
+      'AI ප්‍රශ්නෝත්තර — ඔබේ API යතුර ඇතුළු කර විමංස සඳහා '
+      'ආකෘති තෝරන්න.',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': 'පරිගණකයේ',
+  'ePitaka works like a study desk on a big screen.':
+      'විශාල තිරයක දී ePitaka අධ්‍යයන මේසයක් වැනි වේ.',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      'පැති පැනල — වම් පස නිරූපක තීරුවෙන් පුස්තකාලය, අන්තර්ගතය, '
+      'රූපරේඛාව, ඔබේ සටහන්, සෙවුම, ශබ්දකෝෂය තවත් විවෘත වේ; '
+      'පළල වෙනස් කිරීමට බෙදුම ඇදන්න.',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      'යතුරු පුවරු කෙටිමං — සෑම ක්‍රියාවකටම එකක් ඇත; '
+      'සැකසුම් → යතුරු පුවරු කෙටිමං තුළ බලා වෙනස් කරන්න.',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      'යාවත්කාලීන — ePitaka නව අනුවාද පරීක්ෂා කර බාගැනීමට '
+      'යෝජනා කරයි.',
 };

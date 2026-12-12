@@ -839,18 +839,35 @@ const Map<String, String> vi = {
       'Từ điển — tra bất kỳ từ Pāli nào ngay lập tức.',
   'Jump — go to a page number or a connected book.':
       'Nhảy tới — đến một số trang hoặc sách liên kết.',
-  'Display layout — switch between hide-translation, line-by-line and side-by-side views.':
-      'Bố cục hiển thị — chuyển giữa ẩn bản dịch, từng dòng và song song.',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      'Bố cục hiển thị — chọn cách hiển thị Pāli và bản dịch: chỉ Pāli, '
+      'từng dòng, song song, hoặc chỉ bản dịch.',
   'Listen — read the passage aloud with text-to-speech; tap again to stop.':
       'Nghe — đọc to đoạn văn bằng giọng nói; chạm lần nữa để dừng.',
   'Bookmark — save your place and return to it later from the Library.':
       'Đánh dấu — lưu vị trí đọc và quay lại sau từ Thư viện.',
+  'Outline — see every section of the book listed out, with its study guide.':
+      'Dàn ý — xem mọi phần của sách được liệt kê, kèm hướng dẫn học tập.',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      'Chú giải — xem chú giải hoặc phụ chú giải tương ứng cạnh sách, '
+      'hoặc trong thẻ mới.',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      'Hỏi AI — trò chuyện về phần đang đọc; một chạm có thể tóm tắt, '
+      'giải thích, phân tích ngữ pháp hoặc vẽ sơ đồ tư duy.',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      'Thẻ — mở nhiều sách cùng lúc; mỗi thẻ ghi nhớ vị trí của bạn.',
 
   // ── Feature Guide: Context Menu ───────────────────────────────────
   'Select any text in the reader and a toolbar of smart actions appears above it.':
       'Chọn bất kỳ văn bản nào trong trình đọc và một thanh công cụ thao tác thông minh sẽ hiện ra phía trên.',
   'Select text — tap and drag, or double-tap a word.':
       'Chọn văn bản — chạm và kéo, hoặc chạm hai lần vào một từ.',
+  'Highlight — mark the passage in a colour you choose.':
+      'Tô màu — đánh dấu đoạn văn bằng màu bạn chọn.',
+  'Note — attach your own note to the passage.':
+      'Ghi chú — đính kèm ghi chú của bạn vào đoạn văn.',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      'Đọc to — nghe phần được chọn, hoặc bắt đầu đọc to từ đó.',
   'Copy — copy the selection as plain text.':
       'Sao chép — sao chép vùng chọn dạng văn bản thường.',
   'Excerpt — copy with a formatted citation.':
@@ -882,6 +899,9 @@ const Map<String, String> vi = {
       'Văn bản thành giọng nói — giọng đọc, tốc độ, cao độ và thay thế từ.',
   'Dictionaries — enable, disable and reorder dictionaries.':
       'Từ điển — bật, tắt và sắp xếp từ điển.',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      'Thanh công cụ — chọn nút nào xuất hiện trên thanh công cụ đọc và '
+      'kéo thả theo thứ tự bạn thích.',
   'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
       'AI Q&A — nhập khóa API và chọn mô hình cho Vīmaṃsā.',
 
@@ -901,6 +921,81 @@ const Map<String, String> vi = {
       'Lịch sử trò chuyện — cuộc trò chuyện được lưu lại; tiếp tục bất cứ lúc nào.',
   'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
       'Lời nhắc tùy chỉnh — thêm lời nhắc AI của riêng bạn trong Cài đặt → Menu ngữ cảnh; dùng {selectedText} làm chỗ chứa.',
+
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': 'Tìm kiếm mọi thứ',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      'Tìm kiếm trong toàn bộ Tipiṭaka, nhảy thẳng tới một bài kinh, '
+      'hoặc đưa văn bản từ ứng dụng khác vào.',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      'Tìm kiếm — tìm bất kỳ từ hoặc cụm từ nào trong toàn bộ Tipiṭaka; '
+      'các tìm kiếm gần đây được lưu lại, và bạn có thể thu hẹp phạm vi '
+      'tìm kiếm theo từng phần Kinh điển.',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      'Đi tới kinh — gõ mã kinh như mn10 và đến ngay tại đó.',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      'Chia sẻ vào ePitaka — chọn văn bản trong ứng dụng bất kỳ, chia sẻ, '
+      'và ePitaka sẽ tìm kiếm nó.',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      'Mở liên kết — một liên kết đoạn văn được sao chép từ ePitaka sẽ '
+      'mở tại đúng vị trí đó.',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': 'Đánh dấu & Ghi chú',
+  'Mark up the texts and find your marks again anytime.':
+      'Đánh dấu văn bản và tìm lại các dấu hiệu của bạn bất cứ lúc nào.',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      'Gom về một nơi — mọi phần tô màu, ghi chú và đánh dấu được liệt kê '
+      'chung, có thể tìm kiếm và nhóm theo sách.',
+  'Colours — change the colour of a highlight whenever you like.':
+      'Màu sắc — đổi màu của phần tô màu bất cứ lúc nào bạn muốn.',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      'Đồng bộ — đăng nhập bằng tài khoản Google và các dấu hiệu của bạn '
+      'sẽ theo bạn sang thiết bị khác.',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'Gavesanā — Tìm kiếm AI',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      'Mô tả điều bạn đang tìm và AI sẽ tìm ra các đoạn kinh.',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      'Mô tả — gõ điều bạn muốn tìm bằng lời của bạn; Gavesanā tìm kiếm '
+      'Kinh điển và hiển thị các đoạn kinh.',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      'Tìm kiếm đã lưu — các lần tìm trước được lưu lại; chạm vào một lần '
+      'để xem lại kết quả.',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': 'Công cụ khác',
+  'A few extras you may find handy.': 'Vài tiện ích bạn có thể thấy hữu ích.',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      'Từ điển — màn hình từ điển đầy đủ với gợi ý, lịch sử tra cứu và '
+      'từ điển bổ sung bạn có thể thêm.',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      'Chuyển đổi chữ viết — chuyển văn bản Pāli sang bất kỳ chữ viết nào '
+      'trong 18 loại; dán, chuyển, sao chép.',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      'Bản đồ — các địa danh trong kinh điển trên bản đồ; tìm địa danh, '
+      'nhân vật, vị thần hoặc con vật và phóng tới.',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      'Tên gọi — mọi tên trong kinh điển — địa danh, nhân vật, vị thần, '
+      'con vật — với tần suất xuất hiện của mỗi tên.',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      'Trình dựng bản dịch — dịch cả sách sang ngôn ngữ của bạn ngay trên '
+      'thiết bị, bằng khóa AI của bạn.',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': 'Trên máy tính',
+  'ePitaka works like a study desk on a big screen.':
+      'ePitaka hoạt động như một bàn học trên màn hình lớn.',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      'Bảng bên — thanh biểu tượng bên trái mở thư viện, mục lục, dàn ý, '
+      'ghi chú của bạn, tìm kiếm, từ điển và hơn nữa; kéo vách ngăn để '
+      'đổi kích thước.',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      'Phím tắt — mọi thao tác đều có phím tắt; xem và thay đổi trong '
+      'Cài đặt → Phím tắt.',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      'Cập nhật — ePitaka kiểm tra phiên bản mới và đề nghị tải về.',
 
   // ── App shell ───────────────────────────────────────────────────────
   'Listen': 'Nghe',

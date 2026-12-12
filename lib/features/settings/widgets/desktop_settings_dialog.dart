@@ -16,6 +16,7 @@ import '../screens/translation_settings_screen.dart';
 import '../screens/tts_replacements_screen.dart';
 import '../screens/tts_settings_screen.dart';
 import '../screens/toolbar_settings_screen.dart';
+import '../../guide/widgets/feature_guide_pane.dart';
 
 const _lastCategoryKey = 'settings_last_category';
 
@@ -63,6 +64,12 @@ Future<void> showDesktopSettingsDialog(BuildContext context) async {
   final loc = AppLocalizations.of(context);
 
   final categories = <SettingsCategory>[
+    SettingsCategory(
+      id: 'featureGuide',
+      icon: Icons.explore_outlined,
+      title: loc.featureGuide,
+      body: const FeatureGuidePane(),
+    ),
     SettingsCategory(
       id: 'general',
       icon: Icons.tune,

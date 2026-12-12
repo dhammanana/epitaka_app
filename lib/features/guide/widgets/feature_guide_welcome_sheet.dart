@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
+import '../../../core/utils/platform_info.dart';
 import '../../../router/app_router.dart' show AppRoutes;
 import '../feature_guide_content.dart';
 
@@ -123,7 +124,11 @@ class FeatureGuideWelcomeSheet extends StatelessWidget {
               const SizedBox(height: AppDimensions.lg),
 
               // ── Quick overview of the guide sections ─────────
-              for (final section in kFeatureGuideSections)
+              // The desktop-only sections are left out: their panels
+              // don't exist on phones and tablets.
+              for (final section in kFeatureGuideSections.where(
+                (s) => !s.desktopOnly || PlatformInfo.isDesktop,
+              ))
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppDimensions.md),
                   child: Row(
