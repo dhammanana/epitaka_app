@@ -4,15 +4,19 @@
 // on the header, numbered instruction steps revealed on tap.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
+import '../../../core/utils/responsive_breakpoint.dart';
+import '../../../shared/providers/side_panel_provider.dart';
+import '../../../shared/providers/vimamsa_panel_provider.dart';
 import '../models/feature_guide_section.dart';
 
 /// An expandable [FeatureGuideSection] card.
-class FeatureGuideSectionCard extends StatefulWidget {
+class FeatureGuideSectionCard extends ConsumerStatefulWidget {
   final FeatureGuideSection section;
   final bool initiallyExpanded;
 
@@ -23,11 +27,12 @@ class FeatureGuideSectionCard extends StatefulWidget {
   });
 
   @override
-  State<FeatureGuideSectionCard> createState() =>
+  ConsumerState<FeatureGuideSectionCard> createState() =>
       _FeatureGuideSectionCardState();
 }
 
-class _FeatureGuideSectionCardState extends State<FeatureGuideSectionCard> {
+class _FeatureGuideSectionCardState
+    extends ConsumerState<FeatureGuideSectionCard> {
   late bool _expanded = widget.initiallyExpanded;
 
   @override
@@ -147,6 +152,7 @@ class _FeatureGuideSectionCardState extends State<FeatureGuideSectionCard> {
               step: steps[i],
               colors: colors,
               loc: loc,
+              onOpen: _onOpenFor(steps[i]),
             ),
             if (i < steps.length - 1)
               const SizedBox(height: AppDimensions.sm),
@@ -155,19 +161,50 @@ class _FeatureGuideSectionCardState extends State<FeatureGuideSectionCard> {
       ),
     );
   }
+
+  /// The tap action for a step, or null when the step cannot be opened from
+  /// the guide. Routes push a screen (back returns to the guide); side panels
+  /// and the Vīmaṃsā tab open in the reader shell, which only exists on a
+  /// desktop layout, and leave the guide so the reader is visible.
+  VoidCallback? _onOpenFor(FeatureGuideStep step) {
+    final route = step.route;
+    if (route != null) {
+      return () => context.push(route);
+    }
+
+    final opensShell = step.sidePanel != null || step.opensVimamsa;
+    if (!opensShell || !ResponsiveBreakpoint.supportsSidePanels(context)) {
+      return null;
+    }
+
+    return () {
+      if (step.opensVimamsa) {
+        ref.read(vimamsaOpenProvider.notifier).open();
+      } else if (step.sidePanel != null) {
+        ref
+            .read(sidePanelProvider.notifier)
+            .open(step.sidePanel!, autoFocus: true);
+      }
+      // Leave the guide so the reader (and the panel just opened) is visible.
+      if (context.mounted) Navigator.of(context).maybePop();
+    };
+  }
 }
 
 /// One instruction row, showing the icon of the real toolbar button / screen
-/// element (so users can recognise the feature at a glance).
+/// element (so users can recognise the feature at a glance). A row that can
+/// be opened shows a trailing chevron and is tappable.
 class _StepRow extends StatelessWidget {
   final FeatureGuideStep step;
   final ColorScheme colors;
   final AppLocalizations loc;
+  final VoidCallback? onOpen;
 
   const _StepRow({
     required this.step,
     required this.colors,
     required this.loc,
+    required this.onOpen,
   });
 
   @override
@@ -200,32 +237,22 @@ class _StepRow extends StatelessWidget {
             ),
           ),
         ),
-        if (step.route != null) ...[
+        if (onOpen != null) ...[
           const SizedBox(width: AppDimensions.sm),
           Icon(
-            Icons.arrow_forward_ios,
-            size: 12,
+            Icons.chevron_right,
+            size: 20,
             color: colors.primary,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            loc.open,
-            style: AppTypography.labelMedium.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w600,
-            ),
           ),
         ],
       ],
     );
 
-    // A step with a route opens that feature directly, so the user can try
-    // it while reading the guide.
-    final route = step.route;
-    if (route == null) return row;
+    final open = onOpen;
+    if (open == null) return row;
 
     return InkWell(
-      onTap: () => context.push(route),
+      onTap: open,
       borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
       child: row,
     );

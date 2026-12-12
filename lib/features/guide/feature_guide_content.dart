@@ -14,6 +14,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../router/app_router.dart' show AppRoutes;
+import '../../../shared/providers/side_panel_provider.dart';
 import 'models/feature_guide_section.dart';
 
 /// The feature guide sections, in display order.
@@ -30,19 +31,23 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
       FeatureGuideStep(
         icon: Icons.format_list_bulleted,
         textKey: 'Contents — jump between sections from the table of contents.',
+        sidePanel: SidePanelType.contents,
       ),
       FeatureGuideStep(
         icon: Icons.account_tree_outlined,
         textKey:
             'Outline — see every section of the book listed out, with its study guide.',
+        sidePanel: SidePanelType.outline,
       ),
       FeatureGuideStep(
         icon: Icons.search,
         textKey: 'Search — find a word or phrase inside the current book.',
+        sidePanel: SidePanelType.search,
       ),
       FeatureGuideStep(
         icon: Icons.menu_book,
         textKey: 'Dictionary — look up any Pāli word instantly.',
+        sidePanel: SidePanelType.dictionary,
       ),
       FeatureGuideStep(
         icon: Icons.open_in_new,
@@ -68,6 +73,7 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
         icon: Icons.auto_awesome,
         textKey:
             'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.',
+        opensVimamsa: true,
       ),
       FeatureGuideStep(
         icon: Icons.bookmark,
