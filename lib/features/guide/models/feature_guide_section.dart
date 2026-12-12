@@ -38,6 +38,19 @@ class FeatureGuideStep {
   /// panel.
   final bool opensVimamsa;
 
+  /// Phone/tablet: opens the current book's contents screen. The route needs
+  /// the active book id, so a static [route] cannot express it.
+  final bool opensContents;
+
+  /// Phone/tablet: opens the current book's outline screen.
+  final bool opensOutline;
+
+  /// Opens the "Go to sutta" box (a dialog) on every platform.
+  final bool opensGoToSutta;
+
+  /// Opens the display-layout chooser popup on every platform.
+  final bool opensDisplayLayout;
+
   const FeatureGuideStep({
     required this.icon,
     required this.textKey,
@@ -45,6 +58,10 @@ class FeatureGuideStep {
     this.route,
     this.sidePanel,
     this.opensVimamsa = false,
+    this.opensContents = false,
+    this.opensOutline = false,
+    this.opensGoToSutta = false,
+    this.opensDisplayLayout = false,
   });
 }
 

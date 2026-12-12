@@ -11,6 +11,10 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
 import '../../../core/utils/responsive_breakpoint.dart';
+import '../../../features/reader/providers/reader_tabs_provider.dart';
+import '../../../features/reader/widgets/display_layout_popup.dart';
+import '../../../features/sutta_jump/widgets/go_to_sutta_dialog.dart';
+import '../../../router/app_router.dart' show AppRoutes;
 import '../../../shared/providers/side_panel_provider.dart';
 import '../../../shared/providers/vimamsa_panel_provider.dart';
 import '../models/feature_guide_section.dart';
@@ -167,26 +171,65 @@ class _FeatureGuideSectionCardState
   /// and the Vīmaṃsā tab open in the reader shell, which only exists on a
   /// desktop layout, and leave the guide so the reader is visible.
   VoidCallback? _onOpenFor(FeatureGuideStep step) {
-    final route = step.route;
-    if (route != null) {
-      return () => context.push(route);
-    }
+    final desktop = ResponsiveBreakpoint.supportsSidePanels(context);
 
-    final opensShell = step.sidePanel != null || step.opensVimamsa;
-    if (!opensShell || !ResponsiveBreakpoint.supportsSidePanels(context)) {
-      return null;
-    }
-
-    return () {
-      if (step.opensVimamsa) {
-        ref.read(vimamsaOpenProvider.notifier).open();
-      } else if (step.sidePanel != null) {
-        ref
-            .read(sidePanelProvider.notifier)
-            .open(step.sidePanel!, autoFocus: true);
+    // Vīmaṃsā: the desktop center tab, or the standalone chat screen on
+    // phones and tablets.
+    if (step.opensVimamsa) {
+      if (desktop) {
+        return () {
+          ref.read(vimamsaOpenProvider.notifier).open();
+          if (mounted) Navigator.of(context).maybePop();
+        };
       }
-      // Leave the guide so the reader (and the panel just opened) is visible.
-      if (context.mounted) Navigator.of(context).maybePop();
+      return () => context.push(AppRoutes.aiQa);
+    }
+
+    // A dockable side panel (desktop layout) takes precedence over a route.
+    if (step.sidePanel != null && desktop) {
+      final panel = step.sidePanel!;
+      return () {
+        ref.read(sidePanelProvider.notifier).open(panel, autoFocus: true);
+        if (mounted) Navigator.of(context).maybePop();
+      };
+    }
+
+    // Book-scoped screens need the active book id, so they are handled here
+    // rather than as a static route.
+    if (step.opensContents) return _openBookScreen(AppRoutes.contents);
+    if (step.opensOutline) return _openBookScreen(AppRoutes.outline);
+
+    // Dialogs open over the guide and close back to it.
+    if (step.opensGoToSutta) return () => showGoToSuttaDialog(context);
+    if (step.opensDisplayLayout) {
+      return () => showDialog<void>(
+        context: context,
+        barrierColor: Colors.transparent,
+        barrierDismissible: true,
+        builder: (_) => const Align(
+          alignment: Alignment(0, 0.88),
+          child: DisplayLayoutPopup(),
+        ),
+      );
+    }
+
+    final route = step.route;
+    if (route != null) return () => context.push(route);
+
+    return null;
+  }
+
+  /// Opens a book-scoped screen (contents / outline) for the active tab, or
+  /// the Library when no book is open so the user can pick one first.
+  VoidCallback _openBookScreen(String path) {
+    return () {
+      final bookId = ref.read(readerTabsProvider).activeTab?.bookId;
+      if (!mounted) return;
+      if (bookId == null) {
+        context.push(AppRoutes.library);
+        return;
+      }
+      context.push(path.replaceFirst(':bookId', bookId));
     };
   }
 }

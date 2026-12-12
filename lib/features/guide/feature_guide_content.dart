@@ -32,22 +32,26 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
         icon: Icons.format_list_bulleted,
         textKey: 'Contents — jump between sections from the table of contents.',
         sidePanel: SidePanelType.contents,
+        opensContents: true,
       ),
       FeatureGuideStep(
         icon: Icons.account_tree_outlined,
         textKey:
             'Outline — see every section of the book listed out, with its study guide.',
         sidePanel: SidePanelType.outline,
+        opensOutline: true,
       ),
       FeatureGuideStep(
         icon: Icons.search,
         textKey: 'Search — find a word or phrase inside the current book.',
         sidePanel: SidePanelType.search,
+        route: AppRoutes.search,
       ),
       FeatureGuideStep(
         icon: Icons.menu_book,
         textKey: 'Dictionary — look up any Pāli word instantly.',
         sidePanel: SidePanelType.dictionary,
+        route: AppRoutes.dictionary,
       ),
       FeatureGuideStep(
         icon: Icons.open_in_new,
@@ -57,6 +61,7 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
         icon: Icons.view_headline,
         textKey:
             'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.',
+        opensDisplayLayout: true,
       ),
       FeatureGuideStep(
         icon: Icons.view_week_outlined,
@@ -79,6 +84,8 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
         icon: Icons.bookmark,
         textKey:
             'Bookmark — save your place and return to it later from the Library.',
+        sidePanel: SidePanelType.annotations,
+        route: AppRoutes.annotations,
       ),
       FeatureGuideStep(
         icon: Icons.tab_outlined,
@@ -168,6 +175,7 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
         icon: Icons.near_me_outlined,
         textKey:
             'Go to sutta — type a sutta code like mn10 and land right on it.',
+        opensGoToSutta: true,
       ),
       FeatureGuideStep(
         icon: Icons.reply,
@@ -245,6 +253,7 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
         icon: Icons.smart_toy_outlined,
         textKey:
             'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.',
+        route: AppRoutes.contextMenuSettings,
       ),
     ],
   ),
