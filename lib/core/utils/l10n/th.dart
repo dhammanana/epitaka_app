@@ -972,8 +972,8 @@ const Map<String, String> th = {
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       'พจนานุกรม — หน้าพจนานุกรมเต็มรูปแบบ มีคำแนะนำ ประวัติการค้น '
       'และเพิ่มพจนานุกรมอื่นได้.',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
-      'ตัวแปลอักษร — แปลงข้อความบาลีเป็นอักษรใดก็ได้ใน 18 แบบ; '
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
+      'ตัวแปลอักษร — แปลงข้อความบาลีเป็นอักษรใดก็ได้ใน 19 แบบ; '
       'วาง แปลง คัดลอก.',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       'แผนที่ — สถานที่ในคัมภีร์บนแผนที่; ค้นสถานที่ บุคคล เทพ หรือสัตว์ '

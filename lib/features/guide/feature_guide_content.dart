@@ -13,8 +13,8 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../router/app_router.dart' show AppRoutes;
-import '../../../shared/providers/side_panel_provider.dart';
+import '../../router/app_router.dart' show AppRoutes;
+import '../../shared/providers/side_panel_provider.dart';
 import 'models/feature_guide_section.dart';
 
 /// The feature guide sections, in display order.
@@ -181,6 +181,7 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
         icon: Icons.reply,
         textKey:
             'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.',
+        androidOnly: true,
       ),
       FeatureGuideStep(
         icon: Icons.link,
@@ -296,7 +297,7 @@ const List<FeatureGuideSection> kFeatureGuideSections = [
       FeatureGuideStep(
         icon: Icons.swap_horiz,
         textKey:
-            'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.',
+            'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.',
         route: AppRoutes.scriptConverter,
       ),
       FeatureGuideStep(

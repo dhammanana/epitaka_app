@@ -976,8 +976,8 @@ const Map<String, String> lo = {
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       'ວັດຈະນານຸກົມ — ໜ້າວັດຈະນານຸກົມເຕັມຮູບແບບ ທີ່ມີຄຳຢືນຢັນ, '
       'ປະຫວັດການຄົ້ນ ແລະ ວັດຈະນານຸກົມເພີ່ມເຕີມ ທີ່ເພີ່ມໄດ້.',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
-      'ຕົວປ່ຽນອັກສອນ — ແປງຂໍ້ຄວາມພາລີໄປຫາອັກສອນ 18 ແບບໃດກໍໄດ້; '
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
+      'ຕົວປ່ຽນອັກສອນ — ແປງຂໍ້ຄວາມພາລີໄປຫາອັກສອນ 19 ແບບໃດກໍໄດ້; '
       'ວາງ, ແປງ, ສຳເນົາ.',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       'ແຜນທີ່ — ສະຖານທີ່ໃນຄຳພີຢູ່ໃນແຜນທີ່; ຄົ້ນຫາສະຖານທີ່, ບຸກຄົນ, '

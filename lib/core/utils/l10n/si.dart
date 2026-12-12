@@ -1006,8 +1006,8 @@ const Map<String, String> si = {
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       'ශබ්දකෝෂය — යෝජනා, ඔබේ සෙවුම් ඉතිහාසය, එකතු කළ හැකි අමතර '
       'ශබ්දකෝෂ සහිත සම්පූර්ණ ශබ්දකෝෂ තිරයක්.',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
-      'අක්ෂර පරිවර්තකය — පාලි පාඨය අක්ෂර මාලා 18 න් ඕනෑකකට හරවන්න; '
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
+      'අක්ෂර පරිවර්තකය — පාලි පාඨය අක්ෂර මාලා 19 න් ඕනෑකකට හරවන්න; '
       'අල්ලන්න, හරවන්න, පිටපත් කරන්න.',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       'සිතියම — ග්‍රන්ථවල ස්ථාන සිතියම් මත; ස්ථානයක්, පුද්ගලයෙක්, '

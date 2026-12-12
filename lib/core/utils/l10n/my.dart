@@ -1011,8 +1011,8 @@ const Map<String, String> my = {
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       'အဘိဓာန် — အကြံပေးစနစ်၊ ရှာမှုမှတ်တမ်း၊ ထပ်ဆောင်း အဘိဓာန်များ '
       'ထည့်နိုင်မှုပါဝင်သော အဘိဓာန်စာမျက်နှာ။',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
-      'စာလုံးပြောင်းစက် — ပါဠိစာကို အက္ခရာ 18 မျိုးထဲမှ တစ်ခုသို့ '
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
+      'စာလုံးပြောင်းစက် — ပါဠိစာကို အက္ခရာ 19 မျိုးထဲမှ တစ်ခုသို့ '
       'ပြောင်းပါ၊ ကူးထည့်၊ ပြောင်း၊ ကူးယူ။',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       'မြေပုံ — ကျမ်းများရှိ နေရာများကို မြေပုံပေါ်တွင် ကြည့်နိုင်သည်၊ '

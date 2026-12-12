@@ -220,16 +220,24 @@ class _FeatureGuideSectionCardState
   }
 
   /// Opens a book-scoped screen (contents / outline) for the active tab, or
-  /// the Library when no book is open so the user can pick one first.
+  /// the Library when no book is open so the user can pick one first. The
+  /// book name and reading place go in the link, as the reader's own buttons
+  /// do: without them the screen is titled with the book id and highlights no
+  /// section.
   VoidCallback _openBookScreen(String path) {
     return () {
-      final bookId = ref.read(readerTabsProvider).activeTab?.bookId;
+      final tab = ref.read(readerTabsProvider).activeTab;
       if (!mounted) return;
-      if (bookId == null) {
+      if (tab == null) {
         context.push(AppRoutes.library);
         return;
       }
-      context.push(path.replaceFirst(':bookId', bookId));
+      var url =
+          '${path.replaceFirst(':bookId', tab.bookId)}'
+          '?bookName=${Uri.encodeComponent(tab.bookName)}';
+      final paraId = tab.currentParaId;
+      if (paraId != null) url += '&currentParaId=$paraId';
+      context.push(url);
     };
   }
 }

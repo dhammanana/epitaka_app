@@ -1149,8 +1149,8 @@ const Map<String, String> hi = {
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       'शब्दकोश — पूर्ण शब्दकोश स्क्रीन, सुझाव, आपका खोज-इतिहास, और जोड़े '
       'जा सकने वाले अतिरिक्त शब्दकोश।',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
-      'लिपि परिवर्तक — पालि पाठ को 18 लिपियों में से किसी में भी बदलें; '
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
+      'लिपि परिवर्तक — पालि पाठ को 19 लिपियों में से किसी में भी बदलें; '
       'चिपकाएँ, बदलें, कॉपी करें।',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       'नक्शा — ग्रंथों के स्थान नक्शे पर; स्थान, व्यक्ति, देवता या पशु '

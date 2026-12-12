@@ -6,6 +6,8 @@
 // Text is stored as l10n keys (the English source strings) so the guide is
 // localized for free through the existing AppStrings tables.
 
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/platform_info.dart';
@@ -23,6 +25,10 @@ class FeatureGuideStep {
 
   /// True for a step about speech; it is left out where speech is unsupported.
   final bool needsTts;
+
+  /// True for a step about a feature that only exists on Android (the share
+  /// sheet and the text-selection menu); it is left out on other platforms.
+  final bool androidOnly;
 
   /// Route to push when the user taps the step's Open button, so they can
   /// try the feature right away. Null for steps that describe something
@@ -55,6 +61,7 @@ class FeatureGuideStep {
     required this.icon,
     required this.textKey,
     this.needsTts = false,
+    this.androidOnly = false,
     this.route,
     this.sidePanel,
     this.opensVimamsa = false,
@@ -86,7 +93,9 @@ class FeatureGuideSection {
   /// [steps] without the ones this platform cannot use.
   List<FeatureGuideStep> get visibleSteps => [
     for (final s in steps)
-      if (!s.needsTts || PlatformInfo.isTtsSupported) s,
+      if ((!s.needsTts || PlatformInfo.isTtsSupported) &&
+          (!s.androidOnly || Platform.isAndroid))
+        s,
   ];
 
   const FeatureGuideSection({

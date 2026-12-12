@@ -1092,8 +1092,8 @@ const Map<String, String> zh = {
   'A few extras you may find handy.': '几个您可能用得上的小工具。',
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       '词典——完整的词典页面，带输入建议、查询历史，还能添加更多词典。',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
-      '文字转换——把巴利文字转换成 18 种文字中的任意一种；粘贴、转换、复制。',
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
+      '文字转换——把巴利文字转换成 19 种文字中的任意一种；粘贴、转换、复制。',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       '地图——在地图上查看经典中的地名；搜索地名、人物、天人或动物，'
       '并缩放到那里。',

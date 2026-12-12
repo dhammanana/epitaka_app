@@ -970,9 +970,9 @@ const Map<String, String> vi = {
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       'Từ điển — màn hình từ điển đầy đủ với gợi ý, lịch sử tra cứu và '
       'từ điển bổ sung bạn có thể thêm.',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
       'Chuyển đổi chữ viết — chuyển văn bản Pāli sang bất kỳ chữ viết nào '
-      'trong 18 loại; dán, chuyển, sao chép.',
+      'trong 19 loại; dán, chuyển, sao chép.',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       'Bản đồ — các địa danh trong kinh điển trên bản đồ; tìm địa danh, '
       'nhân vật, vị thần hoặc con vật và phóng tới.',

@@ -7,17 +7,21 @@
 
 library;
 
+import 'dart:io' show Platform;
+
 import 'package:epitaka/core/utils/app_localizations.dart';
 import 'package:epitaka/core/utils/l10n/app_strings.dart';
 import 'package:epitaka/features/guide/feature_guide_content.dart';
 import 'package:epitaka/features/guide/models/feature_guide_section.dart';
 import 'package:epitaka/features/guide/screens/feature_guide_screen.dart';
 import 'package:epitaka/features/guide/widgets/feature_guide_section_card.dart';
-import 'package:epitaka/router/app_router.dart' show AppRoutes;
+import 'package:epitaka/features/reader/providers/reader_tabs_provider.dart';
+import 'package:epitaka/router/app_router.dart' show AppRoutes, buildRouter;
 import 'package:epitaka/shared/providers/side_panel_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   Set<String> allGuideKeys() {
@@ -201,5 +205,118 @@ void main() {
     expect(find.text('Plain step.'), findsOneWidget);
     // Only the two linked steps get a trailing chevron; the plain step does not.
     expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
+  });
+
+  test('every route a step opens exists in the real router', () {
+    final router = buildRouter();
+    addTearDown(router.dispose);
+
+    final routes = <String>{
+      for (final section in kFeatureGuideSections)
+        // The speech route only exists where speech is supported, and the
+        // guide hides its steps there too.
+        for (final step in section.visibleSteps)
+          if (step.route != null) step.route!,
+      // Opened through code, not through a static route.
+      AppRoutes.contents,
+      AppRoutes.outline,
+      AppRoutes.library,
+      AppRoutes.aiQa,
+      AppRoutes.featureGuide,
+    };
+    expect(routes, isNotEmpty);
+
+    for (final route in routes) {
+      final path = route.replaceFirst(':bookId', 'dn1');
+      expect(
+        router.configuration.findMatch(Uri.parse(path)).isError,
+        isFalse,
+        reason: '$route is not a route in the app router',
+      );
+    }
+  });
+
+  test('the Android-only share step is left out on other platforms', () {
+    final find = kFeatureGuideSections.firstWhere((s) => s.id == 'find');
+    final hasShare = find.visibleSteps.any(
+      (s) => s.textKey.startsWith('Share into'),
+    );
+    expect(hasShare, Platform.isAndroid);
+    expect(find.steps.any((s) => s.textKey.startsWith('Share into')), isTrue);
+  });
+
+  testWidgets('Contents on a phone opens with the book name and place', (
+    tester,
+  ) async {
+    const section = FeatureGuideSection(
+      id: 'test',
+      icon: Icons.search,
+      titleKey: 'Test section',
+      descKey: 'Test description.',
+      steps: [
+        FeatureGuideStep(
+          icon: Icons.search,
+          textKey: 'Contents step.',
+          opensContents: true,
+        ),
+      ],
+    );
+
+    Uri? opened;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const Scaffold(
+            body: FeatureGuideSectionCard(
+              section: section,
+              initiallyExpanded: true,
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/contents/:bookId',
+          builder: (_, state) {
+            opened = state.uri;
+            return const Scaffold(body: Text('contents screen'));
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          readerTabsProvider.overrideWith(
+            (ref) => ReaderTabsNotifier(
+              const ReaderTabsState(
+                tabs: [
+                  ReaderTabInfo(
+                    bookId: 'dn1',
+                    bookName: 'Brahmajāla Sutta',
+                    currentParaId: 42,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          supportedLocales: AppLocalizationsDelegate.supportedLocales,
+          localizationsDelegates: const [AppLocalizationsDelegate()],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+
+    expect(find.text('contents screen'), findsOneWidget);
+    expect(opened?.pathSegments, ['contents', 'dn1']);
+    expect(opened?.queryParameters['bookName'], 'Brahmajāla Sutta');
+    expect(opened?.queryParameters['currentParaId'], '42');
   });
 }

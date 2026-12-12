@@ -1184,8 +1184,8 @@ const Map<String, String> en = {
   'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
       'Dictionary — a full dictionary screen with suggestions, your lookup '
       'history, and extra dictionaries you can add.',
-  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
-      'Script converter — turn Pāli text into any of 18 scripts; paste, '
+  'Script converter — turn Pāli text into any of 19 scripts; paste, convert, copy.':
+      'Script converter — turn Pāli text into any of 19 scripts; paste, '
       'convert, copy.',
   'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
       'Map — the places of the texts on a map; search for a place, person, '
