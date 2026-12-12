@@ -21,6 +21,7 @@ class ReaderAppBar extends ConsumerWidget {
   final ColorScheme colors;
   final bool showCollapsed;
   final VoidCallback onSettingsTap;
+  final VoidCallback? onSearchTap;
   final VoidCallback? onGoToSuttaTap;
   final List<Widget>? actions;
 
@@ -31,6 +32,7 @@ class ReaderAppBar extends ConsumerWidget {
     required this.colors,
     required this.showCollapsed,
     required this.onSettingsTap,
+    this.onSearchTap,
     this.onGoToSuttaTap,
     this.actions,
   });
@@ -115,6 +117,13 @@ class ReaderAppBar extends ConsumerWidget {
                           ),
                           // Actions
                           ...?actions,
+                          if (actions == null && onSearchTap != null)
+                            IconButton(
+                              icon: const Icon(Icons.search),
+                              color: colors.onSurfaceVariant,
+                              tooltip: AppLocalizations.of(context).search,
+                              onPressed: onSearchTap,
+                            ),
                           if (actions == null && onGoToSuttaTap != null)
                             IconButton(
                               icon: const Icon(Icons.near_me_outlined),
