@@ -977,17 +977,32 @@ const Map<String, String> zh = {
       '搜索——在当前书籍中查找词语或短语。',
   'Dictionary — look up any Pāli word instantly.': '词典——即时查询任意 Pāli 词汇。',
   'Jump — go to a page number or a connected book.': '跳转——前往某个页码或关联书籍。',
-  'Display layout — switch between hide-translation, line-by-line and side-by-side views.':
-      '显示版式——在隐藏译文、逐行对照和左右对照视图之间切换。',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      '显示版式——选择巴利文与译文的显示方式：仅巴利文、逐行对照、'
+      '左右对照，或仅译文。',
   'Listen — read the passage aloud with text-to-speech; tap again to stop.':
       '收听——用文字转语音朗读段落；再次点按即可停止。',
   'Bookmark — save your place and return to it later from the Library.':
       '书签——保存阅读位置，之后可从藏经库返回。',
+  'Outline — see every section of the book listed out, with its study guide.':
+      '大纲——查看书中所有章节的列表，并附学习指南。',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      '注释——在书籍旁边（或新标签页中）显示对应的注释或复注。',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      '问 AI——就正在阅读的章节对话；一键即可总结、解释、分析语法或'
+      '绘制思维导图。',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      '标签页——同时打开多本书；每个标签页都会记住您的位置。',
 
   // ── Feature Guide: Context Menu ───────────────────────────────────
   'Select any text in the reader and a toolbar of smart actions appears above it.':
       '在阅读器中选择任意文字，其上方会出现一栏智能操作工具栏。',
   'Select text — tap and drag, or double-tap a word.': '选择文字——点按并拖动，或双击某个词。',
+  'Highlight — mark the passage in a colour you choose.':
+      '高亮——用您喜欢的颜色标记段落。',
+  'Note — attach your own note to the passage.': '笔记——在段落上添加您自己的笔记。',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      '朗读——听所选文字，或从那里开始朗读。',
   'Copy — copy the selection as plain text.': '复制——将所选内容复制为纯文本。',
   'Excerpt — copy with a formatted citation.': '摘录——连同格式化引文一起复制。',
   'Copy Link — copy a shareable link to this exact passage.':
@@ -1015,6 +1030,8 @@ const Map<String, String> zh = {
       '文字转语音——语音、语速、音调和词语替换。',
   'Dictionaries — enable, disable and reorder dictionaries.':
       '词典——启用、停用并调整词典顺序。',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      '工具栏——选择阅读器工具栏上显示哪些按钮，并拖动排列顺序。',
   'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
       'AI 问答——输入 API 密钥，并为 Vīmaṃsā 选择模型。',
 
@@ -1034,6 +1051,70 @@ const Map<String, String> zh = {
       '对话历史——您的对话会被保存，可随时继续。',
   'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
       '自定义提示词——在“设置 → 选区菜单”中添加您自己的 AI 提示词；使用 {selectedText} 作为占位符。',
+
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': '查找一切',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      '搜索整部三藏、直接跳到某部经，或把其他应用中的文字带进来。',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      '搜索——在三藏全文中查找任何词语或短语；最近的搜索会被保存，'
+      '还可以按藏典各部分缩小范围。',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      '前往经文——输入经号（如 mn10）即可直达。',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      '分享到 ePitaka——在其他应用中选中文字并分享，ePitaka 会替您搜索。',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      '打开链接——从 ePitaka 复制的段落链接会在精确位置打开。',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': '高亮与笔记',
+  'Mark up the texts and find your marks again anytime.':
+      '在书页上做标记，随时找回您的记号。',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      '集中一处——所有高亮、笔记和书签列在一起，可搜索并按书分组。',
+  'Colours — change the colour of a highlight whenever you like.':
+      '颜色——随时更换高亮的颜色。',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      '同步——登录 Google 账号，您的标记会跟随您到其他设备。',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'Gavesanā — AI 搜索',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      '描述您想找什么，AI 会把段落找出来。',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      '描述——用自己的话写下想找的内容；Gavesanā 会检索圣典并显示'
+      '相关段落。',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      '已存搜索——之前的检索会保留；点按即可重新查看结果。',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': '更多工具',
+  'A few extras you may find handy.': '几个您可能用得上的小工具。',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      '词典——完整的词典页面，带输入建议、查询历史，还能添加更多词典。',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      '文字转换——把巴利文字转换成 18 种文字中的任意一种；粘贴、转换、复制。',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      '地图——在地图上查看经典中的地名；搜索地名、人物、天人或动物，'
+      '并缩放到那里。',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      '名号——经典中的所有名字——地名、人名、天人、动物——以及各自'
+      '出现的次数。',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      '译文生成器——用您的 AI 密钥，在设备上把整本书翻译成您的语言。',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': '在电脑上',
+  'ePitaka works like a study desk on a big screen.':
+      '在大屏幕上，ePitaka 就像一张书桌。',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      '侧边栏——左侧图标栏可打开藏经库、目录、大纲、您的笔记、搜索、'
+      '词典等；拖动分隔条可调整宽度。',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      '键盘快捷键——每个操作都有快捷键；在“设置 → 键盘快捷键”中查看'
+      '和修改。',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      '更新——ePitaka 会检查新版本并提示下载。',
 
   // ── App shell ───────────────────────────────────────────────────────
   'Listen': '收听',

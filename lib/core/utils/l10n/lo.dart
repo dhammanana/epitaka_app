@@ -834,4 +834,198 @@ const Map<String, String> lo = {
 
   'User': 'ຜູ້ໃຊ້',
   'Assistant': 'ຜູ້ຊ່ວຍ',
+
+  // ── Feature Guide ──────────────────────────────────────────────────
+  'Feature Guide': 'ຄູ່ມືຄຸນສົມບັດ',
+  'Learn what ePitaka can do': 'ຮູ້ຈັກວ່າ ePitaka ເຮັດຫຍັງໄດ້',
+  'Step-by-step instructions for the reader toolbar, text selection, settings and the AI assistant.':
+      'ຄຳແນະນຳທີ່ລະອຽດສຳລັບແຖບເຄື່ອງມືການອ່ານ, ການເລືອກຂໍ້ຄວາມ, '
+      'ການຕັ້ງຄ່າ ແລະ ຜູ້ຊ່ວຍ AI.',
+  'Take a quick tour of the main features — you can reopen this guide anytime from the menu.':
+      'ເບິ່ງຄຸນສົມບັດຫຼັກໆຢ່າງໄວໆ — ເປີດຄູ່ມືນີ້ຄືນໄດ້ຕະຫຼອດເວລາຈາກເມນູ.',
+  'Explore features': 'ສຳຫຼວດຄຸນສົມບັດ',
+  'Got it': 'ເຂົ້າໃຈແລ້ວ',
+  'While you wait…': 'ລະຫວ່າງລໍຖ້າ…',
+  'While you wait, here is a quick tour of what you can do with ePitaka.':
+      'ລະຫວ່າງລໍຖ້າ, ເບິ່ງວ່າທ່ານເຮັດຫຍັງໄດ້ກັບ ePitaka.',
+
+  // ── Feature Guide: Reader Toolbar ─────────────────────────────────
+  'Reader Toolbar': 'ແຖບເຄື່ອງມືການອ່ານ',
+  'The floating toolbar at the bottom of the reader puts every action one tap away.':
+      'ແຖບເຄື່ອງມືລອຍຢູ່ທາງລຸ່ມຂອງໜ້າອ່ານ ເຮັດໃຫ້ທຸກໆຄຳສັ່ງ '
+      'ຢູ່ໄລຍະແຕະດຽວ.',
+  'Contents — jump between sections from the table of contents.':
+      'ສາລະບານ — ໂດຍຜ່ານສາລະບານ ໄປມາລະຫວ່າງຕອນຕ່າງໆ.',
+  'Outline — see every section of the book listed out, with its study guide.':
+      'ໂຄງຮ່າງ — ເບິ່ງຕອນທຸກຕອນຂອງເລ່ມ ພ້ອມຄູ່ມືສຶກສາ.',
+  'Search — find a word or phrase inside the current book.':
+      'ຄົ້ນຫາ — ຄົ້ນຫາຄຳສັບ ຫຼື ວາກະຕໍ່າກັນ ໃນເລ່ມປັດຈຸບັນ.',
+  'Dictionary — look up any Pāli word instantly.':
+      'ວັດຈະນານຸກົມ — ຄົ້ນຄຳພາລີໃດໆກໍໄດ້ທັນທີ.',
+  'Jump — go to a page number or a connected book.':
+      'ໄປ — ໄປຍັງເລກໜ້າ ຫຼື ເລ່ມທີ່ເຊື່ອມກັນ.',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      'ຮູບແບບການສະແດງ — ເລືອກວ່າຈະສະແດງພາລີ ແລະ ຄຳແປ ແນວໃດ: '
+      'ພາລີຢ່າງດຽວ, ຕໍ່ບັນທັດ, ຄຽງກັນ, ຫຼື ຄຳແປຢ່າງດຽວ.',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      'ອັດຖະກະຖາ — ສະແດງອັດຖະກະຖາ ຫຼື ຖິກາ ທີ່ກົງກັນ ຂ້າງໆເລ່ມ, '
+      'ຫຼື ໃນແທັບໃໝ່.',
+  'Listen — read the passage aloud with text-to-speech; tap again to stop.':
+      'ຟັງ — ອ່ານບົດອອກສຽງດ້ວຍສຽງ; ແຕະອີກເທື່ອເພື່ອຢຸດ.',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      'ຖາມ AI — ຄຸຍກັບຕອນທີ່ກຳລັງອ່ານ; ແຕະດຽວກໍສະຫຼຸບ, ອະທິບາຍ, '
+      'ວິເຄາະໄວຍາກອນ ຫຼື ແຕ້ມແຜນຜັງຄວາມຄິດ.',
+  'Bookmark — save your place and return to it later from the Library.':
+      'ທີ່ຄັ່ນໜ້າ — ເກັບບ່ອນທີ່ອ່ານ ແລ້ວກັບຄືນໄດ້ຈາກຫໍສະໝຸດ.',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      'ແທັບ — ເປີດເລ່ມຫຼາຍເລ່ມພ້ອມກັນ; ແຕ່ລະແທັບຈື່ບ່ອນທີ່ທ່ານຢູ່.',
+
+  // ── Feature Guide: Context Menu ───────────────────────────────────
+  'Select any text in the reader and a toolbar of smart actions appears above it.':
+      'ເລືອກຂໍ້ຄວາມໃນໜ້າອ່ານ, ແຖບເຄື່ອງມືອັດສະລິຍະຈະປາກົດຂຶ້ນຂ້າງເທິງ.',
+  'Select text — tap and drag, or double-tap a word.':
+      'ເລືອກຂໍ້ຄວາມ — ແຕະແລ້ວລາກ, ຫຼື ແຕະສອງທີ່ຄຳໃດໜຶ່ງ.',
+  'Highlight — mark the passage in a colour you choose.':
+      'ໄຮໄລທ໌ — ໝາຍບົດດ້ວຍສີທີ່ທ່ານເລືອກ.',
+  'Note — attach your own note to the passage.':
+      'ໝາຍເຫດ — ເພີ່ມໝາຍເຫດຂອງທ່ານໃສ່ບົດ.',
+  'Copy — copy the selection as plain text.':
+      'ສຳເນົາ — ສຳເນົາທີ່ເລືອກເປັນຂໍ້ຄວາມທຳມະດາ.',
+  'Excerpt — copy with a formatted citation.':
+      'ສຳເນົາພ້ອມອ້າງອີງ — ສຳເນົາພ້ອມອ້າງອີງຕາມຮູບແບບ.',
+  'Copy Link — copy a shareable link to this exact passage.':
+      'ສຳເນົາລິ້ງ — ສຳເນົາລິ້ງໄປຍັງບົດນີ້ເພື່ອແບ່ງປັນ.',
+  'Dictionary — look up the selected word.':
+      'ວັດຈະນານຸກົມ — ຄົ້ນຄຳທີ່ເລືອກ.',
+  'Explain — ask Vīmaṃsā AI to explain the selection.':
+      'ອະທິບາຍ — ໃຫ້ AI ວີມັງສາ ອະທິບາຍທີ່ເລືອກ.',
+  'Summarize Ch. — summarize the current chapter with AI.':
+      'ສະຫຼຸບບົດ — ສະຫຼຸບຕອນປັດຈຸບັນດ້ວຍ AI.',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      'ອ່ານອອກສຽງ — ຟັງຂໍ້ຄວາມທີ່ເລືອກ, ຫຼື ເລີ່ມອ່ານອອກສຽງຈາກບ່ອນນັ້ນ.',
+  'Share — share the selection via the system share sheet.':
+      'ແບ່ງປັນ — ແບ່ງປັນທີ່ເລືອກຜ່ານໜ້າແບ່ງປັນຂອງລະບົບ.',
+  'Customize — Settings → Context Menu lets you reorder, hide, or add apps and AI prompts.':
+      'ປັບແຕ່ງ — ການຕັ້ງຄ່າ → ເມນູບໍລິບົບ ໃຫ້ທ່ານປ່ຽນລຳດັບ, ຊ່ອນ, '
+      'ຫຼື ເພີ່ມແອັບ ແລະ ຄຳສັ່ງ AI.',
+
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': 'ຄົ້ນຫາໄດ້ທຸກຢ່າງ',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      'ຄົ້ນຫາພຣະໄຕຣປິດົກທັງໝົດ, ໄປຍັງສູດໃດໜຶ່ງໂດຍກົງ, ຫຼື '
+      'ເອົາຂໍ້ຄວາມຈາກແອັບອື່ນເຂົ້າມາ.',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      'ຄົ້ນຫາ — ຄົ້ນຫາຄຳສັບ ຫຼື ວາກະຕໍ່າກັນໃດໆໃນພຣະໄຕຣປິດົກທັງໝົດ; '
+      'ການຄົ້ນຫາໃໝ່ໆ ຈະຖືກເກັບໄວ້, ແລະ ທ່ານສາມາດຈຳກັດການຄົ້ນຫາ '
+      'ຕາມພາກຂອງພຣະທຳໄດ້.',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      'ໄປຍັງສູດ — ພິມລະຫັດສູດ ເຊັ່ນ mn10 ແລ້ວຈະໄປເຖິງນັ້ນທັນທີ.',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      'ແບ່ງປັນເຂົ້າ ePitaka — ເລືອກຂໍ້ຄວາມໃນແອັບໃດໆ ແລ້ວແບ່ງປັນ, '
+      'ePitaka ຈະຄົ້ນຫາໃຫ້.',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      'ເປີດລິ້ງ — ລິ້ງບົດທີ່ສຳເນົາຈາກ ePitaka ຈະເປີດຢູ່ບ່ອນນັ້ນເຊິ່ງໆ.',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': 'ໄຮໄລທ໌ ແລະ ໝາຍເຫດ',
+  'Mark up the texts and find your marks again anytime.':
+      'ໝາຍຄຳພີ ແລ້ວຄົ້ນຄືນການໝາຍຂອງທ່ານໄດ້ຕະຫຼອດເວລາ.',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      'ລວມຢູ່ບ່ອນດຽວ — ໄຮໄລທ໌, ໝາຍເຫດ ແລະ ທີ່ຄັ່ນໜ້າທຸກຢ່າງ ລວມເປັນ'
+      'ລາຍການ, ຄົ້ນຫາໄດ້ ແລະ ແຍກຕາມເລ່ມ.',
+  'Colours — change the colour of a highlight whenever you like.':
+      'ສີ — ປ່ຽນສີໄຮໄລທ໌ໄດ້ຕະຫຼອດເວລາທີ່ທ່ານຕ້ອງການ.',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      'ຊິງຄ໌ — ເຂົ້າສູ່ລະບົບດ້ວຍບັນຊີ Google ແລ້ວການໝາຍຂອງທ່ານຈະຕາມ'
+      'ໄປຫາອຸປະກອນອື່ນຂອງທ່ານ.',
+
+  // ── Feature Guide: AI (Vīmaṃsā) ───────────────────────────────────
+  'AI — Vīmaṃsā': 'AI — ວີມັງສາ',
+  'Ask the AI about the Tipiṭaka. It searches the Canon and answers with citations.':
+      'ຖາມ AI ກ່ຽວກັບພຣະໄຕຣປິດົກ. ມັນຄົ້ນຫາໃນພຣະທຳ ແລະ ຕອບພ້ອມອ້າງອີງ.',
+  'Ask a question — open Vīmaṃsā from the menu and ask anything.':
+      'ຕັ້ງຄຳຖາມ — ເປີດວີມັງສາຈາກເມນູ ແລ້ວຖາມຫຍັງກໍໄດ້.',
+  'Explain — select text in the reader and tap Explain for a commentary-grounded explanation.':
+      'ອະທິບາຍ — ເລືອກຂໍ້ຄວາມໃນໜ້າອ່ານ ແລ້ວແຕະ ອະທິບາຍ ເພື່ອຮັບ'
+      'ຄຳອະທິບາຍທີ່ອີງໃສ່ອັດຖະກະຖາ.',
+  'Summarize — tap Summarize Ch. to get an overview of the current chapter.':
+      'ສະຫຼຸບ — ແຕະ ສະຫຼຸບບົດ ເພື່ອເບິ່ງພາບລວມຂອງຕອນປັດຈຸບັນ.',
+  'Attach a passage — type @ to attach a sutta or heading to your question.':
+      'ແນບບົດ — ພິມ @ ເພື່ອແນບສູດ ຫຼື ຫົວຂໍ້ເຂົ້າກັບຄຳຖາມຂອງທ່ານ.',
+  'Chat history — your conversations are saved; continue them anytime.':
+      'ປະຫວັດການຄຸຍ — ການຄຸຍຂອງທ່ານຖືກເກັບໄວ້; ດຳເນີນຕໍ່ໄດ້'
+      'ຕະຫຼອດເວລາ.',
+  'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
+      'ຄຳສັ່ງເອງ — ເພີ່ມຄຳສັ່ງ AI ຂອງທ່ານໃນ ການຕັ້ງຄ່າ → ເມນູບໍລິບົບ; '
+      'ໃຊ້ {selectedText} ເປັນຕຳແໜ່ງໃສ່.',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'ຄະເວສະນະ — ຄົ້ນຫາດ້ວຍ AI',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      'ບອກວ່າທ່ານກຳລັງຄົ້ນຫາຫຍັງ, AI ຈະຫາບົດຕ່າງໆມາໃຫ້.',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      'ບອກເລົ່າ — ພິມສິ່ງທີ່ຕ້ອງການຄົ້ນຫາດ້ວຍຄຳຂອງທ່ານ; ຄະເວສະນະ '
+      'ຈະຄົ້ນຫາໃນພຣະທຳ ແລະ ສະແດງບົດຕ່າງໆ.',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      'ການຄົ້ນຫາທີ່ເກັບໄວ້ — ການຄົ້ນຫາເກົ່າໆ ຈະຖືກເກັບໄວ້; '
+      'ແຕະໜຶ່ງເພື່ອເບິ່ງຜົນຄືນ.',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': 'ເຄື່ອງມືເພີ່ມເຕີມ',
+  'A few extras you may find handy.': 'ເຄື່ອງມືເລັກນ້ອຍ ທີ່ອາດມີປະໂຫຍດ.',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      'ວັດຈະນານຸກົມ — ໜ້າວັດຈະນານຸກົມເຕັມຮູບແບບ ທີ່ມີຄຳຢືນຢັນ, '
+      'ປະຫວັດການຄົ້ນ ແລະ ວັດຈະນານຸກົມເພີ່ມເຕີມ ທີ່ເພີ່ມໄດ້.',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      'ຕົວປ່ຽນອັກສອນ — ແປງຂໍ້ຄວາມພາລີໄປຫາອັກສອນ 18 ແບບໃດກໍໄດ້; '
+      'ວາງ, ແປງ, ສຳເນົາ.',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      'ແຜນທີ່ — ສະຖານທີ່ໃນຄຳພີຢູ່ໃນແຜນທີ່; ຄົ້ນຫາສະຖານທີ່, ບຸກຄົນ, '
+      'ເທວະດາ ຫຼື ສັດ ແລ້ວຂະຫຍາຍໄປເຖິງນັ້ນ.',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      'ຊື່ — ຊື່ທຸກຊື່ໃນຄຳພີ — ສະຖານທີ່, ບຸກຄົນ, ເທວະດາ, ສັດ — '
+      'ພ້ອມຈຳນວນເທື່ອທີ່ປາກົດ.',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      'ຜູ້ສ້າງຄຳແປ — ແປເລ່ມທັງເລ່ມເປັນພາສາຂອງທ່ານ ໃນອຸປະກອນຂອງ'
+      'ທ່ານ ດ້ວຍກຸ່ມ AI ຂອງທ່ານ.',
+
+  // ── Feature Guide: Settings ───────────────────────────────────────
+  'Everything you need to personalize ePitaka.':
+      'ທຸກຢ່າງທີ່ຕ້ອງໃຊ້ເພື່ອປັບແຕ່ງ ePitaka.',
+  'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).':
+      'ພາສາ ແລະ ອັກສອນ — ເລືອກພາສາໜ້າຈໍ ແລະ ອັກສອນພາລີ (ໂຣມັນ, '
+      'ທາວະນະຄະຣີ, ສິງຫະລາ, ພະມ້າ, ໄທ…).',
+  'Appearance — themes, accent color and reading colors.':
+      'ຮູບລັກສະນະ — ທີມ, ສີເນັ້ນ ແລະ ສີການອ່ານ.',
+  'Translations & Downloads — download, update and reorder translation databases.':
+      'ຄຳແປ ແລະ ການດາວໂຫຼດ — ດາວໂຫຼດ, ອັບເດດ ແລະ ປັບລຳດັບ'
+      'ຖານຂໍ້ມູນຄຳແປ.',
+  'Reading Options — layout, page numbering, quote format and auto-scroll.':
+      'ຕົວເລືອກການອ່ານ — ຮູບແບບ, ການເລກໜ້າ, ຮູບແບບການອ້າງອີງ '
+      'ແລະ ເລື່ອນເອງ.',
+  'Text-to-Speech — voice, speed, pitch and word replacements.':
+      'ຂໍ້ຄວາມເປັນສຽງເວົ້າ — ສຽງ, ຄວາມໄວ, ລະດັບສຽງ ແລະ '
+      'ການແທນຄຳສັບ.',
+  'Dictionaries — enable, disable and reorder dictionaries.':
+      'ວັດຈະນານຸກົມ — ເປີດ, ປິດ ແລະ ປັບລຳດັບວັດຈະນານຸກົມ.',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      'ແຖບເຄື່ອງມື — ເລືອກວ່າປຸ່ມໃດຈະປາກົດໃນແຖບເຄື່ອງມືການອ່ານ '
+      'ແລະ ລາກຈັດຕາມລຳດັບທີ່ຕ້ອງການ.',
+  'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
+      'ຖາມ-ຕອບດ້ວຍ AI — ໃສ່ກຸ່ມ API ຂອງທ່ານ ແລະ ເລືອກໂມເດວ'
+      'ສຳລັບວີມັງສາ.',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': 'ໃນຄອມພິວເຕີ',
+  'ePitaka works like a study desk on a big screen.':
+      'ໃນໜ້າຈໍໃຫຍ່, ePitaka ເຮັດໜ້າທີ່ຄືໂຕະສຶກສາ.',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      'ແຜງຂ້າງ — ແຖບໄອຄອນດ້ານຊ້າຍ ເປີດຫໍສະໝຸດ, ສາລະບານ, ໂຄງຮ່າງ, '
+      'ໝາຍເຫດຂອງທ່ານ, ການຄົ້ນຫາ, ວັດຈະນານຸກົມ ແລະ ອື່ນໆ; '
+      'ລາກແຖບແບ່ງເພື່ອປັບຂະໜາດ.',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      'ປຸ່ມລັດແປ້ນພິມ — ທຸກຄຳສັ່ງມີໜຶ່ງ; ເບິ່ງ ແລະ ປ່ຽນໄດ້ທີ່ '
+      'ການຕັ້ງຄ່າ → ປຸ່ມລັດແປ້ນພິມ.',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      'ການອັບເດດ — ePitaka ຈະກວດເວີຊັນໃໝ່ ແລະ ສະເໜີໃຫ້ດາວໂຫຼດ.',
 };

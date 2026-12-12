@@ -1066,24 +1066,40 @@ const Map<String, String> en = {
       'The floating toolbar at the bottom of the reader puts every action one tap away.',
   'Contents — jump between sections from the table of contents.':
       'Contents — jump between sections from the table of contents.',
+  'Outline — see every section of the book listed out, with its study guide.':
+      'Outline — see every section of the book listed out, with its study guide.',
   'Search — find a word or phrase inside the current book.':
       'Search — find a word or phrase inside the current book.',
   'Dictionary — look up any Pāli word instantly.':
       'Dictionary — look up any Pāli word instantly.',
   'Jump — go to a page number or a connected book.':
       'Jump — go to a page number or a connected book.',
-  'Display layout — switch between hide-translation, line-by-line and side-by-side views.':
-      'Display layout — switch between hide-translation, line-by-line and side-by-side views.',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      'Display layout — choose how the Pāli and the translation appear: '
+      'only Pāli, line by line, side by side, or only the translation.',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      'Commentaries — show the matching commentary or sub-commentary '
+      'beside the book, or in a new tab.',
   'Listen — read the passage aloud with text-to-speech; tap again to stop.':
       'Listen — read the passage aloud with text-to-speech; tap again to stop.',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      'Ask AI — chat about the section you are reading; one tap can '
+      'summarize it, explain it, analyse the grammar or draw a mindmap.',
   'Bookmark — save your place and return to it later from the Library.':
       'Bookmark — save your place and return to it later from the Library.',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      'Tabs — open more than one book at the same time; each tab remembers '
+      'where you were.',
 
   // ── Feature Guide: Context Menu ───────────────────────────────────
   'Select any text in the reader and a toolbar of smart actions appears above it.':
       'Select any text in the reader and a toolbar of smart actions appears above it.',
   'Select text — tap and drag, or double-tap a word.':
       'Select text — tap and drag, or double-tap a word.',
+  'Highlight — mark the passage in a colour you choose.':
+      'Highlight — mark the passage in a colour you choose.',
+  'Note — attach your own note to the passage.':
+      'Note — attach your own note to the passage.',
   'Copy — copy the selection as plain text.':
       'Copy — copy the selection as plain text.',
   'Excerpt — copy with a formatted citation.':
@@ -1096,28 +1112,43 @@ const Map<String, String> en = {
       'Explain — ask Vīmaṃsā AI to explain the selection.',
   'Summarize Ch. — summarize the current chapter with AI.':
       'Summarize Ch. — summarize the current chapter with AI.',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      'Speak — hear the selected text, or start reading aloud from there.',
   'Share — share the selection via the system share sheet.':
       'Share — share the selection via the system share sheet.',
   'Customize — Settings → Context Menu lets you reorder, hide, or add apps and AI prompts.':
       'Customize — Settings → Context Menu lets you reorder, hide, or add apps and AI prompts.',
 
-  // ── Feature Guide: Settings ───────────────────────────────────────
-  'Everything you need to personalize ePitaka.':
-      'Everything you need to personalize ePitaka.',
-  'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).':
-      'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).',
-  'Appearance — themes, accent color and reading colors.':
-      'Appearance — themes, accent color and reading colors.',
-  'Translations & Downloads — download, update and reorder translation databases.':
-      'Translations & Downloads — download, update and reorder translation databases.',
-  'Reading Options — layout, page numbering, quote format and auto-scroll.':
-      'Reading Options — layout, page numbering, quote format and auto-scroll.',
-  'Text-to-Speech — voice, speed, pitch and word replacements.':
-      'Text-to-Speech — voice, speed, pitch and word replacements.',
-  'Dictionaries — enable, disable and reorder dictionaries.':
-      'Dictionaries — enable, disable and reorder dictionaries.',
-  'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
-      'AI Q&A — enter your API key and pick models for Vīmaṃsā.',
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': 'Find Anything',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      'Search the whole Tipiṭaka, jump straight to a sutta, or bring text '
+      'in from other apps.',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      'Search — look for any word or phrase in the whole Tipiṭaka; your '
+      'recent searches are kept, and you can narrow the search to parts of '
+      'the Canon.',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      'Go to sutta — type a sutta code like mn10 and land right on it.',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      'Share into ePitaka — select text in any app, share it, and ePitaka '
+      'searches for it.',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      'Open links — a passage link copied from ePitaka opens here at the '
+      'exact spot.',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': 'Highlights & Notes',
+  'Mark up the texts and find your marks again anytime.':
+      'Mark up the texts and find your marks again anytime.',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      'All in one place — every highlight, note and bookmark listed '
+      'together, searchable and grouped by book.',
+  'Colours — change the colour of a highlight whenever you like.':
+      'Colours — change the colour of a highlight whenever you like.',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      'Sync — sign in with your Google account and your marks follow you '
+      'to your other devices.',
 
   // ── Feature Guide: AI (Vīmaṃsā) ───────────────────────────────────
   'AI — Vīmaṃsā': 'AI — Vīmaṃsā',
@@ -1135,6 +1166,71 @@ const Map<String, String> en = {
       'Chat history — your conversations are saved; continue them anytime.',
   'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
       'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'Gavesanā — AI Search',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      'Describe what you are looking for and the AI hunts down the passages.',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      'Describe it — type what you want to find in your own words; '
+      'Gavesanā searches the Canon and shows the passages.',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      'Saved searches — runs you did before are kept; tap one to see its '
+      'results again.',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': 'More Tools',
+  'A few extras you may find handy.': 'A few extras you may find handy.',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      'Dictionary — a full dictionary screen with suggestions, your lookup '
+      'history, and extra dictionaries you can add.',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      'Script converter — turn Pāli text into any of 18 scripts; paste, '
+      'convert, copy.',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      'Map — the places of the texts on a map; search for a place, person, '
+      'deity or animal and zoom to it.',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      'Names — every name in the texts — places, people, deities, animals '
+      '— with how often each appears.',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      'Translation Builder — translate whole books into your language on '
+      'your device, using your AI key.',
+
+  // ── Feature Guide: Settings ───────────────────────────────────────
+  'Everything you need to personalize ePitaka.':
+      'Everything you need to personalize ePitaka.',
+  'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).':
+      'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).',
+  'Appearance — themes, accent color and reading colors.':
+      'Appearance — themes, accent color and reading colors.',
+  'Translations & Downloads — download, update and reorder translation databases.':
+      'Translations & Downloads — download, update and reorder translation databases.',
+  'Reading Options — layout, page numbering, quote format and auto-scroll.':
+      'Reading Options — layout, page numbering, quote format and auto-scroll.',
+  'Text-to-Speech — voice, speed, pitch and word replacements.':
+      'Text-to-Speech — voice, speed, pitch and word replacements.',
+  'Dictionaries — enable, disable and reorder dictionaries.':
+      'Dictionaries — enable, disable and reorder dictionaries.',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      'Toolbar — choose which buttons appear in the reader toolbar and '
+      'drag them into the order you like.',
+  'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
+      'AI Q&A — enter your API key and pick models for Vīmaṃsā.',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': 'On a Computer',
+  'ePitaka works like a study desk on a big screen.':
+      'ePitaka works like a study desk on a big screen.',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      'Side panels — the icon rail on the left opens the library, contents, '
+      'outline, your notes, search, dictionary and more; drag the divider '
+      'to resize.',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      'Keyboard shortcuts — every action has one; see and change them in '
+      'Settings → Keyboard Shortcuts.',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      'Updates — ePitaka checks for new versions and offers to download them.',
 
   // ── App shell ───────────────────────────────────────────────────────
   'Listen': 'Listen',

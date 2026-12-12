@@ -23,10 +23,17 @@ class FeatureGuideStep {
   /// True for a step about speech; it is left out where speech is unsupported.
   final bool needsTts;
 
+  /// Route to push when the user taps the step's Open button, so they can
+  /// try the feature right away. Null for steps that describe something
+  /// inside the reader (a toolbar button or the selection menu) — those
+  /// need an open book, so there is nothing useful to open from the guide.
+  final String? route;
+
   const FeatureGuideStep({
     required this.icon,
     required this.textKey,
     this.needsTts = false,
+    this.route,
   });
 }
 
@@ -44,6 +51,10 @@ class FeatureGuideSection {
   /// The instruction steps, in order.
   final List<FeatureGuideStep> steps;
 
+  /// True for a section about desktop-only surfaces (panels, shortcuts);
+  /// it is left out on phones and tablets.
+  final bool desktopOnly;
+
   /// [steps] without the ones this platform cannot use.
   List<FeatureGuideStep> get visibleSteps => [
     for (final s in steps)
@@ -56,5 +67,6 @@ class FeatureGuideSection {
     required this.titleKey,
     required this.descKey,
     required this.steps,
+    this.desktopOnly = false,
   });
 }

@@ -856,4 +856,213 @@ const Map<String, String> my = {
 
   'User': 'အသုံးပြုသူ',
   'Assistant': 'အထောက်အကူ',
+
+  // ── Feature Guide ──────────────────────────────────────────────────
+  'Feature Guide': 'အင်္ဂါရပ်လမ်းညွှန်',
+  'Learn what ePitaka can do': 'ePitaka မှာ ဘာတွေ လုပ်နိုင်သလဲ လေ့လာကြည့်ပါ',
+  'Step-by-step instructions for the reader toolbar, text selection, settings and the AI assistant.':
+      'စာဖတ်တူးလ်ဘာ၊ စာရွေးချယ်မှု၊ ဆက်တင်များနှင့် AI အကူအညီအတွက် '
+      'အဆင့်လိုက် လမ်းညွှန်ချက်များ။',
+  'Take a quick tour of the main features — you can reopen this guide anytime from the menu.':
+      'အဓိက အင်္ဂါရပ်များကို အမြန်လေ့လာကြည့်ပါ — မီနူးမှ ဤလမ်းညွှန်ကို '
+      'အချိန်မရွေး ပြန်ဖွင့်နိုင်သည်။',
+  'Explore features': 'အင်္ဂါရပ်များ စူးစမ်းလေ့လာပါ',
+  'Got it': 'နားလည်ပါပြီ',
+  'While you wait…': 'စောင့်နေစဉ်…',
+  'While you wait, here is a quick tour of what you can do with ePitaka.':
+      'စောင့်နေစဉ်၊ ePitaka ဖြင့် ဘာတွေ လုပ်နိုင်သလဲဆိုသည့် အကျဉ်းချုပ် '
+      'လေ့လာကြည့်ပါ။',
+
+  // ── Feature Guide: Reader Toolbar ─────────────────────────────────
+  'Reader Toolbar': 'စာဖတ်တူးလ်ဘာ',
+  'The floating toolbar at the bottom of the reader puts every action one tap away.':
+      'စာဖတ်မြင်ကွင်းအောက်ခြေရှိ လွင့်နေသော တူးလ်ဘာက လုပ်ဆောင်ချက်တိုင်းကို '
+      'တစ်နှိပ်စာ အနီးမှာ ထားပေးသည်။',
+  'Contents — jump between sections from the table of contents.':
+      'မာတိကာ — မာတိကာမှ အပိုင်းအပိုင်းသို့ ခုန်သွားနိုင်သည်။',
+  'Outline — see every section of the book listed out, with its study guide.':
+      'အပိုင်းစာရင်း — စာအုပ်ရှိ အပိုင်းအားလုံးကို လေ့လာမှုလမ်းညွှန်နှင့်အတူ '
+      'စာရင်းတစ်ခုအဖြစ် မြင်နိုင်သည်။',
+  'Search — find a word or phrase inside the current book.':
+      'ရှာဖွေ — လက်ရှိစာအုပ်ထဲမှာ စာလုံး (သို့) စကားရပ်ကို ရှာဖွေပါ။',
+  'Dictionary — look up any Pāli word instantly.':
+      'အဘိဓာန် — ပါဠိစာလုံးတစ်လုံးကို ချက်ချင်း ရှာနိုင်သည်။',
+  'Jump — go to a page number or a connected book.':
+      'ခုန်မည် — စာမျက်နှာအမှတ် (သို့) ဆက်စပ်စာအုပ်သို့ သွားနိုင်သည်။',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      'ပြသပုံ — ပါဠိနှင့် ဘာသာပြန်ကို မည်သို့ ပြမည်နည်း။ ပါဠိချည်း၊ '
+      'လိုင်းလိုက်၊ ဘေးချင်းကပ်၊ သို့မဟုတ် ဘာသာပြန်ချည်း။',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      'အဋ္ဌကထာ — ကိုက်ညီသော အဋ္ဌကထာ (သို့) ဋီကာကို စာအုပ်ဘေးမှာ '
+      '(သို့) တဘ်အသစ်မှာ ပြနိုင်သည်။',
+  'Listen — read the passage aloud with text-to-speech; tap again to stop.':
+      'နားထောင်မည် — စာတိုကို အသံထွက်ဖတ်ပေးသည်၊ ရပ်ရန် ထပ်နှိပ်ပါ။',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      'AI မေးမြန်း — ဖတ်နေသော အပိုင်းအကြောင်း စကားဝိုင်းနိုင်သည်၊ '
+      'တစ်နှိပ်ဖြင့် အကျဉ်းချုပ်၊ ရှင်းပြချက်၊ သဒ္ဒါ ခွဲခြမ်းစိတ်ဖြာချက် '
+      '(သို့) အကြောင်းအရာ ပုံဖော်ချက် ရနိုင်သည်။',
+  'Bookmark — save your place and return to it later from the Library.':
+      'စာအမှတ် — ဖတ်ရာနေရာကို သိမ်းထားပြီး နောက်မှ စာကြည့်တိုက်မှ '
+      'ပြန်လာနိုင်သည်။',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      'တဘ်များ — စာအုပ်များစွာကို တစ်ပြိုင်နက် ဖွင့်နိုင်သည်၊ တဘ်တိုင်းက '
+      'ဖတ်ရာနေရာကို မှတ်ထားပေးသည်။',
+
+  // ── Feature Guide: Context Menu ───────────────────────────────────
+  'Select any text in the reader and a toolbar of smart actions appears above it.':
+      'စာဖတ်မြင်ကွင်းတွင် စာတစ်ခုခုကို ရွေးလိုက်ပါက အထက်မှာ လုပ်ဆောင်ချက်ကောင်းများ၏ '
+      'တူးလ်ဘာ ပေါ်လာသည်။',
+  'Select text — tap and drag, or double-tap a word.':
+      'စာရွေး — နှိပ်ပြီး ဆွဲပါ၊ (သို့) စာလုံးတစ်လုံးကို နှစ်ခါနှိပ်ပါ။',
+  'Highlight — mark the passage in a colour you choose.':
+      'အမှတ်အသား — အပိုဒ်ကို ကြိုက်နှစ်သက်သော အရောင်ဖြင့် '
+      'အမှတ်အသားပြုပါ။',
+  'Note — attach your own note to the passage.':
+      'မှတ်ချက် — အပိုဒ်ပေါ်တွင် ကိုယ့်မှတ်ချက် ထည့်နိုင်သည်။',
+  'Copy — copy the selection as plain text.':
+      'ကူးယူပါ — ရွေးထားသည့်စာကို ရိုးရိုးစာသားအဖြစ် ကူးယူသည်။',
+  'Excerpt — copy with a formatted citation.':
+      'ကိုးကားကူးယူပါ — ကိုးကားချက်ပါ ကူးယူသည်။',
+  'Copy Link — copy a shareable link to this exact passage.':
+      'လင့်ခ်ကူးယူပါ — ဤအပိုဒ်သို့ ချိတ်ဆက်နိုင်သော လင့်ခ်ကို ကူးယူသည်။',
+  'Dictionary — look up the selected word.':
+      'အဘိဓာန် — ရွေးထားသော စာလုံးကို ရှာသည်။',
+  'Explain — ask Vīmaṃsā AI to explain the selection.':
+      'ရှင်းပြပါ — ရွေးထားသည့်အတွက် ဝီမံသ AI ကို ရှင်းပြခိုင်းသည်။',
+  'Summarize Ch. — summarize the current chapter with AI.':
+      'အခန်းအကျဉ်းချုပ် — AI ဖြင့် လက်ရှိအခန်း၏ အကျဉ်းချုပ် ရယူသည်။',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      'ဖတ်သံနားထောင် — ရွေးထားသည့်စာကို နားထောင်ပါ၊ (သို့) ထိုမှစ၍ '
+      'ဖတ်စေပါ။',
+  'Share — share the selection via the system share sheet.':
+      'မျှဝေပါ — စနစ်မျှဝေခြင်းဖြင့် ရွေးထားစာကို မျှဝေသည်။',
+  'Customize — Settings → Context Menu lets you reorder, hide, or add apps and AI prompts.':
+      'စိတ်ကြိုက်ပြင်ဆင် — ဆက်တင်များ → ရွေးချယ်မှုမီနူးတွင် အစီအစဉ်ပြောင်း၊ '
+      'ဖျောက်၊ (သို့) အက်ပ်နှင့် AI ညွှန်ကြားချက်များ ထည့်နိုင်သည်။',
+
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': 'အားလုံး ရှာဖွေပါ',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      'တိပိဋကတစ်ခုလုံးတွင် ရှာဖွေပါ၊ သုတ္တန်တစ်ခုသို့ တန်းသွားပါ၊ (သို့) '
+      'အခြားအက်ပ်များမှ စာများ ခေါ်ယူပါ။',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      'ရှာဖွေ — တိပိဋကတစ်ခုလုံးတွင် စာလုံး (သို့) စကားရပ် ရှာပါ၊ '
+      'လတ်တလော ရှာဖွေမှုများ မှတ်ထားပေးပြီး၊ ကျမ်းအစိတ်အပိုင်းအလိုက်လည်း '
+      'ကန့်သတ်နိုင်သည်။',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      'သုတ္တန်သို့ သွားမည် — mn10 ကဲ့သို့ သုတ္တန်ကုဒ် ရိုက်လိုက်ပါက '
+      'တန်းရောက်သွားသည်။',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      'ePitaka သို့ မျှဝေ — မည်သည့်အက်ပ်မဆိုတွင် စာရွေး၍ မျှဝေလိုက်ပါက '
+      'ePitaka က ရှာဖွေပေးသည်။',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      'လင့်ခ်ဖွင့် — ePitaka မှ ကူးယူထားသော အပိုဒ်လင့်ခ်သည် မူလနေရာတွင် '
+      'ဖွင့်ပေးသည်။',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': 'အမှတ်အသားနှင့် မှတ်ချက်များ',
+  'Mark up the texts and find your marks again anytime.':
+      'ကျမ်းများပေါ် အမှတ်အသားလုပ်ပြီး အချိန်မရွေး ပြန်ရှာနိုင်သည်။',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      'တစ်နေရာတည်း — အမှတ်အသား၊ မှတ်ချက်နှင့် စာအမှတ်အားလုံး '
+      'တစ်နေရာတည်း စာရင်း၊ ရှာဖွေနိုင်ပြီး စာအုပ်အလိုက် ခွဲပြသည်။',
+  'Colours — change the colour of a highlight whenever you like.':
+      'အရောင်များ — အမှတ်အသား၏ အရောင်ကို အချိန်မရွေး ပြောင်းနိုင်သည်။',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      'ထပ်တူကူး — Google အကောင့်ဖြင့် ဝင်ပါက ကိုယ့်အမှတ်အသားများ '
+      'အခြားစက်များသို့ လိုက်ပါလာသည်။',
+
+  // ── Feature Guide: AI (Vīmaṃsā) ───────────────────────────────────
+  'AI — Vīmaṃsā': 'AI — ဝီမံသ',
+  'Ask the AI about the Tipiṭaka. It searches the Canon and answers with citations.':
+      'တိပိဋကအကြောင်း AI ကို မေးပါ။ ကျမ်းများထဲ ရှာဖွေပြီး '
+      'ကိုးကားချက်များနှင့်အတူ ဖြေသည်။',
+  'Ask a question — open Vīmaṃsā from the menu and ask anything.':
+      'မေးခွန်းမေး — မီနူးမှ ဝီမံသ ဖွင့်၍ ဘာမဆို မေးနိုင်သည်။',
+  'Explain — select text in the reader and tap Explain for a commentary-grounded explanation.':
+      'ရှင်းပြပါ — စာဖတ်မြင်ကွင်းတွင် စာရွေး၍ ရှင်းပြပါ နှိပ်ပါက '
+      'အဋ္ဌကထာအခြေခံ ရှင်းပြချက် ရသည်။',
+  'Summarize — tap Summarize Ch. to get an overview of the current chapter.':
+      'အကျဉ်းချုပ် — အခန်းအကျဉ်းချုပ် နှိပ်၍ လက်ရှိအခန်း၏ အနှစ်ချုပ် ရယူပါ။',
+  'Attach a passage — type @ to attach a sutta or heading to your question.':
+      'အပိုဒ်ထည့် — မေးခွန်းနှင့်အတူ သုတ္တန် (သို့) ခေါင်းစဉ် ထည့်ရန် @ ရိုက်ပါ။',
+  'Chat history — your conversations are saved; continue them anytime.':
+      'စကားဝိုင်းမှတ်တမ်း — စကားဝိုင်းများ သိမ်းထားသည်၊ အချိန်မရွေး '
+      'ဆက်နိုင်သည်။',
+  'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
+      'ကိုယ်ပိုင်ညွှန်ကြားချက် — ဆက်တင်များ → ရွေးချယ်မှုမီနူးတွင် '
+      'ကိုယ့် AI ညွှန်ကြားချက် ထည့်နိုင်သည်၊ {selectedText} ကို '
+      'နေရာခံအဖြစ် သုံးပါ။',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'ဂဝေသန — AI ရှာဖွေမှု',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      'ဘာရှာနေသလဲ ဖော်ပြလိုက်ပါ၊ AI က ကျမ်းအပိုဒ်များ ရှာပေးသည်။',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      'ဖော်ပြ — ကိုယ့်စကားနဲ့ ဘာရှာချင်သလဲ ရိုက်လိုက်ပါ၊ ဂဝေသနက '
+      'တိပိဋကထဲ ရှာဖွေ၍ အပိုဒ်များ ပြပေးသည်။',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      'သိမ်းထားသော ရှာဖွေမှုများ — အရင်လုပ်ခဲ့သမျှ မှတ်ထားသည်၊ '
+      'တစ်ခုနှိပ်၍ ရလဒ်များ ပြန်ကြည့်နိုင်သည်။',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': 'အခြားကိရိယာများ',
+  'A few extras you may find handy.': 'အသုံးဝင်နိုင်သော အပိုဆောင်း ကိရိယာအချို့။',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      'အဘိဓာန် — အကြံပေးစနစ်၊ ရှာမှုမှတ်တမ်း၊ ထပ်ဆောင်း အဘိဓာန်များ '
+      'ထည့်နိုင်မှုပါဝင်သော အဘိဓာန်စာမျက်နှာ။',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      'စာလုံးပြောင်းစက် — ပါဠိစာကို အက္ခရာ 18 မျိုးထဲမှ တစ်ခုသို့ '
+      'ပြောင်းပါ၊ ကူးထည့်၊ ပြောင်း၊ ကူးယူ။',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      'မြေပုံ — ကျမ်းများရှိ နေရာများကို မြေပုံပေါ်တွင် ကြည့်နိုင်သည်၊ '
+      'နေရာ၊ လူ၊ နတ် (သို့) တိရိစ္ဆာန် ရှာ၍ အနီးကပ်ကြည့်နိုင်သည်။',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      'အမည်များ — ကျမ်းများထဲရှိ အမည်အားလုံး၊ နေရာ၊ လူ၊ နတ်၊ တိရစ္ဆာန်၊ '
+      'တစ်ခုစီ မည်မျှအကြိမ် ပေါ်ခဲ့သလဲ ကြည့်နိုင်သည်။',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      'ဘာသာပြန်စက် — ကိုယ့် AI ကီးဖြင့် ကျမ်းစာအုပ်တစ်အုပ်လုံးကို '
+      'ကိုယ့်စက်ပေါ်မှာပင် ကိုယ့်ဘာသာသို့ ပြန်နိုင်သည်။',
+
+  // ── Feature Guide: Settings ───────────────────────────────────────
+  'Everything you need to personalize ePitaka.':
+      'ePitaka ကို ကိုယ့်စိတ်ကြိုက် ပြင်ဆင်ရန် လိုအပ်သမျှ။',
+  'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).':
+      'ဘာသာနှင့် အက္ခရာ — အသုံးပြုမှုဘာသာနှင့် ပါဠိအက္ခရာ (ရောမ၊ '
+      'ဒေဝနာဂရီ၊ သီဟိုဠ်၊ မြန်မာ၊ ထိုင်း…) ရွေးပါ။',
+  'Appearance — themes, accent color and reading colors.':
+      'အသွင်အပြင် — အပြင်အဆင်၊ အဓိကအရောင်နှင့် ဖတ်ရှုမှုအရောင်များ။',
+  'Translations & Downloads — download, update and reorder translation databases.':
+      'ဘာသာပြန်နှင့် ဒေါင်းလုဒ် — ဘာသာပြန်အချက်အလက်များကို '
+      'ဒေါင်းလုဒ်၊ မွမ်းမံနှင့် အစီအစဉ်ပြောင်းပါ။',
+  'Reading Options — layout, page numbering, quote format and auto-scroll.':
+      'ဖတ်ရှုမှုရွေးချယ်စရာများ — ပုံစံ၊ စာမျက်နှာအမှတ်၊ ကိုးကားချက်ပုံစံနှင့် '
+      'အလိုအလျောက်လှိမ့်ခြင်း။',
+  'Text-to-Speech — voice, speed, pitch and word replacements.':
+      'စာသားမှ အသံသို့ — အသံ၊ အရှိန်၊ အသံအနိမ့်အမြင့်နှင့် '
+      'စာလုံးအစားထိုး။',
+  'Dictionaries — enable, disable and reorder dictionaries.':
+      'အဘိဓာန်များ — အဘိဓာန်များ ဖွင့်၊ ပိတ်နှင့် အစီအစဉ်ပြောင်းပါ။',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      'တူးလ်ဘာ — စာဖတ်တူးလ်ဘာတွင် ဘယ်ခလုတ်များ ပေါ်စေမလဲ ရွေးပြီး '
+      'ကြိုက်သည့်အစီအစဉ်အတိုင်း ဆွဲရွှေ့ပါ။',
+  'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
+      'AI မေးခွန်း-အဖြေ — ကိုယ့် API ကီး ထည့်၍ ဝီမံသအတွက် '
+      'မော်ဒယ်များ ရွေးပါ။',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': 'ကွန်ပျူတာပေါ်တွင်',
+  'ePitaka works like a study desk on a big screen.':
+      'မျက်နှာပြင်ကျယ်ကြီးပေါ်မှာ ePitaka က လေ့လာရေးစာပွဲလို '
+      'ဖြစ်သွားသည်။',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      'ဘေးပိန်နယ်များ — ဘယ်ဘက်အိုင်ကွန်တန်းမှ စာကြည့်တိုက်၊ မာတိကာ၊ '
+      'အပိုင်းစာရင်း၊ မှတ်ချက်များ၊ ရှာဖွေမှု၊ အဘိဓာန် စသည်တို့ကို '
+      'ဖွင့်နိုင်သည်၊ ကားခြမ်းကို ဆွဲ၍ အရွယ်ချိန်နိုင်သည်။',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      'ကီးဘုတ်ဖြတ်လမ်းများ — လုပ်ဆောင်ချက်တိုင်းမှာ ရှိသည်၊ '
+      'ဆက်တင်များ → ကီးဘုတ်ဖြတ်လမ်းများတွင် ကြည့်၍ ပြောင်းနိုင်သည်။',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      'မွမ်းမံမှုများ — ePitaka က ဗားရှင်းအသစ် စစ်ဆေး၍ '
+      'ဒေါင်းလုဒ်လုပ်ရန် ကမ်းလှမ်းသည်။',
 };
