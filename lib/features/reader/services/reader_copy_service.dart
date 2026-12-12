@@ -1419,8 +1419,6 @@ class ReaderCopyService {
 
     // Use the full paragraph range for matching so that cross-paragraph
     // selections are always found, regardless of visible viewport position.
-    final searchRange = allParagraphs;
-
     // Lookup so we can preserve pageNumber/heading/etc. when rebuilding.
     final paraLookup = <int, ParagraphData>{
       for (final p in allParagraphs) p.paraId: p,
@@ -1639,9 +1637,13 @@ class ReaderCopyService {
       final headingHidden = isHeadingPara && !showHeadings;
       // Paragraph headings are rendered as selectable widgets — include them
       // so the combined text matches Flutter's plainText when the selection
-      // spans heading text.
+      // spans heading text. Level-10 rows are inline section markers whose
+      // text already belongs to the body, so the reader draws no heading
+      // block for them (see ReadingParagraph._isHeadingParagraph); adding one
+      // here would insert text Flutter never selected and break every
+      // selection that crosses the marker.
       if (showHeadings &&
-          heading != null &&
+          isHeadingPara &&
           heading.title.trim().isNotEmpty) {
         final tagged = convertPaliToScriptPreservingHtml(
           heading.title.trim(),
