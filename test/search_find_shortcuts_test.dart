@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:epitaka/core/database/app_database.dart' hide SearchResultRow;
 import 'package:epitaka/core/database/epitaka_database.dart';
+import 'package:epitaka/core/providers/app_db_provider.dart';
 import 'package:epitaka/core/providers/database_provider.dart';
 import 'package:epitaka/core/providers/settings_provider.dart';
 import 'package:epitaka/core/utils/app_localizations.dart';
@@ -473,6 +474,10 @@ void main() {
     (tester) async {
       final db = await _seedBookDb();
       addTearDown(db.close);
+      // The reader watches the annotation list, which would otherwise open the
+      // real app_data.db of the machine running the test.
+      final appDb = AppDatabase(NativeDatabase.memory());
+      addTearDown(appDb.close);
 
       tester.view.physicalSize = const Size(1200, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -485,6 +490,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           epitakaDbProvider.overrideWith((ref) async => db),
+          appDbProvider.overrideWith((ref) async => appDb),
           settingsProvider.overrideWith((ref) {
             final notifier = SettingsNotifier(null);
             notifier.state = const AppSettings(showTranslation: false);
