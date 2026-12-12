@@ -93,12 +93,22 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
   SearchResults? _lastNavState;
   SearchResultRow? _lastSelectedRow;
 
+  void _focusAndSelectAll() {
+    if (_suggestionIndex != -1) setState(() => _suggestionIndex = -1);
+    _nav.reset();
+    _focusNode.requestFocus();
+    _searchController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _searchController.text.length,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     if (widget.autoFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusNode.requestFocus();
+        if (mounted) _focusAndSelectAll();
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -422,6 +432,9 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
         : null;
     _syncNavigator(searchState);
     _nav.clamp(ref.watch(searchHistoryProvider).length);
+    ref.listen(searchFocusRequestProvider, (_, _) {
+      if (ModalRoute.of(context)?.isCurrent ?? true) _focusAndSelectAll();
+    });
 
     return Column(
       children: [

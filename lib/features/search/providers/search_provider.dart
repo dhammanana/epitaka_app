@@ -271,6 +271,10 @@ class IncomingSearch {
 
 final incomingSearchProvider = StateProvider<IncomingSearch?>((ref) => null);
 
+/// Bumped by the Find Everywhere shortcut when the canon search UI is already
+/// open so it focuses the search box and highlights its text instead of closing.
+final searchFocusRequestProvider = StateProvider<int>((ref) => 0);
+
 /// The rx button of the Search screen and the Search sidebar. Not saved: a
 /// regex mode left on from an earlier day would make plain searches look
 /// broken.

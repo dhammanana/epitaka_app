@@ -19,6 +19,7 @@ import '../../features/reader/providers/reader_action_controller.dart';
 import '../../features/reader/providers/reader_keyboard_bridge.dart';
 import '../../features/reader/providers/reader_provider.dart';
 import '../../features/reader/providers/reader_tabs_provider.dart';
+import '../../features/search/providers/search_provider.dart';
 import '../../features/settings/widgets/settings_dialog.dart';
 import '../../features/sutta_jump/widgets/go_to_sutta_dialog.dart';
 import '../../shared/providers/side_panel_provider.dart';
@@ -969,19 +970,22 @@ class AppShortcuts {
 
     void openGlobalSearch() {
       final context = _ctx(navigatorKey);
-      if (ResponsiveBreakpoint.isDesktop(context)) {
-        // Toggle: if the search panel is already open, close it; otherwise
-        // open it and focus the search field.
+      if (GoRouter.maybeOf(context)?.state.matchedLocation ==
+          AppRoutes.search) {
+        ref.read(searchFocusRequestProvider.notifier).state++;
+      } else if (ResponsiveBreakpoint.isDesktop(context)) {
+        // Never close when already open: move focus to the search field and
+        // highlight its text so Enter searches again or typing replaces it.
         final sidePanels = ref.read(sidePanelProvider);
         if (sidePanels.left.openPanel == SidePanelType.search) {
-          ref.read(sidePanelProvider.notifier).close(SidePanelType.search);
+          ref.read(searchFocusRequestProvider.notifier).state++;
         } else {
           ref
               .read(sidePanelProvider.notifier)
               .open(SidePanelType.search, autoFocus: true);
         }
       } else {
-        context.push('/search');
+        context.push(AppRoutes.search);
       }
     }
 
@@ -1338,15 +1342,14 @@ class AppShortcuts {
   }
 }
 
-/// Helper to toggle the in-book search from a global shortcut.
+/// Helper to open or focus the in-book search bar from a global shortcut.
 ///
 /// The reader screen owns the actual in-book search state, so we expose a
 /// lightweight notifier that the reader subscribes to. Each shortcut press
-/// bumps the counter; the reader reacts to every change by calling its own
-/// [_toggleInBookSearch]. A counter (not a bool) is deliberate: the old
-/// bool-toggle reset itself to false after handling, and that reset re-fired
-/// the listener — so a single Cmd+F opened the bar then immediately closed
-/// it again (looked like "didn't work").
+/// bumps the counter; the reader opens the bar if closed or focuses and
+/// highlights its text if already open. A counter (not a bool) is deliberate:
+/// the old bool-toggle reset itself to false after handling, and that reset
+/// re-fired the listener.
 class InBookSearchNotifier extends StateNotifier<int> {
   InBookSearchNotifier() : super(0);
 
@@ -1354,7 +1357,7 @@ class InBookSearchNotifier extends StateNotifier<int> {
 }
 
 /// Provider the reader screen watches to react to the global in-book search
-/// shortcut. Every increment means "toggle the bar once".
+/// shortcut. Every increment means "open or focus the bar".
 final inBookSearchToggleProvider =
     StateNotifierProvider<InBookSearchNotifier, int>(
       (ref) => InBookSearchNotifier(),

@@ -80,6 +80,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   bool _isMultiWord = false;
   bool _showFilters = false;
 
+  void _focusAndSelectAll() {
+    if (_suggestionIndex != -1) setState(() => _suggestionIndex = -1);
+    _nav.reset();
+    _focusNode.requestFocus();
+    _searchController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _searchController.text.length,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -89,7 +99,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       if (initial.isNotEmpty) {
         _onHistorySelected(initial);
       } else {
-        _focusNode.requestFocus();
+        _focusAndSelectAll();
       }
     });
   }
@@ -312,6 +322,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     _nav.clamp(ref.watch(searchHistoryProvider).length);
     ref.listen<IncomingSearch?>(incomingSearchProvider, (_, next) {
       if (next != null) _onHistorySelected(next.query);
+    });
+    ref.listen(searchFocusRequestProvider, (_, _) {
+      if (ModalRoute.of(context)?.isCurrent ?? true) _focusAndSelectAll();
     });
 
     final isFromDrawer =
