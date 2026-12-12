@@ -13,7 +13,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
+import '../../../core/utils/platform_info.dart';
 import '../feature_guide_content.dart';
+import '../models/feature_guide_section.dart';
 import '../widgets/feature_guide_section_card.dart';
 
 /// Full screen listing every Feature Guide section with expandable steps.
@@ -66,18 +68,24 @@ class FeatureGuideScreen extends ConsumerWidget {
             _buildIntroCard(context, colors, loc),
             const SizedBox(height: AppDimensions.lg),
           ],
-          for (var i = 0; i < kFeatureGuideSections.length; i++) ...[
+          for (var (i, section) in visibleSections.indexed) ...[
             FeatureGuideSectionCard(
-              section: kFeatureGuideSections[i],
+              section: section,
               initiallyExpanded: showIntro && i == 0,
             ),
-            if (i < kFeatureGuideSections.length - 1)
+            if (i < visibleSections.length - 1)
               const SizedBox(height: AppDimensions.md),
           ],
         ],
       ),
     );
   }
+
+  /// All sections, minus the desktop-only ones on phones and tablets.
+  Iterable<FeatureGuideSection> get visibleSections =>
+      kFeatureGuideSections.where(
+        (s) => !s.desktopOnly || PlatformInfo.isDesktop,
+      );
 
   Widget _buildIntroCard(
     BuildContext context,

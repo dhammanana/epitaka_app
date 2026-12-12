@@ -832,4 +832,193 @@ const Map<String, String> th = {
 
   'User': 'ผู้ใช้',
   'Assistant': 'ผู้ช่วย',
+
+  // ── Feature Guide ──────────────────────────────────────────────────
+  'Feature Guide': 'คู่มือคุณสมบัติ',
+  'Learn what ePitaka can do': 'รู้จักสิ่งที่ ePitaka ทำได้',
+  'Step-by-step instructions for the reader toolbar, text selection, settings and the AI assistant.':
+      'คำแนะนำทีละขั้นสำหรับแถบเครื่องมือการอ่าน การเลือกข้อความ '
+      'การตั้งค่า และผู้ช่วย AI.',
+  'Take a quick tour of the main features — you can reopen this guide anytime from the menu.':
+      'ดูคุณสมบัติหลักอย่างรวดเร็ว — เปิดคู่มือนี้ซ้ำได้ทุกเมื่อจากเมนู.',
+  'Explore features': 'สำรวจคุณสมบัติ',
+  'Got it': 'เข้าใจแล้ว',
+  'While you wait…': 'ระหว่างรอ…',
+  'While you wait, here is a quick tour of what you can do with ePitaka.':
+      'ระหว่างรอ ลองดูว่าคุณทำอะไรได้บ้างกับ ePitaka.',
+
+  // ── Feature Guide: Reader Toolbar ─────────────────────────────────
+  'Reader Toolbar': 'แถบเครื่องมือการอ่าน',
+  'The floating toolbar at the bottom of the reader puts every action one tap away.':
+      'แถบเครื่องมือลอยด้านล่างของหน้าอ่าน ทำให้ทุกการใช้งาน '
+      'อยู่ห่างเพียงแตะเดียว.',
+  'Contents — jump between sections from the table of contents.':
+      'สารบัญ — กระโดดไปมาระหว่างตอนจากสารบัญ.',
+  'Outline — see every section of the book listed out, with its study guide.':
+      'โครงร่าง — ดูทุกตอนของเล่มอย่างเป็นรายการ พร้อมคู่มือการศึกษา.',
+  'Search — find a word or phrase inside the current book.':
+      'ค้นหา — ค้นคำหรือวลีในเล่มปัจจุบัน.',
+  'Dictionary — look up any Pāli word instantly.':
+      'พจนานุกรม — ค้นคำบาลีใดก็ได้ทันที.',
+  'Jump — go to a page number or a connected book.':
+      'ไปยัง — ไปยังเลขหน้าหรือเล่มที่เชื่อมกัน.',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      'รูปแบบการแสดงผล — เลือกว่าบาลีและคำแปลจะแสดงอย่างไร: '
+      'บาลีอย่างเดียว ทีละบรรทัด เคียงกัน หรือคำแปลอย่างเดียว.',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      'อรรถกถา — แสดงอรรถกถาหรือฎีกาที่ตรงกันข้างเล่ม หรือในแท็บใหม่.',
+  'Listen — read the passage aloud with text-to-speech; tap again to stop.':
+      'ฟัง — อ่านข้อความออกเสียง; แตะอีกครั้งเพื่อหยุด.',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      'ถาม AI — คุยเรื่องตอนที่กำลังอ่าน; แตะเดียวก็สรุป อธิบาย '
+      'วิเคราะห์ไวยากรณ์ หรือวาดแผนผังความคิด.',
+  'Bookmark — save your place and return to it later from the Library.':
+      'ที่คั่นหน้า — เก็บตำแหน่งที่อ่าน แล้วกลับมาได้ภายหลังจากห้องสมุด.',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      'แท็บ — เปิดหลายเล่มพร้อมกันได้; แต่ละแท็บจำตำแหน่งที่คุณอ่าน.',
+
+  // ── Feature Guide: Context Menu ───────────────────────────────────
+  'Select any text in the reader and a toolbar of smart actions appears above it.':
+      'เลือกข้อความในหน้าอ่าน แถบเครื่องมืออัจฉริยะจะปรากฏขึ้นด้านบน.',
+  'Select text — tap and drag, or double-tap a word.':
+      'เลือกข้อความ — แตะแล้วลาก หรือแตะสองครั้งที่คำ.',
+  'Highlight — mark the passage in a colour you choose.':
+      'ไฮไลต์ — ทำเครื่องหมายข้อความด้วยสีที่คุณเลือก.',
+  'Note — attach your own note to the passage.':
+      'โน้ต — เพิ่มโน้ตของคุณลงบนข้อความ.',
+  'Copy — copy the selection as plain text.':
+      'คัดลอก — คัดลอกส่วนที่เลือกเป็นข้อความธรรมดา.',
+  'Excerpt — copy with a formatted citation.':
+      'คัดลอกพร้อมอ้างอิง — คัดลอกพร้อมการอ้างอิงตามรูปแบบ.',
+  'Copy Link — copy a shareable link to this exact passage.':
+      'คัดลอกลิงก์ — คัดลอกลิงก์ไปยังข้อความตรงนี้เพื่อแชร์.',
+  'Dictionary — look up the selected word.':
+      'พจนานุกรม — ค้นคำที่เลือก.',
+  'Explain — ask Vīmaṃsā AI to explain the selection.':
+      'อธิบาย — ให้ AI วีมังสาอธิบายส่วนที่เลือก.',
+  'Summarize Ch. — summarize the current chapter with AI.':
+      'สรุปบท — ใช้ AI สรุปบทปัจจุบัน.',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      'อ่านออกเสียง — ฟังข้อความที่เลือก หรือเริ่มอ่านออกเสียงจากตรงนั้น.',
+  'Share — share the selection via the system share sheet.':
+      'แชร์ — แชร์ส่วนที่เลือกผ่านหน้าแชร์ของระบบ.',
+  'Customize — Settings → Context Menu lets you reorder, hide, or add apps and AI prompts.':
+      'ปรับแต่ง — การตั้งค่า → เมนูตามบริบท ช่วยให้คุณจัดลำดับ ซ่อน '
+      'หรือเพิ่มแอปและคำสั่ง AI.',
+
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': 'ค้นหาได้ทุกอย่าง',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      'ค้นทั้งพระไตรปิฎก กระโดดไปสูตรใดก็ได้โดยตรง '
+      'หรือนำข้อความจากแอปอื่นเข้ามา.',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      'ค้นหา — ค้นคำหรือวลีใดก็ได้ในพระไตรปิฎกทั้งเล่ม; การค้นหาล่าสุด'
+      'จะถูกจดจำ และจำกัดการค้นเฉพาะภาคของพระธรรมก็ได้.',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      'ไปยังสูตร — พิมพ์รหัสสูตร เช่น mn10 แล้วจะไปถึงตรงนั้นทันที.',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      'แชร์เข้า ePitaka — เลือกข้อความในแอปใดก็ได้แล้วแชร์ '
+      'ePitaka จะช่วยค้นหา.',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      'เปิดลิงก์ — ลิงก์ข้อความที่คัดลอกจาก ePitaka จะเปิดตรงจุดเดิม.',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': 'ไฮไลต์และโน้ต',
+  'Mark up the texts and find your marks again anytime.':
+      'ทำเครื่องหมายลงคัมภีร์ แล้วกลับมาหาเครื่องหมายได้ทุกเมื่อ.',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      'รวมไว้ที่เดียว — ไฮไลต์ โน้ต และที่คั่นหน้าทุกอย่างอยู่ในรายการเดียว '
+      'ค้นหาได้และจัดกลุ่มตามเล่ม.',
+  'Colours — change the colour of a highlight whenever you like.':
+      'สี — เปลี่ยนสีไฮไลต์ได้ทุกเมื่อที่ต้องการ.',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      'ซิงก์ — ลงชื่อเข้าใช้ด้วยบัญชี Google แล้วเครื่องหมายของคุณจะตาม'
+      'ไปยังอุปกรณ์อื่นของคุณ.',
+
+  // ── Feature Guide: AI (Vīmaṃsā) ───────────────────────────────────
+  'AI — Vīmaṃsā': 'AI — วีมังสา',
+  'Ask the AI about the Tipiṭaka. It searches the Canon and answers with citations.':
+      'ถาม AI เกี่ยวกับพระไตรปิฎก มันจะค้นในพระธรรมและตอบพร้อมการอ้างอิง.',
+  'Ask a question — open Vīmaṃsā from the menu and ask anything.':
+      'ตั้งคำถาม — เปิดวีมังสาจากเมนูแล้วถามได้ทุกอย่าง.',
+  'Explain — select text in the reader and tap Explain for a commentary-grounded explanation.':
+      'อธิบาย — เลือกข้อความในหน้าอ่านแล้วแตะ อธิบาย เพื่อรับคำอธิบาย'
+      'ที่อ้างอิงจากอรรถกถา.',
+  'Summarize — tap Summarize Ch. to get an overview of the current chapter.':
+      'สรุป — แตะ สรุปบท เพื่อดูภาพรวมของบทปัจจุบัน.',
+  'Attach a passage — type @ to attach a sutta or heading to your question.':
+      'แนบข้อความ — พิมพ์ @ เพื่อแนบสูตรหรือหัวข้อเข้ากับคำถามของคุณ.',
+  'Chat history — your conversations are saved; continue them anytime.':
+      'ประวัติการสนทนา — การสนทนาของคุณถูกบันทึกไว้ '
+      'กลับมาพูดต่อได้ทุกเมื่อ.',
+  'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
+      'คำสั่งส่วนตัว — เพิ่มคำสั่ง AI ของคุณได้ใน การตั้งค่า → เมนูตามบริบท; '
+      'ใช้ {selectedText} เป็นตำแหน่งแทน.',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'คเวสนา — ค้นหาด้วย AI',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      'บอกว่ากำลังมองหาอะไร AI จะไปตามหาข้อความมาให้.',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      'บอกเล่า — พิมพ์สิ่งที่อยากค้นด้วยคำของคุณ; คเวสนาจะค้นในพระธรรม '
+      'และแสดงข้อความที่เกี่ยวข้อง.',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      'การค้นหาที่บันทึกไว้ — การค้นหาครั้งก่อนถูกเก็บไว้; '
+      'แตะเพื่อดูผลลัพธ์ซ้ำ.',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': 'เครื่องมือเพิ่มเติม',
+  'A few extras you may find handy.': 'เครื่องมือเล็ก ๆ ที่อาจใช้ประโยชน์ได้.',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      'พจนานุกรม — หน้าพจนานุกรมเต็มรูปแบบ มีคำแนะนำ ประวัติการค้น '
+      'และเพิ่มพจนานุกรมอื่นได้.',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      'ตัวแปลอักษร — แปลงข้อความบาลีเป็นอักษรใดก็ได้ใน 18 แบบ; '
+      'วาง แปลง คัดลอก.',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      'แผนที่ — สถานที่ในคัมภีร์บนแผนที่; ค้นสถานที่ บุคคล เทพ หรือสัตว์ '
+      'แล้วซูมเข้าไปดู.',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      'ชื่อ — ชื่อทุกชื่อในคัมภีร์ — สถานที่ บุคคล เทพ สัตว์ — '
+      'พร้อมจำนวนครั้งที่ปรากฏ.',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      'ตัวสร้างคำแปล — แปลทั้งเล่มเป็นภาษาของคุณบนอุปกรณ์ของคุณ '
+      'ด้วยคีย์ AI ของคุณ.',
+
+  // ── Feature Guide: Settings ───────────────────────────────────────
+  'Everything you need to personalize ePitaka.':
+      'ทุกอย่างที่ต้องใช้เพื่อปรับแต่ง ePitaka.',
+  'Language & script — choose the UI language and the Pāli script (Roman, Devanagari, Sinhala, Myanmar, Thai…).':
+      'ภาษาและอักษร — เลือกภาษาของโปรแกรมและอักษรบาลี (โรมัน เทวนาครี '
+      'สิงหล พม่า ไทย…).',
+  'Appearance — themes, accent color and reading colors.':
+      'ลักษณะที่ปรากฏ — ธีม สีเน้น และสีการอ่าน.',
+  'Translations & Downloads — download, update and reorder translation databases.':
+      'คำแปลและการดาวน์โหลด — ดาวน์โหลด อัปเดต และจัดลำดับฐานข้อมูลคำแปล.',
+  'Reading Options — layout, page numbering, quote format and auto-scroll.':
+      'ตัวเลือกการอ่าน — รูปแบบ การเลขหน้า รูปแบบการอ้างอิง '
+      'และการเลื่อนอัตโนมัติ.',
+  'Text-to-Speech — voice, speed, pitch and word replacements.':
+      'การอ่านออกเสียง — เสียง ความเร็ว ระดับเสียง และการแทนคำ.',
+  'Dictionaries — enable, disable and reorder dictionaries.':
+      'พจนานุกรม — เปิด ปิด และจัดลำดับพจนานุกรม.',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      'แถบเครื่องมือ — เลือกว่าปุ่มใดจะแสดงในแถบเครื่องมือการอ่าน '
+      'แล้วลากจัดเรียงตามที่ต้องการ.',
+  'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
+      'ถาม-ตอบด้วย AI — ใส่คีย์ API ของคุณและเลือกโมเดลสำหรับวีมังสา.',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': 'บนคอมพิวเตอร์',
+  'ePitaka works like a study desk on a big screen.':
+      'บนจอใหญ่ ePitaka ทำงานเหมือนโต๊ะศึกษา.',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      'แผงข้าง — แถบไอคอนด้านซ้ายเปิดห้องสมุด สารบัญ โครงร่าง '
+      'โน้ตของคุณ การค้นหา พจนานุกรม และอื่น ๆ; '
+      'ลากแถบแบ่งเพื่อปรับขนาด.',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      'ปุ่มลัดแป้นพิมพ์ — ทุกการใช้งานมีปุ่มลัด; ดูและแก้ไขได้ที่ '
+      'การตั้งค่า → ปุ่มลัดแป้นพิมพ์.',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      'อัปเดต — ePitaka ตรวจเวอร์ชันใหม่และเสนอให้ดาวน์โหลด.',
 };

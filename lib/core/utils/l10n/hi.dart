@@ -1022,18 +1022,34 @@ const Map<String, String> hi = {
       'शब्दकोश — किसी भी पालि शब्द को तुरंत देखें।',
   'Jump — go to a page number or a connected book.':
       'जाएँ — किसी पृष्ठ संख्या या संबद्ध ग्रंथ पर जाएँ।',
-  'Display layout — switch between hide-translation, line-by-line and side-by-side views.':
-      'प्रदर्शन लेआउट — अनुवाद छिपाएँ, पंक्ति-दर-पंक्ति और साथ-साथ दृश्यों के बीच बदलें।',
+  'Display layout — choose how the Pāli and the translation appear: only Pāli, line by line, side by side, or only the translation.':
+      'प्रदर्शन लेआउट — चुनें कि पालि और अनुवाद कैसे दिखें: केवल पालि, '
+      'पंक्ति-दर-पंक्ति, साथ-साथ, या केवल अनुवाद।',
   'Listen — read the passage aloud with text-to-speech; tap again to stop.':
       'सुनें — टेक्स्ट-टू-स्पीच से अनुच्छेद को ज़ोर से पढ़वाएँ; रोकने के लिए पुनः टैप करें।',
   'Bookmark — save your place and return to it later from the Library.':
       'बुकमार्क — अपनी स्थिति सहेजें और बाद में पुस्तकालय से वहाँ लौटें।',
+  'Outline — see every section of the book listed out, with its study guide.':
+      'रूपरेखा — ग्रंथ के सभी खंड सूचीबद्ध देखें, अध्ययन-मार्गदर्शिका सहित।',
+  'Commentaries — show the matching commentary or sub-commentary beside the book, or in a new tab.':
+      'अट्ठकथा — संबंधित अट्ठकथा या टीका ग्रंथ के साथ दिखाएँ, या नए टैब में खोलें।',
+  'Ask AI — chat about the section you are reading; one tap can summarize it, explain it, analyse the grammar or draw a mindmap.':
+      'AI से पूछें — जिस खंड को पढ़ रहे हैं उस पर बात करें; एक टैप में '
+      'सारांश, व्याख्या, व्याकरण विश्लेषण या माइंडमैप।',
+  'Tabs — open more than one book at the same time; each tab remembers where you were.':
+      'टैब — एक साथ कई ग्रंथ खोलें; हर टैब आपकी स्थिति याद रखता है।',
 
   // ── Feature Guide: Context Menu ───────────────────────────────────
   'Select any text in the reader and a toolbar of smart actions appears above it.':
       'रीडर में कोई भी पाठ चुनें और उसके ऊपर उपयोगी क्रियाओं का टूलबार प्रकट होता है।',
   'Select text — tap and drag, or double-tap a word.':
       'पाठ चुनें — टैप करके खींचें, या किसी शब्द पर दो बार टैप करें।',
+  'Highlight — mark the passage in a colour you choose.':
+      'हाइलाइट — अनुच्छेद को अपनी पसंद के रंग में चिह्नित करें।',
+  'Note — attach your own note to the passage.':
+      'टिप्पणी — अनुच्छेद पर अपनी टिप्पणी जोड़ें।',
+  'Speak — hear the selected text, or start reading aloud from there.':
+      'पढ़कर सुनाएँ — चयनित पाठ सुनें, या वहीं से पढ़ना शुरू करें।',
   'Copy — copy the selection as plain text.':
       'कॉपी — चयन को सादे पाठ के रूप में कॉपी करें।',
   'Excerpt — copy with a formatted citation.':
@@ -1065,6 +1081,9 @@ const Map<String, String> hi = {
       'टेक्स्ट-टू-स्पीच — स्वर, गति, पिच और शब्द-प्रतिस्थापन।',
   'Dictionaries — enable, disable and reorder dictionaries.':
       'शब्दकोश — शब्दकोशों को सक्षम, अक्षम करें और उनका क्रम बदलें।',
+  'Toolbar — choose which buttons appear in the reader toolbar and drag them into the order you like.':
+      'टूलबार — चुनें कि रीडर टूलबार में कौन से बटन दिखें, और उन्हें अपनी '
+      'पसंद के क्रम में खींचें।',
   'AI Q&A — enter your API key and pick models for Vīmaṃsā.':
       'AI प्रश्नोत्तर — अपनी API कुंजी दर्ज करें और वीमंसा के लिए मॉडल चुनें।',
 
@@ -1084,6 +1103,78 @@ const Map<String, String> hi = {
       'चैट इतिहास — आपके वार्तालाप सहेजे जाते हैं; उन्हें कभी भी जारी रखें।',
   'Custom prompts — add your own AI prompts in Settings → Context Menu; use {selectedText} as a placeholder.':
       'कस्टम प्रॉम्प्ट — सेटिंग्स → संदर्भ मेनू में अपने AI प्रॉम्प्ट जोड़ें; चयनित पाठ के स्थान पर {selectedText} का उपयोग करें।',
+
+  // ── Feature Guide: Find Anything ──────────────────────────────────
+  'Find Anything': 'कुछ भी खोजें',
+  'Search the whole Tipiṭaka, jump straight to a sutta, or bring text in from other apps.':
+      'पूरे तिपिटक में खोजें, सीधे किसी सुत्त पर जाएँ, या दूसरे ऐप से पाठ लाएँ।',
+  'Search — look for any word or phrase in the whole Tipiṭaka; your recent searches are kept, and you can narrow the search to parts of the Canon.':
+      'खोज — पूरे तिपिटक में कोई भी शब्द या वाक्यांश खोजें; हाल की खोजें '
+      'सहेजी रहती हैं, और आप खोज को canon के भागों तक सीमित कर सकते हैं।',
+  'Go to sutta — type a sutta code like mn10 and land right on it.':
+      'सुत्त पर जाएँ — mn10 जैसा सुत्त कोड लिखें और सीधे वहीं पहुँचें।',
+  'Share into ePitaka — select text in any app, share it, and ePitaka searches for it.':
+      'ई-पिटक में साझा करें — किसी भी ऐप में पाठ चुनें, साझा करें, और '
+      'ई-पिटक उसे खोज देगा।',
+  'Open links — a passage link copied from ePitaka opens here at the exact spot.':
+      'लिंक खोलें — ई-पिटक से कॉपी किया गया अनुच्छेद-लिंक ठीक उसी जगह खुलता है।',
+
+  // ── Feature Guide: Highlights & Notes ─────────────────────────────
+  'Highlights & Notes': 'हाइलाइट और टिप्पणियाँ',
+  'Mark up the texts and find your marks again anytime.':
+      'ग्रंथों पर चिह्न लगाएँ और अपने चिह्न कभी भी दोबारा पाएँ।',
+  'All in one place — every highlight, note and bookmark listed together, searchable and grouped by book.':
+      'सब एक जगह — हर हाइलाइट, टिप्पणी और बुकमार्क एक साथ सूचीबद्ध, '
+      'खोज-योग्य और ग्रंथ-वार समूह में।',
+  'Colours — change the colour of a highlight whenever you like.':
+      'रंग — हाइलाइट का रंग कभी भी बदलें।',
+  'Sync — sign in with your Google account and your marks follow you to your other devices.':
+      'सिंक — Google खाते से साइन इन करें और आपके चिह्न आपके दूसरे '
+      'उपकरणों तक आपके साथ आएँगे।',
+
+  // ── Feature Guide: Gavesanā (AI search) ───────────────────────────
+  'Gavesanā — AI Search': 'गवेसना — AI खोज',
+  'Describe what you are looking for and the AI hunts down the passages.':
+      'बताइए आप क्या खोज रहे हैं, और AI अनुच्छेद ढूँढ़ देगा।',
+  'Describe it — type what you want to find in your own words; Gavesanā searches the Canon and shows the passages.':
+      'वर्णन करें — अपने शब्दों में लिखें कि क्या खोजना है; गवेसना canon '
+      'में खोजकर अनुच्छेद दिखाता है।',
+  'Saved searches — runs you did before are kept; tap one to see its results again.':
+      'सहेजी गई खोजें — पहले की खोजें सहेजी रहती हैं; किसी पर टैप करके '
+      'उसके परिणाम फिर देखें।',
+
+  // ── Feature Guide: More Tools ─────────────────────────────────────
+  'More Tools': 'और औज़ार',
+  'A few extras you may find handy.': 'कुछ सहूलियतें जो काम आ सकती हैं।',
+  'Dictionary — a full dictionary screen with suggestions, your lookup history, and extra dictionaries you can add.':
+      'शब्दकोश — पूर्ण शब्दकोश स्क्रीन, सुझाव, आपका खोज-इतिहास, और जोड़े '
+      'जा सकने वाले अतिरिक्त शब्दकोश।',
+  'Script converter — turn Pāli text into any of 18 scripts; paste, convert, copy.':
+      'लिपि परिवर्तक — पालि पाठ को 18 लिपियों में से किसी में भी बदलें; '
+      'चिपकाएँ, बदलें, कॉपी करें।',
+  'Map — the places of the texts on a map; search for a place, person, deity or animal and zoom to it.':
+      'नक्शा — ग्रंथों के स्थान नक्शे पर; स्थान, व्यक्ति, देवता या पशु '
+      'खोजें और वहीं ज़ूम करें।',
+  'Names — every name in the texts — places, people, deities, animals — with how often each appears.':
+      'नाम — ग्रंथों का हर नाम — स्थान, व्यक्ति, देवता, पशु — और हर एक '
+      'कितनी बार आया।',
+  'Translation Builder — translate whole books into your language on your device, using your AI key.':
+      'अनुवाद निर्माता — अपनी AI कुंजी से, पूरे ग्रंथ अपनी भाषा में अपने '
+      'ही उपकरण पर अनुवाद करें।',
+
+  // ── Feature Guide: On a Computer ──────────────────────────────────
+  'On a Computer': 'कंप्यूटर पर',
+  'ePitaka works like a study desk on a big screen.':
+      'बड़ी स्क्रीन पर ई-पिटक एक अध्ययन-मेज़ जैसा काम करता है।',
+  'Side panels — the icon rail on the left opens the library, contents, outline, your notes, search, dictionary and more; drag the divider to resize.':
+      'साइड पैनल — बाईं ओर का आइकन पट्टी पुस्तकालय, विषय-सूची, रूपरेखा, '
+      'आपकी टिप्पणियाँ, खोज, शब्दकोश और बहुत कुछ खोलता है; चौड़ाई बदलने '
+      'के लिए विभाजक खींचें।',
+  'Keyboard shortcuts — every action has one; see and change them in Settings → Keyboard Shortcuts.':
+      'कीबोर्ड शॉर्टकट — हर क्रिया का एक शॉर्टकट है; सेटिंग्स → कीबोर्ड '
+      'शॉर्टकट में देखें और बदलें।',
+  'Updates — ePitaka checks for new versions and offers to download them.':
+      'अपडेट — ई-पिटक नए संस्करण जाँचता है और डाउनलोड का प्रस्ताव देता है।',
 
   // ── App shell ───────────────────────────────────────────────────────
   'Listen': 'सुनें',

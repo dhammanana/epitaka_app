@@ -4,6 +4,7 @@
 // on the header, numbered instruction steps revealed on tap.
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
@@ -171,7 +172,7 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
@@ -199,7 +200,34 @@ class _StepRow extends StatelessWidget {
             ),
           ),
         ),
+        if (step.route != null) ...[
+          const SizedBox(width: AppDimensions.sm),
+          Icon(
+            Icons.arrow_forward_ios,
+            size: 12,
+            color: colors.primary,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            loc.open,
+            style: AppTypography.labelMedium.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ],
+    );
+
+    // A step with a route opens that feature directly, so the user can try
+    // it while reading the guide.
+    final route = step.route;
+    if (route == null) return row;
+
+    return InkWell(
+      onTap: () => context.push(route),
+      borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
+      child: row,
     );
   }
 }
