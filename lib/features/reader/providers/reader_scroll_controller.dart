@@ -143,7 +143,14 @@ class ReaderScrollController {
   /// callback. Used by tab restoration to reproduce the exact position,
   /// including any within-paragraph scroll. Kept out of the provider so it
   /// doesn't trigger a reader rebuild on every scroll frame.
-  final Map<String, double> _preciseScrollOffset = {};
+  ///
+  /// `offset` is the topmost visible paragraph's index plus its leading edge;
+  /// that edge and `topExtent`, the same paragraph's height, are fractions of
+  /// the list's height. A list is not always as tall when a tab comes back as
+  /// when its place was saved (the tab strip appears, the window is resized),
+  /// so a restore needs the extent to put the paragraph back as far in pixels.
+  final Map<String, ({double offset, double topExtent})> _preciseScrollOffset =
+      {};
 
   /// Number of controlled scroll operations currently in progress. A counter
   /// is used because a search jump can start before a tab-restore callback
@@ -234,8 +241,13 @@ class ReaderScrollController {
     _lastInitialJumpId[bookId] = id;
   }
 
-  /// Precise fractional scroll offset saved for [bookId] (tab restoration).
-  double? preciseScrollOffsetFor(String bookId) => _preciseScrollOffset[bookId];
+  /// The precise place saved for [bookId] (tab restoration): the fractional
+  /// scroll offset and the topmost visible paragraph's height at the time.
+  /// Read once, as a pair, because a restore must combine one saved offset
+  /// with the extent it was measured with — a position callback can replace
+  /// the record between two separate reads.
+  ({double offset, double topExtent})? precisePlaceFor(String bookId) =>
+      _preciseScrollOffset[bookId];
 
   /// Hand [bookId]'s reader list its [ItemScrollController].
   ///
@@ -426,10 +438,14 @@ class ReaderScrollController {
     // edge (negative when scrolled *down* within the item). This captures
     // the within-paragraph offset so restoration can be exact instead of
     // always snapping the paragraph to the top of the viewport.
-    final scrollOffset = topIndex + visible.first.itemLeadingEdge;
+    final top = visible.first;
+    final scrollOffset = topIndex + top.itemLeadingEdge;
 
     // Always track precise offset (local map, no rebuild cost)
-    _preciseScrollOffset[bookId] = scrollOffset;
+    _preciseScrollOffset[bookId] = (
+      offset: scrollOffset,
+      topExtent: top.itemTrailingEdge - top.itemLeadingEdge,
+    );
 
     // When throttled, skip all provider writes but keep _preciseScrollOffset
     if (shouldThrottle && _lastScrollParaId[bookId] != null) {
@@ -519,6 +535,7 @@ class ReaderScrollController {
     int? lineId,
     int retryCount = 0,
     double? restoreOffset,
+    double? restoreTopExtent,
   }) async {
     // Suppress app bar during this programmatic scroll
     beginControlledScroll();
@@ -627,6 +644,7 @@ class ReaderScrollController {
           lineId: lineId,
           retryCount: retryCount + 1,
           restoreOffset: restoreOffset,
+          restoreTopExtent: restoreTopExtent,
         ).then((_) => endControlledScroll());
       });
       return;
@@ -689,6 +707,22 @@ class ReaderScrollController {
             .timeout(const Duration(seconds: 5));
       } else {
         controller.jumpTo(index: index, alignment: useAlignment);
+        if (restoreTopExtent != null) {
+          await _settleRestoredEdge(
+            bookId,
+            index,
+            useAlignment,
+            restoreTopExtent,
+            jumpToken,
+          );
+          if (!isMounted()) {
+            // The screen went away during the wait: release this jump's hold
+            // before any provider read, exactly as the load wait does above.
+            _pendingJumpParaId.remove(bookId);
+            endControlledScroll();
+            return;
+          }
+        }
       }
     } catch (e) {
       developer.log(
@@ -744,6 +778,50 @@ class ReaderScrollController {
     } else {
       // Screen already gone: still release this jump's hold (mount-safe).
       endControlledScroll();
+    }
+  }
+
+  /// Keeps paragraph [index] at its saved distance from the top of the list
+  /// once a restore jump has placed it at [alignment].
+  ///
+  /// The saved leading edge is a fraction of the list's height when it was
+  /// recorded, so [alignment] is the same number of pixels only while the list
+  /// keeps that height. The tab strip appearing for a second tab, or a window
+  /// resize, makes it another height, and the paragraph comes back shifted.
+  /// Its height is the same in both, so its extent now against [savedExtent],
+  /// its extent then, is the ratio of the two list heights.
+  Future<void> _settleRestoredEdge(
+    String bookId,
+    int index,
+    double alignment,
+    double savedExtent,
+    int jumpToken,
+  ) async {
+    // Bounded like the line fine-scroll: the paragraph is laid out a frame
+    // after the jump, and a list that never shows it must not hold the jump.
+    for (var frame = 0; frame < _kMaxLineScrollRetries; frame++) {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!isMounted() || _jumpTokens[bookId] != jumpToken) return;
+      final positions = _itemPositionsListeners[bookId]?.itemPositions.value;
+      ItemPosition? pos;
+      if (positions != null) {
+        for (final p in positions) {
+          if (p.index == index) {
+            pos = p;
+            break;
+          }
+        }
+      }
+      if (pos == null) continue;
+      final extent = pos.itemTrailingEdge - pos.itemLeadingEdge;
+      if (extent <= 0 || (extent - savedExtent).abs() < 1e-9) return;
+      final controller = _itemScrollControllers[bookId];
+      if (controller == null || !controller.isAttached) return;
+      controller.jumpTo(
+        index: index,
+        alignment: alignment * extent / savedExtent,
+      );
+      return;
     }
   }
 

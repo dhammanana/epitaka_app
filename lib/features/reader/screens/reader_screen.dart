@@ -1669,9 +1669,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       // because initialScrollIndex relies on item-extent *estimates* and is
       // wildly inaccurate for variable-height Pali paragraphs (off by ~a
       // screen).
-      final offset =
-          _scroll.preciseScrollOffsetFor(activeTab.bookId) ??
-          activeTab.scrollOffset;
+      final place = _scroll.precisePlaceFor(activeTab.bookId);
+      final offset = place?.offset ?? activeTab.scrollOffset;
       // alignment must be the *negative* fractional part of the offset, i.e.
       // the item's leading edge. Because itemLeadingEdge is in [-1, 0] when
       // scrolled down within the top paragraph, offset = topIndex + leading
@@ -1706,6 +1705,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           animate: false,
           alignment: alignment,
           restoreOffset: offset,
+          restoreTopExtent: place?.topExtent,
         );
       });
     }
@@ -2492,7 +2492,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   void _restoreMountedList(ReaderTabInfo tab) {
     final bookId = tab.bookId;
     final paragraphs = ref.read(readerDataProvider(bookId)).paragraphs;
-    final offset = _scroll.preciseScrollOffsetFor(bookId) ?? tab.scrollOffset;
+    final place = _scroll.precisePlaceFor(bookId);
+    final offset = place?.offset ?? tab.scrollOffset;
     int? paraId = tab.currentParaId;
     var alignment = 0.0;
     if (offset != null && paragraphs.isNotEmpty) {
@@ -2508,6 +2509,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         target,
         animate: false,
         alignment: alignment,
+        restoreOffset: offset,
+        restoreTopExtent: place?.topExtent,
       );
     });
   }
