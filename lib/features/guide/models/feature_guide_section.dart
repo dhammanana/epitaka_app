@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/platform_info.dart';
+import '../../../shared/providers/side_panel_provider.dart';
 
 /// One instruction step inside a [FeatureGuideSection].
 ///
@@ -29,11 +30,21 @@ class FeatureGuideStep {
   /// need an open book, so there is nothing useful to open from the guide.
   final String? route;
 
+  /// Desktop-only: the sidebar panel this step opens, so the reader can try
+  /// the feature right away. Null for steps without a panel.
+  final SidePanelType? sidePanel;
+
+  /// Desktop-only: opens the Vīmaṃsā (AI chat) center tab instead of a side
+  /// panel.
+  final bool opensVimamsa;
+
   const FeatureGuideStep({
     required this.icon,
     required this.textKey,
     this.needsTts = false,
     this.route,
+    this.sidePanel,
+    this.opensVimamsa = false,
   });
 }
 

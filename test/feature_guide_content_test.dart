@@ -13,6 +13,7 @@ import 'package:epitaka/features/guide/feature_guide_content.dart';
 import 'package:epitaka/features/guide/models/feature_guide_section.dart';
 import 'package:epitaka/features/guide/screens/feature_guide_screen.dart';
 import 'package:epitaka/features/guide/widgets/feature_guide_section_card.dart';
+import 'package:epitaka/shared/providers/side_panel_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,18 @@ void main() {
     }
   });
 
+  test('reader toolbar steps that have a desktop surface are wired', () {
+    final toolbar = kFeatureGuideSections.firstWhere((s) => s.id == 'toolbar');
+    FeatureGuideStep byText(String prefix) =>
+        toolbar.steps.firstWhere((s) => s.textKey.startsWith(prefix));
+
+    expect(byText('Contents').sidePanel, SidePanelType.contents);
+    expect(byText('Outline').sidePanel, SidePanelType.outline);
+    expect(byText('Search').sidePanel, SidePanelType.search);
+    expect(byText('Dictionary').sidePanel, SidePanelType.dictionary);
+    expect(byText('Ask AI').opensVimamsa, isTrue);
+  });
+
   testWidgets('the guide screen renders sections on mobile layout', (
     tester,
   ) async {
@@ -61,6 +74,70 @@ void main() {
 
     expect(find.text('Reader Toolbar'), findsOneWidget);
     expect(find.text('Find Anything'), findsOneWidget);
+  });
+
+  testWidgets('a side-panel step opens the panel and leaves the guide', (
+    tester,
+  ) async {
+    const section = FeatureGuideSection(
+      id: 'test',
+      icon: Icons.search,
+      titleKey: 'Test section',
+      descKey: 'Test description.',
+      steps: [
+        FeatureGuideStep(
+          icon: Icons.search,
+          textKey: 'Contents step.',
+          sidePanel: SidePanelType.contents,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          supportedLocales: AppLocalizationsDelegate.supportedLocales,
+          localizationsDelegates: const [AppLocalizationsDelegate()],
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Scaffold(
+                      body: const FeatureGuideSectionCard(
+                        section: section,
+                        initiallyExpanded: true,
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text('open guide'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open guide'));
+    await tester.pumpAndSettle();
+    expect(find.text('Contents step.'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Contents step.')),
+    );
+    expect(container.read(sidePanelProvider).left.openPanel, isNull);
+
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(sidePanelProvider).left.openPanel,
+      SidePanelType.contents,
+    );
+    // The guide route was popped, back to the home page.
+    expect(find.text('open guide'), findsOneWidget);
+    expect(find.text('Contents step.'), findsNothing);
   });
 
   testWidgets('a step with a route shows its Open affordance', (tester) async {
@@ -103,6 +180,7 @@ void main() {
 
     expect(find.text('Linked step one.'), findsOneWidget);
     expect(find.text('Plain step.'), findsOneWidget);
-    expect(find.text('Open'), findsNWidgets(2));
+    // Only the two linked steps get a trailing chevron; the plain step does not.
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
   });
 }
