@@ -37,6 +37,12 @@ import '../utils/reader_position_utils.dart'
     show getReadingParaId, readingParaIndex;
 import '../utils/reader_word_hit_test.dart' show ReaderLineMetadata;
 
+/// Where a reader list stood, for a restore: the topmost visible paragraph's
+/// [index], its leading [edge] and its height [topExtent], the last two as
+/// fractions of the list's height. [topExtent] is null for a place decoded
+/// from a tab's saved offset, which keeps no height.
+typedef ReaderRestorePlace = ({int index, double edge, double? topExtent});
+
 /// Owns the reader's scroll controllers, position tracking, jumping, and
 /// reading-history persistence.
 class ReaderScrollController {
@@ -144,13 +150,14 @@ class ReaderScrollController {
   /// including any within-paragraph scroll. Kept out of the provider so it
   /// doesn't trigger a reader rebuild on every scroll frame.
   ///
-  /// `offset` is the topmost visible paragraph's index plus its leading edge;
-  /// that edge and `topExtent`, the same paragraph's height, are fractions of
-  /// the list's height. A list is not always as tall when a tab comes back as
-  /// when its place was saved (the tab strip appears, the window is resized),
-  /// so a restore needs the extent to put the paragraph back as far in pixels.
-  final Map<String, ({double offset, double topExtent})> _preciseScrollOffset =
-      {};
+  /// A list is not always as tall when a tab comes back as when its place was
+  /// saved (the tab strip appears, the window is resized), so a restore needs
+  /// the extent to put the paragraph back as far in pixels.
+  ///
+  /// The index is kept apart from the edge. Read deep inside a paragraph
+  /// taller than the list, the edge is below -1, and index plus edge then
+  /// decodes to the paragraph before it.
+  final Map<String, ReaderRestorePlace> _preciseScrollOffset = {};
 
   /// Number of controlled scroll operations currently in progress. A counter
   /// is used because a search jump can start before a tab-restore callback
@@ -241,13 +248,18 @@ class ReaderScrollController {
     _lastInitialJumpId[bookId] = id;
   }
 
-  /// The precise place saved for [bookId] (tab restoration): the fractional
-  /// scroll offset and the topmost visible paragraph's height at the time.
-  /// Read once, as a pair, because a restore must combine one saved offset
-  /// with the extent it was measured with — a position callback can replace
-  /// the record between two separate reads.
-  ({double offset, double topExtent})? precisePlaceFor(String bookId) =>
-      _preciseScrollOffset[bookId];
+  /// The place to restore [bookId] to: this session's precise record, else
+  /// [savedOffset], a tab's saved index plus edge. That one is decoded with
+  /// `ceil`, which is right for an edge in (-1, 0]; `floor` would give the
+  /// edge plus 1, about a list height off. Read once, as a whole, because a
+  /// position callback can replace the record between two separate reads.
+  ReaderRestorePlace? restorePlaceFor(String bookId, double? savedOffset) {
+    final precise = _preciseScrollOffset[bookId];
+    if (precise != null) return precise;
+    if (savedOffset == null) return null;
+    final index = savedOffset.ceil();
+    return (index: index, edge: savedOffset - index, topExtent: null);
+  }
 
   /// Hand [bookId]'s reader list its [ItemScrollController].
   ///
@@ -443,7 +455,8 @@ class ReaderScrollController {
 
     // Always track precise offset (local map, no rebuild cost)
     _preciseScrollOffset[bookId] = (
-      offset: scrollOffset,
+      index: topIndex,
+      edge: top.itemLeadingEdge,
       topExtent: top.itemTrailingEdge - top.itemLeadingEdge,
     );
 
@@ -534,8 +547,7 @@ class ReaderScrollController {
     double alignment = 0.0,
     int? lineId,
     int retryCount = 0,
-    double? restoreOffset,
-    double? restoreTopExtent,
+    ReaderRestorePlace? restoreAt,
   }) async {
     // Suppress app bar during this programmatic scroll
     beginControlledScroll();
@@ -600,12 +612,12 @@ class ReaderScrollController {
     // leading edge, while its paragraph id is the one being read, which
     // can sit below the top one. Pairing that id with the offset's edge
     // shifted the restore by the top paragraph's height, so a restore
-    // takes both index and edge from the offset. It is decoded here, after
-    // the load wait, because at start-up the restore is scheduled before
-    // the book's paragraphs may have loaded.
-    if (restoreOffset != null && state.paragraphs.isNotEmpty) {
-      index = restoreOffset.ceil().clamp(0, state.paragraphs.length - 1);
-      alignment = restoreOffset - restoreOffset.ceil();
+    // takes both index and edge from the saved place. It is clamped here,
+    // after the load wait, because at start-up the restore is scheduled
+    // before the book's paragraphs may have loaded.
+    if (restoreAt != null && state.paragraphs.isNotEmpty) {
+      index = restoreAt.index.clamp(0, state.paragraphs.length - 1);
+      alignment = restoreAt.edge;
     }
 
     final controller = _itemScrollControllers[bookId];
@@ -643,8 +655,7 @@ class ReaderScrollController {
           alignment: alignment,
           lineId: lineId,
           retryCount: retryCount + 1,
-          restoreOffset: restoreOffset,
-          restoreTopExtent: restoreTopExtent,
+          restoreAt: restoreAt,
         ).then((_) => endControlledScroll());
       });
       return;
@@ -707,12 +718,13 @@ class ReaderScrollController {
             .timeout(const Duration(seconds: 5));
       } else {
         controller.jumpTo(index: index, alignment: useAlignment);
-        if (restoreTopExtent != null) {
+        final savedExtent = restoreAt?.topExtent;
+        if (savedExtent != null) {
           await _settleRestoredEdge(
             bookId,
             index,
             useAlignment,
-            restoreTopExtent,
+            savedExtent,
             jumpToken,
           );
           if (!isMounted()) {
