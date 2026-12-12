@@ -1837,12 +1837,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
     // ── In-book search global shortcut listener ───────────────────
     // The Ctrl/Cmd+F shortcut (wired at the app level) bumps
-    // [inBookSearchToggleProvider]; every bump toggles the bar once. The
-    // provider is a counter (not a reset-bool) so handling one press can
-    // never re-fire the listener and instantly close the bar again.
+    // [inBookSearchToggleProvider]; every bump opens the bar or focuses and
+    // highlights its text if already open (never closing it).
     ref.listen(inBookSearchToggleProvider, (prev, next) {
       if (next != prev) {
-        _toggleInBookSearch();
+        ref.read(inBookSearchProvider.notifier).openOrFocusSearchBar();
       }
     });
 
