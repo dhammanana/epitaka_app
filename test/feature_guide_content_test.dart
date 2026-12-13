@@ -16,12 +16,16 @@ import 'package:epitaka/features/guide/models/feature_guide_section.dart';
 import 'package:epitaka/features/guide/screens/feature_guide_screen.dart';
 import 'package:epitaka/features/guide/widgets/feature_guide_section_card.dart';
 import 'package:epitaka/features/reader/providers/reader_tabs_provider.dart';
+import 'package:epitaka/features/settings/screens/help_screen.dart';
+import 'package:epitaka/features/settings/widgets/desktop_settings_dialog.dart';
 import 'package:epitaka/router/app_router.dart' show AppRoutes, buildRouter;
 import 'package:epitaka/shared/providers/side_panel_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   Set<String> allGuideKeys() {
@@ -206,6 +210,70 @@ void main() {
     // Only the two linked steps get a trailing chevron; the plain step does not.
     expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
   });
+
+  testWidgets('on desktop a settings step opens that page in the window', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({
+      'settings_last_category': 'general',
+    });
+    const section = FeatureGuideSection(
+      id: 'test',
+      icon: Icons.search,
+      titleKey: 'Test section',
+      descKey: 'Test description.',
+      steps: [
+        FeatureGuideStep(
+          icon: Icons.feedback_outlined,
+          textKey: 'Feedback step.',
+          route: AppRoutes.help,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: AppLocalizationsDelegate.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          home: const Scaffold(
+            body: FeatureGuideSectionCard(
+              section: section,
+              initiallyExpanded: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // On desktop the Feedback page is a pane of the Settings window, not a
+    // route of its own.
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    for (
+      var i = 0;
+      i < 50 && find.byType(HelpScreenBody).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(DesktopSettingsDialog), findsOneWidget);
+    expect(find.byType(HelpScreenBody), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(DesktopSettingsDialog))).pop();
+    await tester.pump();
+  }, skip: !(Platform.isLinux || Platform.isMacOS || Platform.isWindows));
 
   test('every route a step opens exists in the real router', () {
     final router = buildRouter();

@@ -13,11 +13,29 @@ import '../../../core/utils/app_localizations.dart';
 import '../../../core/utils/responsive_breakpoint.dart';
 import '../../../features/reader/providers/reader_tabs_provider.dart';
 import '../../../features/reader/widgets/display_layout_popup.dart';
+import '../../settings/widgets/settings_dialog.dart';
 import '../../../features/sutta_jump/widgets/go_to_sutta_dialog.dart';
 import '../../../router/app_router.dart' show AppRoutes;
 import '../../../shared/providers/side_panel_provider.dart';
 import '../../../shared/providers/vimamsa_panel_provider.dart';
 import '../models/feature_guide_section.dart';
+
+/// Desktop settings pages live in one dialog; a guide step that names one
+/// switches the open window instead of pushing a second settings page.
+const _settingsCategoryByRoute = <String, String>{
+  AppRoutes.settings: 'general',
+  AppRoutes.appearanceSettings: 'appearance',
+  AppRoutes.readingOptions: 'reading',
+  AppRoutes.translationSettings: 'translations',
+  AppRoutes.ttsSettings: 'tts',
+  AppRoutes.ttsReplacements: 'ttsReplacements',
+  AppRoutes.contextMenuSettings: 'contextMenu',
+  AppRoutes.toolbarSettings: 'toolbar',
+  AppRoutes.dictionarySettings: 'dictionaries',
+  AppRoutes.shortcutSettings: 'shortcuts',
+  AppRoutes.help: 'help',
+  AppRoutes.featureGuide: 'featureGuide',
+};
 
 /// An expandable [FeatureGuideSection] card.
 class FeatureGuideSectionCard extends ConsumerStatefulWidget {
@@ -214,7 +232,14 @@ class _FeatureGuideSectionCardState
     }
 
     final route = step.route;
-    if (route != null) return () => context.push(route);
+    if (route != null) {
+      final settingsCategory = _settingsCategoryByRoute[route];
+      if (desktop && settingsCategory != null) {
+        return () =>
+            showSettingsDialog(context, categoryId: settingsCategory);
+      }
+      return () => context.push(route);
+    }
 
     return null;
   }
