@@ -2009,6 +2009,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         context.push('/settings');
                       }
                     },
+                    onSearchTap: () => context.push('/search'),
                     onGoToSuttaTap: () => showGoToSuttaDialog(context),
                     actions: ResponsiveBreakpoint.isDesktop(context)
                         ? [
