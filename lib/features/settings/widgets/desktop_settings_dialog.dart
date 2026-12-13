@@ -54,13 +54,67 @@ class SettingsCategory {
   });
 }
 
+/// The open settings window, from the moment it is built until it is
+/// disposed.
+DesktopSettingsDialogState? _openSettings;
+
+/// True from a call to [showDesktopSettingsDialog] until its window has been
+/// built and closed. It closes the gap in which a second call could start a
+/// second window, before the first one exists to be found.
+bool _opening = false;
+
+/// The page asked for by a call that arrived while a window was still opening.
+String? _pendingCategoryId;
+
 /// Shows the settings as a macOS-style window on desktop: a left sidebar to
 /// choose a category, and a scrollable pane on the right to change it.
 ///
 /// Every pane reuses the exact same body widgets as the mobile settings
 /// screens (`AppearanceSettingsBody`, `SettingsGeneralSection`, …) so the
 /// logic is identical — only the chrome differs.
-Future<void> showDesktopSettingsDialog(BuildContext context) async {
+///
+/// A second call while the window is on top switches it to [categoryId]
+/// instead of stacking a second window. A window hidden under another page is
+/// removed and opened again on top.
+Future<void> showDesktopSettingsDialog(
+  BuildContext context, {
+  String? categoryId,
+}) async {
+  final open = _openSettings;
+  if (open != null && open.mounted) {
+    final route = ModalRoute.of(open.context);
+    if (route != null && route.isCurrent) {
+      open.selectCategory(categoryId);
+      return;
+    }
+    // Another page now covers the window. Remove the hidden one and open a
+    // fresh window on top, so the page the caller asked for is in view.
+    if (route != null) {
+      try {
+        Navigator.of(open.context).removeRoute(route);
+      } catch (_) {
+        // The route is already gone; a fresh window opens below.
+      }
+    }
+    _openSettings = null;
+  } else if (_opening) {
+    if (categoryId != null) _pendingCategoryId = categoryId;
+    return;
+  }
+
+  _opening = true;
+  try {
+    await _showDesktopSettingsDialog(context, categoryId: categoryId);
+  } finally {
+    _opening = false;
+    _pendingCategoryId = null;
+  }
+}
+
+Future<void> _showDesktopSettingsDialog(
+  BuildContext context, {
+  String? categoryId,
+}) async {
   final loc = AppLocalizations.of(context);
 
   final categories = <SettingsCategory>[
@@ -176,7 +230,7 @@ Future<void> showDesktopSettingsDialog(BuildContext context) async {
     ),
   ];
 
-  final lastId = await loadLastSettingsCategory();
+  final lastId = categoryId ?? await loadLastSettingsCategory();
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
@@ -269,11 +323,43 @@ class DesktopSettingsDialog extends StatefulWidget {
 }
 
 class DesktopSettingsDialogState extends State<DesktopSettingsDialog> {
-  late int _selected = _indexOf(widget.initialId);
+  late int _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _openSettings = this;
+    // A page asked for while the window was still opening wins over the page
+    // the window was opened on.
+    final pending = _pendingCategoryId;
+    _pendingCategoryId = null;
+    _selected = _indexOf(pending ?? widget.initialId);
+  }
+
+  @override
+  void dispose() {
+    // A window torn down rather than closed (the app signs out, a test ends)
+    // releases the guard here: its close future never runs in that case, and
+    // the guard would otherwise keep Settings from opening again.
+    if (identical(_openSettings, this)) _openSettings = null;
+    _opening = false;
+    super.dispose();
+  }
 
   int _indexOf(String? id) {
     final i = widget.categories.indexWhere((c) => c.id == id);
     return i < 0 ? 0 : i;
+  }
+
+  /// Switches the window to [id] when the caller asks for a page that is
+  /// already open elsewhere (a guide link, a second settings command).
+  void selectCategory(String? id) {
+    if (id == null || !mounted) return;
+    final index = widget.categories.indexWhere((c) => c.id == id);
+    // A page this platform does not show (TTS on Linux) is left alone: the
+    // window must not jump to its first page instead.
+    if (index < 0 || index == _selected) return;
+    _select(index);
   }
 
   void _select(int index) {
