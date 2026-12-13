@@ -439,10 +439,7 @@ class TtsNotifier extends StateNotifier<TtsPlaybackState> {
         name: 'epitaka.tts',
       );
     } catch (e) {
-      developer.log(
-        '[TTS] speak() error: $e',
-        name: 'epitaka.tts',
-      );
+      developer.log('[TTS] speak() error: $e', name: 'epitaka.tts');
       state = TtsPlaybackState.stopped;
       _broadcastToAudioService();
     }
@@ -478,6 +475,22 @@ class TtsNotifier extends StateNotifier<TtsPlaybackState> {
       final plan = await _paliSpeechPlan(text, paliRoman);
       speakText = plan.text;
       effectiveLang = plan.language;
+      // Google Translate has no Pāli voice. Its Hindi voice applies Hindi
+      // phonology (schwa deletion, /ɪ/ for short i) and mangles Devanagari
+      // Pāli, while the Kannada/Telugu voices read the same phonemes much
+      // more faithfully. When Pāli is still on the default Hindi script and
+      // the online engine is selected, speak the Kannada conversion instead.
+      // An explicit Kannada/Telugu/Sinhala choice is left untouched.
+      if (backend == TtsBackend.translate && plan.script == 'hi') {
+        final kn = paliSpeechText(
+          text,
+          paliRoman,
+          script: 'kn',
+          language: 'kn',
+        );
+        speakText = kn.text;
+        effectiveLang = kn.language;
+      }
     }
 
     if (backend == TtsBackend.genai) {
@@ -508,20 +521,29 @@ class TtsNotifier extends StateNotifier<TtsPlaybackState> {
         _noteEngineFallback(
           isPaliLine,
           'Downloading the Google GenAI voice — using your device voice until '
-              'it is ready.',
+          'it is ready.',
         );
       }
       return entry;
     }
 
     if (backend == TtsBackend.translate) {
+      final tl = translateTtsLanguageFor(effectiveLang);
+      if (tl == null) {
+        _noteEngineFallback(
+          isPaliLine,
+          'Google Translate has no voice for this language — using your '
+          'device voice.',
+        );
+        return null;
+      }
       final speed = isPaliLine ? settings.ttsPaliSpeed : settings.ttsSpeed;
       final entry = await _speakWithAltEngine(
         speakText,
         sourceText: text,
         start: () => _translateTts.speak(
           speakText,
-          language: _translateLanguage(effectiveLang),
+          language: tl,
           speed: speed,
           onStarted: onStarted,
           onCompletion: _routeDone,
@@ -687,7 +709,13 @@ class TtsNotifier extends StateNotifier<TtsPlaybackState> {
         state = TtsPlaybackState.stopped;
         // Fall back to flutter_tts. NOTE: the Apple native channel has no
         // progress API, so [onProgress] only fires on the flutter_tts path.
-        return _speakFlutterTts(text, language, paliRoman, onProgress, onStarted);
+        return _speakFlutterTts(
+          text,
+          language,
+          paliRoman,
+          onProgress,
+          onStarted,
+        );
       } else {
         final elapsed = DateTime.now().difference(start).inMilliseconds;
         developer.log(
@@ -1493,14 +1521,27 @@ class TtsNotifier extends StateNotifier<TtsPlaybackState> {
     return map[prefix];
   }
 
-  /// Google Translate `tl` code for [langCode] (Pāli scripts included).
-  static String _translateLanguage(String langCode) {
-    const map = <String, String>{
-      'zh': 'zh-CN',
+  /// Google Translate `tl` code for [langCode], or null when the unofficial
+  /// speak endpoint has no voice for that language.
+  ///
+  /// Translation codes are 2-letter ISO, but `enabledTranslations` can hold a
+  /// versioned code such as `my_nissaya`, so any suffix is dropped and the
+  /// base language is used. Regional variants collapse to the base language
+  /// too — the endpoint speaks one voice per language — except Chinese, which
+  /// Google expects as `zh-CN`.
+  ///
+  /// Lao (`lo`) is available as a *translation* but Google Translate has no
+  /// Lao TTS voice: the request returns HTTP 400. Returning null lets the
+  /// caller fall back to the device voice instead of silently failing.
+  static String? translateTtsLanguageFor(String langCode) {
+    var code = langCode.trim().toLowerCase().replaceAll('_', '-');
+    if (code.contains('-')) code = code.split('-').first;
+    if (code.isEmpty) return 'en';
+    return switch (code) {
+      'zh' => 'zh-CN',
+      'lo' => null,
+      _ => code,
     };
-    final code = langCode.trim().toLowerCase().replaceAll('_', '-');
-    if (code.contains('-')) return code.split('-').first;
-    return map[code] ?? (code.isEmpty ? 'en' : code);
   }
 
   /// Determine which language the TTS should speak based on the first

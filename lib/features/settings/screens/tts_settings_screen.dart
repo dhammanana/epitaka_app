@@ -399,8 +399,16 @@ class _TtsSettingsBodyState extends ConsumerState<TtsSettingsBody> {
   }
 
   void _testSpeech() {
-    final text = 'Evaṃ me sutaṃ. Thus have I heard.';
-    ref.read(ttsProvider.notifier).speak(text);
+    final settings = ref.read(settingsProvider);
+    // Speak the Pāli sample through the Pāli path (Roman source so the engine
+    // converts it to the chosen script). The old sample was passed as plain
+    // text, so it was read with the *translation* voice — tapping "Test
+    // speech" never actually previewed the Pāli voice.
+    const roman = 'Evaṃ me sutaṃ';
+    const sinhala = 'ඒවං මේ සුතං';
+    ref
+        .read(ttsProvider.notifier)
+        .speak(sinhala, language: settings.ttsScript, paliRoman: roman);
   }
 
   String _testButtonLabel(TtsPlaybackState state) {
@@ -1014,7 +1022,8 @@ class _VoiceEngineSection extends ConsumerStatefulWidget {
   const _VoiceEngineSection();
 
   @override
-  ConsumerState<_VoiceEngineSection> createState() => _VoiceEngineSectionState();
+  ConsumerState<_VoiceEngineSection> createState() =>
+      _VoiceEngineSectionState();
 }
 
 class _VoiceEngineSectionState extends ConsumerState<_VoiceEngineSection> {
@@ -1046,9 +1055,7 @@ class _VoiceEngineSectionState extends ConsumerState<_VoiceEngineSection> {
   }
 
   Future<void> _checkGenAi() async {
-    final status = await ref
-        .read(ttsProvider.notifier)
-        .genAiStatus(_language);
+    final status = await ref.read(ttsProvider.notifier).genAiStatus(_language);
     if (!mounted) return;
     setState(() => _genAiStatus = status);
     if (status == GenAiVoiceStatus.downloading) _startPolling();

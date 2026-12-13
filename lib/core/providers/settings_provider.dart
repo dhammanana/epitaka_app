@@ -224,10 +224,7 @@ class ReadingFontFamily {
 
   const ReadingFontFamily._(this.code, this.label, {this.googleFont});
 
-  static const ReadingFontFamily serif = ReadingFontFamily._(
-    'serif',
-    'Serif',
-  );
+  static const ReadingFontFamily serif = ReadingFontFamily._('serif', 'Serif');
   static const ReadingFontFamily sansSerif = ReadingFontFamily._(
     'sans',
     'Sans-Serif',
@@ -245,11 +242,8 @@ class ReadingFontFamily {
   ];
 
   /// A family picked from Google Fonts, e.g. `ReadingFontFamily.google('Lora')`.
-  factory ReadingFontFamily.google(String family) => ReadingFontFamily._(
-    'gf:$family',
-    family,
-    googleFont: family,
-  );
+  factory ReadingFontFamily.google(String family) =>
+      ReadingFontFamily._('gf:$family', family, googleFont: family);
 
   /// Whether this is a Google Fonts choice rather than a bundled one.
   bool get isGoogleFont => googleFont != null;
@@ -435,11 +429,7 @@ class LanguageTypography {
     if (google == null) return style;
     // Real 400/700/italic cuts from the chosen family, with the bundled font
     // behind it for glyphs the Google font does not carry.
-    return GoogleFontService.instance.apply(
-      google,
-      style,
-      fallback: bundled,
-    );
+    return GoogleFontService.instance.apply(google, style, fallback: bundled);
   }
 
   /// Value equality: two typographies that render identically compare
@@ -637,9 +627,7 @@ class AppSettings {
   /// translation, or just the first when [ttsFirstTranslationOnly] is on.
   List<String> get ttsTranslationLangs {
     final langs = visibleTranslationLangs;
-    return ttsFirstTranslationOnly && langs.isNotEmpty
-        ? [langs.first]
-        : langs;
+    return ttsFirstTranslationOnly && langs.isNotEmpty ? [langs.first] : langs;
   }
 
   /// Convenience: resolve Pāli color for the current brightness.
@@ -857,7 +845,9 @@ class AppSettings {
   final Map<String, SingleActivator?> shortcutOverrides;
 
   /// Script/language for Pāli TTS: 'kn' (Kannada), 'te' (Telugu), 'si' (Sinhala),
-  /// 'hi' (Hindi/Sanskrit). Hindi enables Devanagari conversion + replacement.
+  /// 'hi' (Hindi/Sanskrit). Kannada is the default because its voice reads
+  /// Pāli phonemes faithfully (Google Translate's Hindi voice does not).
+  /// Hindi enables Devanagari conversion + replacement.
   final String ttsScript;
 
   /// Engine that synthesizes speech (see [TtsBackend]). Defaults to the
@@ -891,7 +881,7 @@ class AppSettings {
     this.ttsPitch = 1.0,
     this.ttsSpeakMode = TtsSpeakMode.translation,
     this.ttsFirstTranslationOnly = false,
-    this.ttsScript = 'hi',
+    this.ttsScript = 'kn',
     this.ttsBackend = TtsBackend.system,
     this.copyQuoteFormat = CopyQuoteFormat.none,
     this.copyDefaultScope = CopyScope.both,
@@ -1358,9 +1348,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         enabled: ToolbarBuiltins.defaultEnabledFor(id),
       );
       final anchor = ToolbarBuiltins.mergeAfter[id];
-      final at = anchor == null
-          ? -1
-          : merged.indexWhere((i) => i.id == anchor);
+      final at = anchor == null ? -1 : merged.indexWhere((i) => i.id == anchor);
       if (at < 0) {
         merged.add(item);
       } else {
@@ -1457,7 +1445,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       ttsSpeakMode: _parseTtsSpeakMode(prefs.getString('tts_speak_mode')),
       ttsFirstTranslationOnly:
           prefs.getBool('tts_first_translation_only') ?? false,
-      ttsScript: prefs.getString('tts_script') ?? 'hi',
+      ttsScript: prefs.getString('tts_script') ?? 'kn',
       ttsBackend: _parseTtsBackend(prefs.getString('tts_backend')),
       copyQuoteFormat: _parseCopyQuoteFormat(
         prefs.getString('copy_quote_format') ?? 'none',

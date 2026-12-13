@@ -19,13 +19,12 @@ LineData _line(
   int lineId, {
   String? pali,
   Map<String, String> translations = const {},
-}) =>
-    LineData(
-      lineId: lineId,
-      paliText: pali,
-      translations: translations,
-      normalizedText: '',
-    );
+}) => LineData(
+  lineId: lineId,
+  paliText: pali,
+  translations: translations,
+  normalizedText: '',
+);
 
 void main() {
   group('paliToSinhalaForTts', () {
@@ -78,8 +77,7 @@ void main() {
       expect(lines[1].text, 'all');
     });
 
-    test('pali mode: only Sinhala-converted Pāli items with language si',
-        () {
+    test('pali mode: only Sinhala-converted Pāli items with language si', () {
       final lines = ReaderTtsController.buildTtsLines(
         paragraphs,
         langs: const ['en'],
@@ -294,6 +292,30 @@ void main() {
       expect(_isSinhala(speech.text), isFalse);
     });
 
+    test('Kannada script converts to Kannada + kn', () {
+      final speech = TtsNotifier.paliSpeechText(
+        sinhala,
+        roman,
+        script: 'kn',
+        language: 'kn',
+      );
+      expect(speech.language, 'kn');
+      expect(speech.text.runes.any((r) => r >= 0x0C80 && r <= 0x0CFF), isTrue);
+      expect(speech.text.runes.any((r) => r >= 0x0900 && r <= 0x097F), isFalse);
+    });
+
+    test('Telugu script converts to Telugu + te', () {
+      final speech = TtsNotifier.paliSpeechText(
+        sinhala,
+        roman,
+        script: 'te',
+        language: 'te',
+      );
+      expect(speech.language, 'te');
+      expect(speech.text.runes.any((r) => r >= 0x0C00 && r <= 0x0C7F), isTrue);
+      expect(_isSinhala(speech.text), isFalse);
+    });
+
     test('unsupported scripts fall back to ASCII Roman', () {
       // Only Sinhala and Devanagari (Hindi) are offered now; anything
       // else degrades to readable Roman so a voice always exists.
@@ -325,6 +347,33 @@ void main() {
       );
       expect(speech.language, 'en');
       expect(speech.text, 'evam me sutam');
+    });
+  });
+
+  group('translateTtsLanguageFor', () {
+    test('maps translation codes to Google Translate tl codes', () {
+      expect(TtsNotifier.translateTtsLanguageFor('en'), 'en');
+      expect(TtsNotifier.translateTtsLanguageFor('si'), 'si');
+      expect(TtsNotifier.translateTtsLanguageFor('my'), 'my');
+      expect(TtsNotifier.translateTtsLanguageFor('kn'), 'kn');
+      expect(TtsNotifier.translateTtsLanguageFor('te'), 'te');
+    });
+
+    test('collapses nissaya/version suffixes to the base language', () {
+      expect(TtsNotifier.translateTtsLanguageFor('my_nissaya'), 'my');
+    });
+
+    test('maps Chinese to the code the endpoint expects', () {
+      expect(TtsNotifier.translateTtsLanguageFor('zh'), 'zh-CN');
+      expect(TtsNotifier.translateTtsLanguageFor('zh-CN'), 'zh-CN');
+    });
+
+    test('returns null for languages with no Google TTS voice', () {
+      expect(TtsNotifier.translateTtsLanguageFor('lo'), isNull);
+    });
+
+    test('empty falls back to English', () {
+      expect(TtsNotifier.translateTtsLanguageFor(''), 'en');
     });
   });
 
@@ -369,20 +418,25 @@ void main() {
     ];
 
     test('keeps only voices matching the language', () {
-      final out = filterVoicesForLanguage(voices, 'en',
-          selectedVoice: 'default');
+      final out = filterVoicesForLanguage(
+        voices,
+        'en',
+        selectedVoice: 'default',
+      );
       expect(out.map((v) => v['name']), ['English US', 'English UK']);
     });
 
     test('returns all voices when none match (never empty)', () {
-      final out = filterVoicesForLanguage(voices, 'ja',
-          selectedVoice: 'default');
+      final out = filterVoicesForLanguage(
+        voices,
+        'ja',
+        selectedVoice: 'default',
+      );
       expect(out.length, voices.length);
     });
 
     test('keeps the selected voice even when it does not match', () {
-      final out = filterVoicesForLanguage(voices, 'en',
-          selectedVoice: 'Thai');
+      final out = filterVoicesForLanguage(voices, 'en', selectedVoice: 'Thai');
       expect(out.map((v) => v['name']), contains('Thai'));
     });
   });
@@ -390,9 +444,15 @@ void main() {
   group('TTS start position resolution', () {
     test('builds lines starting from target paragraph index', () {
       final paragraphs = [
-        _para(101, [_line(1, pali: 'para 1', translations: {'en': 'Trans 1'})]),
-        _para(102, [_line(2, pali: 'para 2', translations: {'en': 'Trans 2'})]),
-        _para(103, [_line(3, pali: 'para 3', translations: {'en': 'Trans 3'})]),
+        _para(101, [
+          _line(1, pali: 'para 1', translations: {'en': 'Trans 1'}),
+        ]),
+        _para(102, [
+          _line(2, pali: 'para 2', translations: {'en': 'Trans 2'}),
+        ]),
+        _para(103, [
+          _line(3, pali: 'para 3', translations: {'en': 'Trans 3'}),
+        ]),
       ];
 
       // Starting from paragraph 102 (index 1)
@@ -409,4 +469,3 @@ void main() {
     });
   });
 }
-
