@@ -11,8 +11,8 @@ import 'desktop_settings_dialog.dart';
 /// source of truth — any future edit to a settings screen is reflected here
 /// automatically. On mobile this is a no-op; callers should fall back to the
 /// full-page `/settings` route instead.
-Future<void> showSettingsDialog(BuildContext context) async {
+Future<void> showSettingsDialog(BuildContext context, {String? categoryId}) async {
   if (!ResponsiveBreakpoint.isDesktop(context)) return;
 
-  await showDesktopSettingsDialog(context);
+  await showDesktopSettingsDialog(context, categoryId: categoryId);
 }

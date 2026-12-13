@@ -113,6 +113,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: AppDimensions.lg),
 
             // Sections
+            const SettingsFeatureGuideSection(),
+
+            const SizedBox(height: AppDimensions.md),
+
             const SettingsAccountSection(),
 
             const SizedBox(height: AppDimensions.md),
@@ -297,6 +301,30 @@ class SettingsAiSection extends ConsumerWidget {
   }
 }
 
+/// Feature Guide entry — its own section near the top, so it is never buried
+/// inside another group on either platform.
+class SettingsFeatureGuideSection extends StatelessWidget {
+  const SettingsFeatureGuideSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final loc = AppLocalizations.of(context);
+    return SettingsSection(
+      title: loc.featureGuide,
+      colors: colors,
+      children: [
+        _SettingsTile(
+          icon: Icons.explore_outlined,
+          title: loc.featureGuide,
+          subtitle: loc.featureGuideSubtitle,
+          onTap: () => context.push(AppRoutes.featureGuide),
+        ),
+      ],
+    );
+  }
+}
+
 /// Account section: cloud sync (Google account + annotation sync status).
 class SettingsAccountSection extends StatelessWidget {
   const SettingsAccountSection({super.key});
@@ -351,12 +379,6 @@ class SettingsSystemSection extends ConsumerWidget {
           value: settings.crashReportsEnabled,
           onChanged: (v) =>
               ref.read(settingsProvider.notifier).setCrashReportsEnabled(v),
-        ),
-        _SettingsTile(
-          icon: Icons.explore_outlined,
-          title: loc.featureGuide,
-          subtitle: loc.featureGuideSubtitle,
-          onTap: () => context.push(AppRoutes.featureGuide),
         ),
         _SettingsTile(
           icon: Icons.feedback_outlined,
