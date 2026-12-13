@@ -234,6 +234,29 @@ class ReaderSearchNotifier extends StateNotifier<InBookSearchState> {
     super.dispose();
   }
 
+  void _focusAndSelectAll() {
+    searchFocusNode.requestFocus();
+    searchController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: searchController.text.length,
+    );
+  }
+
+  /// Open the search bar if closed, or focus and highlight its text if
+  /// already open. Used by the Find in Book shortcut so it never closes
+  /// the bar.
+  void openOrFocusSearchBar() {
+    if (state.showSearchBar) {
+      _focusAndSelectAll();
+    } else {
+      state = state.copyWith(showSearchBar: true);
+      _prepareActiveBook();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusAndSelectAll();
+      });
+    }
+  }
+
   /// Toggle the search bar on/off. When closing, clears all state.
   void toggleSearchBar() {
     if (state.showSearchBar) {
@@ -243,7 +266,7 @@ class ReaderSearchNotifier extends StateNotifier<InBookSearchState> {
       _prepareActiveBook();
       // Focus the search field after the widget appears
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        searchFocusNode.requestFocus();
+        if (mounted) searchFocusNode.requestFocus();
       });
     }
   }
