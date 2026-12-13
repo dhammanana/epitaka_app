@@ -10,6 +10,11 @@ import 'package:epitaka/core/utils/app_localizations.dart';
 import 'package:epitaka/features/settings/widgets/desktop_settings_dialog.dart';
 
 void main() {
+  Future<void> closeSettings(WidgetTester tester) async {
+    Navigator.of(tester.element(find.byType(Dialog))).pop();
+    await tester.pump();
+  }
+
   testWidgets('the settings window follows the app window size', (
     tester,
   ) async {
@@ -64,6 +69,8 @@ void main() {
     tester.view.physicalSize = const Size(2000, 1250);
     await tester.pump();
     expect(dialogHeight(), closeTo(1250 * 0.9, 1));
+
+    await closeSettings(tester);
   });
 
   Future<void> openSettings(WidgetTester tester, Size window) async {
@@ -127,6 +134,8 @@ void main() {
       );
     }
     expect(tester.getSize(sidebar()).width, greaterThan(230));
+
+    await closeSettings(tester);
   });
 
   testWidgets('on a small screen the sidebar keeps its old width', (
@@ -147,5 +156,7 @@ void main() {
           .width,
       850,
     );
+
+    await closeSettings(tester);
   });
 }
