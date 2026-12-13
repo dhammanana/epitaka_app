@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/custom_font.dart';
 import '../models/downloadable_font.dart';
 import '../services/font_library_service.dart';
 
@@ -10,6 +11,9 @@ class FontLibraryState {
   final Set<String> installed;
   final String? selectedId;
 
+  /// Fonts the user imported from a file.
+  final List<CustomFont> customFonts;
+
   /// Id → 0…1 while a download runs; absent when idle.
   final Map<String, double> progress;
   final bool loading;
@@ -19,6 +23,7 @@ class FontLibraryState {
     this.catalog = const <DownloadableFont>[],
     this.installed = const <String>{},
     this.selectedId,
+    this.customFonts = const <CustomFont>[],
     this.progress = const <String, double>{},
     this.loading = true,
     this.error,
@@ -39,6 +44,7 @@ class FontLibraryState {
     List<DownloadableFont>? catalog,
     Set<String>? installed,
     String? selectedId,
+    List<CustomFont>? customFonts,
     bool clearSelection = false,
     Map<String, double>? progress,
     bool? loading,
@@ -48,6 +54,7 @@ class FontLibraryState {
     return FontLibraryState(
       catalog: catalog ?? this.catalog,
       installed: installed ?? this.installed,
+      customFonts: customFonts ?? this.customFonts,
       selectedId: clearSelection ? null : (selectedId ?? this.selectedId),
       progress: progress ?? this.progress,
       loading: loading ?? this.loading,
@@ -64,13 +71,16 @@ class FontLibraryState {
 /// [select] usually follow up with `settingsProvider.notifier.refresh()`.
 class FontLibraryNotifier extends StateNotifier<FontLibraryState> {
   FontLibraryNotifier() : super(const FontLibraryState()) {
-    _init();
+    reload();
   }
 
   final Map<String, double> _progress = <String, double>{};
   bool _disposed = false;
 
-  Future<void> _init() async {
+  /// Re-reads the stored fonts after an import or a removal. The service
+  /// clears its single-flight memo on those operations, so this is a fresh
+  /// scan even when it runs right after the startup restore.
+  Future<void> reload() async {
     try {
       final snapshot = await FontLibraryService.instance.restore();
       if (_disposed) return;
@@ -78,6 +88,7 @@ class FontLibraryNotifier extends StateNotifier<FontLibraryState> {
         catalog: snapshot.catalog,
         installed: snapshot.installed,
         selectedId: snapshot.selectedId,
+        customFonts: snapshot.custom,
         loading: false,
       );
     } catch (e) {

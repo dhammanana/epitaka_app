@@ -1409,7 +1409,7 @@ class _VersionInfoState extends State<_VersionInfo> {
         loc.size:
             '${(version.fileSize! / (1024 * 1024)).toStringAsFixed(1)} MB',
       // The version actually on this device (old date).
-      if (_installedDate != null) loc.installedOn: _installedDate!,
+      loc.installedOn: ?_installedDate,
       // The newest available date from the manifest.
       if (version.updatedAt != null && hasNewerVersion)
         loc.updated: version.updatedAt!,
@@ -1479,7 +1479,7 @@ class _NissayaInfoCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '${loc.nissayaInfo}',
+              loc.nissayaInfo,
               style: TextStyle(
                 fontSize: 10,
                 color: Colors.teal.shade700,
@@ -1670,6 +1670,9 @@ class _LanguageTypographyCardState extends State<_LanguageTypographyCard> {
     final effectiveColor = widget.colorPair.resolve(
       Theme.of(context).brightness,
     );
+    final sampleText = widget.previewScript == null
+        ? widget.previewText
+        : convertPaliToScript(widget.previewText, widget.previewScript!);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1793,12 +1796,8 @@ class _LanguageTypographyCardState extends State<_LanguageTypographyCard> {
                 const SizedBox(height: 8),
                 _FontChoiceTile(
                   current: typo.fontFamily,
-                  sample: widget.previewScript == null
-                      ? widget.previewText
-                      : convertPaliToScript(
-                          widget.previewText,
-                          widget.previewScript!,
-                        ),
+                  sample: sampleText,
+                  langCode: widget.langCode,
                   colors: colors,
                   onChanged: (family) {
                     widget.onTypographyChanged(
@@ -1940,12 +1939,14 @@ class _SectionLabel extends StatelessWidget {
 class _FontChoiceTile extends StatelessWidget {
   final ReadingFontFamily current;
   final String sample;
+  final String? langCode;
   final ColorScheme colors;
   final ValueChanged<ReadingFontFamily> onChanged;
 
   const _FontChoiceTile({
     required this.current,
     required this.sample,
+    this.langCode,
     required this.colors,
     required this.onChanged,
   });
@@ -1960,8 +1961,14 @@ class _FontChoiceTile extends StatelessWidget {
           context,
           current: current,
           sample: sample,
+          langCode: langCode,
         );
-        if (picked != null && picked != current) onChanged(picked);
+        // Equality compares codes only, so a pick of the same imported font
+        // still counts when it brings its real name over a stored id.
+        if (picked != null &&
+            (picked != current || picked.label != current.label)) {
+          onChanged(picked);
+        }
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
