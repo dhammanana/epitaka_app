@@ -13,6 +13,7 @@ import 'core/utils/keep_awake.dart';
 import 'core/utils/l10n/app_strings.dart';
 import 'core/utils/platform_info.dart';
 import 'features/dpd/providers/dpd_database_provider.dart';
+import 'features/fonts/services/font_library_service.dart';
 import 'features/dpd/services/dpd_update_checker.dart';
 import 'features/dpd/widgets/dpd_update_dialog.dart';
 import 'core/providers/settings_provider.dart';
@@ -151,12 +152,27 @@ class _EpitakaAppState extends ConsumerState<EpitakaApp> {
       // Initialize the UI font from persisted settings
       final settings = ref.read(settingsProvider);
       AppTypography.setUiFontFamily(settings.uiFontFamily);
+      _dropMissingCustomFonts();
     });
 
     // Run background initializations after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initBackground();
     });
+  }
+
+  /// Moves any card off an imported font whose record is gone (its file was
+  /// deleted outside the app), so the card does not keep showing its name.
+  Future<void> _dropMissingCustomFonts() async {
+    try {
+      final fonts = await FontLibraryService.instance.customFonts();
+      if (!mounted) return;
+      await ref
+          .read(settingsProvider.notifier)
+          .clearMissingCustomFonts({for (final font in fonts) font.id});
+    } catch (e) {
+      developer.log('[FONTS] could not check imported fonts: $e');
+    }
   }
 
   Future<void> _initBackground() async {
