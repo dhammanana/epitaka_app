@@ -11,20 +11,27 @@
 /// as function responses.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart';
 
+import '../../../core/models/translation_version.dart';
 import '../../../core/providers/app_db_provider.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/pali_definition_provider.dart';
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/utils/database_initializer.dart';
 import '../../../core/utils/pali_search_utils.dart' show normalizePaliFuzzy;
 import '../../dpd/database/dpd_headword_extensions.dart';
 import '../../dpd/providers/dpd_database_provider.dart';
 import '../../reader/services/jump_service.dart';
+import '../../search/services/regex_search.dart'
+    show RegexTooSlow, startRegexJob;
 import 'section_index_service.dart';
 
 /// Result from a tool execution.
@@ -102,6 +109,24 @@ String _toJsonJson(Map<String, dynamic> value) {
 /// Service that provides tool implementations for the AI Q&A feature.
 class AiQaToolService {
   final Ref _ref;
+
+  /// One queue for every slow LIKE scan (Gavesana, Vīmaṃsā, Pāli and
+  /// translation columns) so parallel batches never run multiple full scans
+  /// at once.
+  static Future<void> _likeScanQueue = Future<void>.value();
+
+  static Future<T> _enqueueLikeScan<T>(Future<T> Function() action) {
+    final previous = _likeScanQueue;
+    final next = Completer<void>();
+    _likeScanQueue = next.future;
+    return previous.then((_) async {
+      try {
+        return await action();
+      } finally {
+        next.complete();
+      }
+    });
+  }
 
   AiQaToolService(this._ref);
 
@@ -320,9 +345,13 @@ class AiQaToolService {
   /// `search_fts_<lang>` for translations) — the same indexes the main
   /// search UI uses, at BM25 speed instead of full-table LIKE scans.
   ///
-  /// Returns null when the index is missing/unusable so the caller falls
-  /// back to [_searchLikeInColumn]. A Pāli-only hit set that already fills
-  /// [limit] skips the translation indexes entirely.
+  /// Returns null only when there is no usable fast answer and the slow
+  /// scan should run: the index table is missing, the query has no valid
+  /// term, or the index has no row for the query. Any other failure comes
+  /// back as a failed [ToolResult] — never as null — so a broken index can
+  /// no longer silently start a full-table scan. A Pāli-only hit set that
+  /// already fills [limit] skips the translation indexes entirely; a
+  /// failing translation index skips just that language.
   Future<ToolResult?> _searchFts(
     String query, {
     Set<String>? bookIds,
@@ -356,7 +385,7 @@ class AiQaToolService {
         // is where every hit's paragraph comes from.
         return appDb
             .customSelect(
-              'SELECT m.book_id, m.para_id, bm25(f) AS s '
+              'SELECT m.book_id, m.para_id, bm25($table) AS s '
               'FROM $table f '
               'JOIN ${table}_map m ON m.id = f.rowid '
               'WHERE f.$column MATCH ? '
@@ -382,15 +411,21 @@ class AiQaToolService {
         if (andRows.isNotEmpty || orTerms == null) {
           return (rows: andRows, relaxed: false);
         }
-        try {
-          final orRows = await runFts(table, column, orTerms);
-          return (rows: orRows, relaxed: true);
-        } catch (_) {
-          return (rows: andRows, relaxed: false);
-        }
+        final orRows = await runFts(table, column, orTerms);
+        return (rows: orRows, relaxed: true);
       }
 
-      final paliHit = await runFtsSmart('search_fts', 'pali_text');
+      final ({List<QueryRow> rows, bool relaxed}) paliHit;
+      try {
+        paliHit = await runFtsSmart('search_fts', 'pali_text');
+      } catch (e) {
+        debugPrint('[AI_QA] _searchFts: ❌ Pāli index error: $e');
+        return ToolResult(
+          success: false,
+          data: '[]',
+          errorMessage: 'Search index error: $e',
+        );
+      }
       final paliRows = paliHit.rows;
       var relaxed = paliHit.relaxed;
       var rows = paliRows;
@@ -413,7 +448,10 @@ class AiQaToolService {
                 return (rows: const <QueryRow>[], relaxed: false);
               }
               return await runFtsSmart(table, 'translation_text');
-            } catch (_) {
+            } catch (e) {
+              debugPrint(
+                '[AI_QA] _searchFts: translation index error for $lang: $e',
+              );
               return (rows: const <QueryRow>[], relaxed: false);
             }
           }());
@@ -499,8 +537,12 @@ class AiQaToolService {
       final enriched = await _enrichWithHeadingChain(results);
       return ToolResult(success: true, data: _toJsonString(enriched));
     } catch (e) {
-      debugPrint('[AI_QA] _searchFts unavailable, LIKE fallback: $e');
-      return null;
+      debugPrint('[AI_QA] _searchFts: ❌ error: $e');
+      return ToolResult(
+        success: false,
+        data: '[]',
+        errorMessage: 'Search index error: $e',
+      );
     }
   }
 
@@ -534,31 +576,40 @@ class AiQaToolService {
       );
 
       // 1. Pāli text (with the books join for book names).
-      final results = await _searchLikeInColumn(
-        epitakaDb,
-        column: 'pali',
-        query: query,
-        bookIds: bookIds,
-        joinBooks: true,
+      final results = List<Map<String, dynamic>>.of(
+        await _searchLikeInColumn(
+          column: 'pali',
+          query: query,
+          bookIds: bookIds,
+          joinBooks: true,
+        ),
       );
 
       // 2. Translation text, so a term like "giving" that never appears in
       //    the Pāli can still find the passages that translate it. Same
       //    para_ids across DBs, so hits merge cleanly below.
-      //    Skipped when Pāli alone already fills the page; translation DBs
-      //    are scanned IN PARALLEL (separate connections) instead of one by
-      //    one — previously each added a full sequential table scan.
+      //    Skipped when Pāli alone already fills the page; each scan goes
+      //    through the slow-search queue so full scans do not pile up.
       if (results.length < limit) {
         final langFutures = _activeTranslationLangs().map((lang) async {
           final transDb = await _ref.read(translationDbProvider(lang).future);
           if (transDb == null) return const <Map<String, dynamic>>[];
-          return _searchLikeInColumn(
-            transDb,
-            column: 'translation',
-            query: query,
-            bookIds: bookIds,
-            joinBooks: false,
-          );
+          try {
+            return await _searchLikeInColumn(
+              translationLang: lang,
+              column: 'translation',
+              query: query,
+              bookIds: bookIds,
+              joinBooks: false,
+            );
+          } catch (e) {
+            // The Pāli rows already found stand; a broken translation
+            // database must not lose them (same rule as the FTS path).
+            debugPrint(
+              '[AI_QA] _searchLike: translation scan failed for $lang: $e',
+            );
+            return const <Map<String, dynamic>>[];
+          }
         }).toList();
         for (final hits in await Future.wait(langFutures)) {
           results.addAll(hits);
@@ -625,193 +676,43 @@ class AiQaToolService {
         merged.take(limit).toList(),
       );
       return ToolResult(success: true, data: _toJsonString(enriched));
+    } on RegexTooSlow {
+      debugPrint('[AI_QA] _searchLike: ❌ timed out (query="$query")');
+      return const ToolResult(
+        success: false,
+        data: '[]',
+        errorMessage: 'Search took too long',
+      );
     } catch (e) {
       debugPrint('[AI_QA] _searchLike: ❌ error: $e');
       return ToolResult(success: false, data: '[]', errorMessage: e.toString());
     }
   }
 
-  /// Diacritic letters (→ base) that a [normalizePaliFuzzy]-style match
-  /// treats as equal to their base letter.
-  static const Set<String> _diacriticChars = {
-    'ā',
-    'ī',
-    'ū',
-    'ō',
-    'ṅ',
-    'ñ',
-    'ṭ',
-    'ḍ',
-    'ṇ',
-    'ḷ',
-    'ṃ',
-    'ṁ',
-  };
-
-  /// The base letters that can carry a Pāli diacritic (a→ā, n→ṅ/ñ/ṇ, …).
-  static const Set<String> _diacriticBaseLetters = {
-    'a',
-    'i',
-    'u',
-    'o',
-    'n',
-    't',
-    'd',
-    'm',
-    'l',
-  };
-
-  /// Escape a string for use inside a SQLite LIKE pattern.
-  String _escapeLike(String s) =>
-      s.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
-
-  /// `%keyword%` LIKE pattern from a raw keyword.
-  String _exactLikePattern(String keyword) =>
-      '%${_escapeLike(keyword.toLowerCase())}%';
-
-  /// Diacritic-loose variant of [keyword]: every diacritic letter AND every
-  /// base letter that could carry a diacritic becomes a `_` wildcard, so
-  /// "saṅkhāra" pools "sankhara" and vice versa (the exact pattern cannot
-  /// cross that gap). Returns null when the pattern would be too generic
-  /// (fewer than two literal letters) or the keyword had nothing to loosen.
-  String? _looseLikePattern(String keyword) {
-    final lower = keyword.toLowerCase();
-    final buf = StringBuffer();
-    var changed = false;
-    for (final ch in lower.split('')) {
-      if (_diacriticChars.contains(ch) || _diacriticBaseLetters.contains(ch)) {
-        buf.write('_');
-        changed = true;
-      } else {
-        buf.write(_escapeLike(ch));
-      }
-    }
-    if (!changed) return null;
-    final pattern = '%${buf.toString()}%';
-    final literalLength = pattern
-        .replaceAll('%', '')
-        .replaceAll('_', '')
-        .length;
-    if (literalLength < 2) return null;
-    return pattern;
-  }
-
-  /// Run the LIKE keyword search against ONE text source.
-  ///
-  /// [db] is the Pāli ([column]=`pali`, with the books join) or a
-  /// translation database ([column]=`translation`, no books table).
-  /// Paragraphs matching ANY keyword pattern are pooled (with a per-book
-  /// cap so common terms cannot starve books whose IDs sort late) and then
-  /// scored in Dart on diacritic-normalized text, so "sankhara" and
-  /// "saṅkhāra" rank identically.
-  Future<List<Map<String, dynamic>>> _searchLikeInColumn(
-    GeneratedDatabase db, {
+  /// Resolve the database file path and run the slow LIKE scan off the window
+  /// thread, serialized through [_likeScanQueue].
+  Future<List<Map<String, dynamic>>> _searchLikeInColumn({
+    String? translationLang,
     required String column,
     required String query,
     Set<String>? bookIds,
     required bool joinBooks,
   }) async {
-    // Tokenise the query into keywords (split on whitespace).
-    final keywords = query
-        .split(RegExp(r'\s+'))
-        .map((w) => w.trim())
-        .where((w) => w.length >= 3)
-        .toSet()
-        .toList();
-    if (keywords.isEmpty) return const [];
-
-    // Per keyword: exact pattern + diacritic-loose pattern, OR-joined. The
-    // WHERE conditions are PARENTHESISED so an optional book scope applies
-    // to EVERY keyword, not just the last one.
-    final patternGroups = <List<String>>[];
-    for (final kw in keywords) {
-      final group = <String>[_exactLikePattern(kw)];
-      final loose = _looseLikePattern(kw);
-      if (loose != null && !group.contains(loose)) group.add(loose);
-      patternGroups.add(group);
-    }
-    final conditions = patternGroups
-        .map((g) => '(${g.map((_) => 'LOWER(s.$column) LIKE ?').join(' OR ')})')
-        .join(' OR ');
-    final likeParams = patternGroups.expand(
-      (g) => g.map((p) => Variable.withString(p)),
+    final dir = await getDatabaseDirectory();
+    final filename = translationLang == null
+        ? 'epitaka.db'
+        : TranslationFilenameParser.build(translationLang);
+    final dbPath = p.join(dir.path, filename);
+    final scan = _ref.read(aiLikeScanProvider);
+    return _enqueueLikeScan(
+      () => scan(
+        dbPath,
+        column: column,
+        query: query,
+        bookIds: bookIds,
+        joinBooks: joinBooks,
+      ),
     );
-
-    final bookClause = (bookIds != null && bookIds.isNotEmpty)
-        ? 'AND s.book_id IN (${bookIds.map((_) => '?').join(',')}) '
-        : '';
-
-    // Pool at PARAGRAPH level: group lines into whole paragraphs, then cap
-    // at 150 paragraphs per book. A paragraph whose answer spans several
-    // lines is scored as a whole, and no single paragraph is starved
-    // because its book had 150+ matching LINES before it.
-    final rows = await db
-        .customSelect(
-          '''
-      SELECT * FROM (
-        SELECT s.book_id, s.para_id,
-               MIN(s.line_id) AS first_line_id,
-               group_concat(s.$column, ' ') AS para_text
-               ${joinBooks ? ', b.book_name' : ''},
-               ROW_NUMBER() OVER (
-                 PARTITION BY s.book_id
-                 ORDER BY s.para_id
-               ) AS rn
-        FROM sentences s
-        ${joinBooks ? 'JOIN books b ON b.book_id = s.book_id' : ''}
-        WHERE ($conditions) $bookClause
-        GROUP BY s.book_id, s.para_id
-      ) WHERE rn <= 150
-      ''',
-          variables: [
-            ...likeParams,
-            ...(bookIds ?? const <String>{}).map((b) => Variable.withString(b)),
-          ],
-        )
-        .get();
-
-    final results = <Map<String, dynamic>>[];
-    for (final row in rows) {
-      final paraText = (row.data['para_text'] as String?) ?? '';
-      if (paraText.isEmpty) continue;
-      // Diacritic-normalized scoring: "sankhara" and "saṅkhāra" match.
-      final normalizedText = normalizePaliFuzzy(paraText);
-      if (normalizedText.isEmpty) continue;
-      double score = 0;
-      final matched = <String>{};
-      for (final kw in keywords) {
-        final needle = normalizePaliFuzzy(kw);
-        if (needle.isEmpty) continue;
-        var idx = 0;
-        while (idx != -1) {
-          idx = normalizedText.indexOf(needle, idx);
-          if (idx != -1) {
-            score += needle.length;
-            matched.add(kw);
-            idx += needle.length;
-          }
-        }
-      }
-      // A loose-pattern pool hit with no normalized match isn't relevant.
-      if (score == 0) continue;
-      final density = (score / normalizedText.length).clamp(0.0, 1.0);
-      final coverage = matched.length / keywords.length;
-      results.add({
-        'book_id': (row.data['book_id'] as String?) ?? '',
-        'book_name':
-            (row.data['book_name'] as String?) ??
-            ((row.data['book_id'] as String?) ?? ''),
-        'para_id': (row.data['para_id'] as int?) ?? 0,
-        'line_id': (row.data['first_line_id'] as int?) ?? 1,
-        'text': paraText.length <= 300
-            ? paraText
-            : '${paraText.substring(0, 300)}…',
-        'relevance': density,
-        'coverage': coverage,
-        'search_method': column == 'translation' ? 'translation' : 'like',
-      });
-    }
-    return results;
   }
 
   /// Translation language codes to search alongside the Pāli text: the
@@ -932,9 +833,17 @@ class AiQaToolService {
       // Merge and deduplicate (already scoped to the requested books).
       final seen = <String>{};
       final merged = <Map<String, dynamic>>[];
+      final failedMessages = <String>[];
+      var anyChildSucceeded = false;
 
       for (final result in results) {
-        if (!result.success) continue;
+        if (!result.success) {
+          if (result.errorMessage?.isNotEmpty ?? false) {
+            failedMessages.add(result.errorMessage!);
+          }
+          continue;
+        }
+        anyChildSucceeded = true;
         try {
           final parsed = jsonDecode(result.data) as List<dynamic>;
           for (final item in parsed) {
@@ -947,6 +856,21 @@ class AiQaToolService {
             }
           }
         } catch (_) {}
+      }
+
+      // Every child failed: surface the cause instead of an empty success,
+      // so the model reads the error rather than "no hits" for a broken
+      // search. Any successful child keeps the result a success, even empty.
+      if (!anyChildSucceeded && failedMessages.isNotEmpty) {
+        debugPrint(
+          '[AI_QA] search_by_category: ❌ every query failed: '
+          '${failedMessages.first}',
+        );
+        return ToolResult(
+          success: false,
+          data: '[]',
+          errorMessage: failedMessages.first,
+        );
       }
 
       debugPrint(
@@ -997,9 +921,17 @@ class AiQaToolService {
     // Merge and deduplicate by (book_id, para_id)
     final seen = <String>{};
     final merged = <Map<String, dynamic>>[];
+    final failedMessages = <String>[];
+    var anyChildSucceeded = false;
 
     for (final result in results) {
-      if (!result.success) continue;
+      if (!result.success) {
+        if (result.errorMessage?.isNotEmpty ?? false) {
+          failedMessages.add(result.errorMessage!);
+        }
+        continue;
+      }
+      anyChildSucceeded = true;
       try {
         final parsed = jsonDecode(result.data) as List<dynamic>;
         for (final item in parsed) {
@@ -1012,6 +944,21 @@ class AiQaToolService {
           }
         }
       } catch (_) {}
+    }
+
+    // Every child failed: surface the cause instead of an empty success,
+    // so the model reads the error rather than "no hits" for a broken
+    // search. Any successful child keeps the result a success, even empty.
+    if (!anyChildSucceeded && failedMessages.isNotEmpty) {
+      debugPrint(
+        '[AI_QA] search_tipitaka_batch: ❌ every query failed: '
+        '${failedMessages.first}',
+      );
+      return ToolResult(
+        success: false,
+        data: '[]',
+        errorMessage: failedMessages.first,
+      );
     }
 
     debugPrint(
@@ -2060,6 +2007,242 @@ class AiQaToolService {
       '${entries.length}/${terms.length} terms resolved',
     );
     return ToolResult(success: true, data: _toJsonString(entries));
+  }
+}
+
+/// How long one slow LIKE scan may run per text source (Pāli, or one
+/// translation) before stopping with [RegexTooSlow]. Measured with the app's
+/// SQLite on the real files: 1.63 s SQL for the Pāli pool of "sukha" (~18,000
+/// paragraphs), 1.80 s for the English one (~6,100), and about 4 s total in a
+/// debug build.
+const kLikeScanTimeLimit = Duration(seconds: 20);
+
+/// Function signature for [aiLikeScanProvider].
+typedef AiLikeScanFn =
+    Future<List<Map<String, dynamic>>> Function(
+      String dbPath, {
+      required String column,
+      required String query,
+      Set<String>? bookIds,
+      required bool joinBooks,
+    });
+
+/// Runs [likeScanColumn] in its own isolate via [startRegexJob], with a hard
+/// kill 2 s past [limit] as a last resort.
+Future<List<Map<String, dynamic>>> defaultAiLikeScan(
+  String dbPath, {
+  required String column,
+  required String query,
+  Set<String>? bookIds,
+  required bool joinBooks,
+  Duration limit = kLikeScanTimeLimit,
+}) {
+  final scopedBooks = bookIds == null ? null : Set<String>.of(bookIds);
+  return startRegexJob<List<Map<String, dynamic>>>(
+    () => likeScanColumn(
+      dbPath,
+      column: column,
+      query: query,
+      bookIds: scopedBooks,
+      joinBooks: joinBooks,
+      limit: limit,
+    ),
+    hardLimit: limit + const Duration(seconds: 2),
+    killOnCancel: false,
+  ).result;
+}
+
+/// Starts a slow LIKE scan off the window thread. Tests replace this to point
+/// the real scan at fixture files, count calls, or simulate a timeout.
+final aiLikeScanProvider = Provider<AiLikeScanFn>((ref) => defaultAiLikeScan);
+
+/// Diacritic letters (→ base) that a [normalizePaliFuzzy]-style match treats
+/// as equal to their base letter.
+const Set<String> _diacriticChars = {
+  'ā',
+  'ī',
+  'ū',
+  'ō',
+  'ṅ',
+  'ñ',
+  'ṭ',
+  'ḍ',
+  'ṇ',
+  'ḷ',
+  'ṃ',
+  'ṁ',
+};
+
+/// The base letters that can carry a Pāli diacritic (a→ā, n→ṅ/ñ/ṇ, …).
+const Set<String> _diacriticBaseLetters = {
+  'a',
+  'i',
+  'u',
+  'o',
+  'n',
+  't',
+  'd',
+  'm',
+  'l',
+};
+
+/// Escape a string for use inside a SQLite LIKE pattern.
+String _escapeLike(String s) =>
+    s.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
+
+/// `%keyword%` LIKE pattern from a raw keyword.
+String _exactLikePattern(String keyword) =>
+    '%${_escapeLike(keyword.toLowerCase())}%';
+
+/// Diacritic-loose variant of [keyword]: every diacritic letter AND every
+/// base letter that could carry a diacritic becomes a `_` wildcard, so
+/// "saṅkhāra" pools "sankhara" and vice versa (the exact pattern cannot
+/// cross that gap). Returns null when the pattern would be too generic
+/// (fewer than two literal letters) or the keyword had nothing to loosen.
+String? _looseLikePattern(String keyword) {
+  final lower = keyword.toLowerCase();
+  final buf = StringBuffer();
+  var changed = false;
+  for (final ch in lower.split('')) {
+    if (_diacriticChars.contains(ch) || _diacriticBaseLetters.contains(ch)) {
+      buf.write('_');
+      changed = true;
+    } else {
+      buf.write(_escapeLike(ch));
+    }
+  }
+  if (!changed) return null;
+  final pattern = '%${buf.toString()}%';
+  final literalLength = pattern
+      .replaceAll('%', '')
+      .replaceAll('_', '')
+      .length;
+  if (literalLength < 2) return null;
+  return pattern;
+}
+
+/// Run the LIKE keyword search against ONE database file on its own read-only
+/// `sqlite3` connection.
+///
+/// Safe to execute in a background isolate: no Drift handle and no custom SQL
+/// function (so no FFI callback can run during teardown). Throws
+/// [RegexTooSlow] between rows once [limit] elapses.
+List<Map<String, dynamic>> likeScanColumn(
+  String dbPath, {
+  required String column,
+  required String query,
+  Set<String>? bookIds,
+  required bool joinBooks,
+  Duration limit = kLikeScanTimeLimit,
+}) {
+  // Tokenise the query into keywords (split on whitespace).
+  final keywords = query
+      .split(RegExp(r'\s+'))
+      .map((w) => w.trim())
+      .where((w) => w.length >= 3)
+      .toSet()
+      .toList();
+  if (keywords.isEmpty) return const [];
+
+  final clock = Stopwatch()..start();
+
+  // Per keyword: exact pattern + diacritic-loose pattern, OR-joined. The
+  // WHERE conditions are PARENTHESISED so an optional book scope applies
+  // to EVERY keyword, not just the last one.
+  final patternGroups = <List<String>>[];
+  for (final kw in keywords) {
+    final group = <String>[_exactLikePattern(kw)];
+    final loose = _looseLikePattern(kw);
+    if (loose != null && !group.contains(loose)) group.add(loose);
+    patternGroups.add(group);
+  }
+  final conditions = patternGroups
+      .map((g) => '(${g.map((_) => 'LOWER(s.$column) LIKE ?').join(' OR ')})')
+      .join(' OR ');
+  final scopedBooks = (bookIds != null && bookIds.isNotEmpty)
+      ? bookIds.toList()
+      : const <String>[];
+  final bookClause = scopedBooks.isNotEmpty
+      ? 'AND s.book_id IN (${scopedBooks.map((_) => '?').join(',')}) '
+      : '';
+  final params = <Object?>[
+    ...patternGroups.expand((g) => g),
+    ...scopedBooks,
+  ];
+
+  // Pool at PARAGRAPH level: group lines into whole paragraphs, then cap
+  // at 150 paragraphs per book. A paragraph whose answer spans several
+  // lines is scored as a whole, and no single paragraph is starved
+  // because its book had 150+ matching LINES before it.
+  final db = sqlite3.open(dbPath, mode: OpenMode.readOnly);
+  try {
+    final statement = db.prepare('''
+      SELECT * FROM (
+        SELECT s.book_id, s.para_id,
+               MIN(s.line_id) AS first_line_id,
+               group_concat(s.$column, ' ') AS para_text
+               ${joinBooks ? ', b.book_name' : ''},
+               ROW_NUMBER() OVER (
+                 PARTITION BY s.book_id
+                 ORDER BY s.para_id
+               ) AS rn
+        FROM sentences s
+        ${joinBooks ? 'JOIN books b ON b.book_id = s.book_id' : ''}
+        WHERE ($conditions) $bookClause
+        GROUP BY s.book_id, s.para_id
+      ) WHERE rn <= 150
+      ''');
+    try {
+      final rows = statement.selectCursor(params);
+      if (clock.elapsed > limit) throw const RegexTooSlow();
+      final results = <Map<String, dynamic>>[];
+      while (rows.moveNext()) {
+        if (clock.elapsed > limit) throw const RegexTooSlow();
+        final row = rows.current;
+        final paraText = (row['para_text'] as String?) ?? '';
+        if (paraText.isEmpty) continue;
+        // Diacritic-normalized scoring: "sankhara" and "saṅkhāra" match.
+        final normalizedText = normalizePaliFuzzy(paraText);
+        if (normalizedText.isEmpty) continue;
+        double score = 0;
+        final matched = <String>{};
+        for (final kw in keywords) {
+          final needle = normalizePaliFuzzy(kw);
+          if (needle.isEmpty) continue;
+          var idx = 0;
+          while (idx != -1) {
+            idx = normalizedText.indexOf(needle, idx);
+            if (idx != -1) {
+              score += needle.length;
+              matched.add(kw);
+              idx += needle.length;
+            }
+          }
+        }
+        // A loose-pattern pool hit with no normalized match isn't relevant.
+        if (score == 0) continue;
+        final density = (score / normalizedText.length).clamp(0.0, 1.0);
+        final coverage = matched.length / keywords.length;
+        final bookId = (row['book_id'] as String?) ?? '';
+        results.add({
+          'book_id': bookId,
+          'book_name': (row['book_name'] as String?) ?? bookId,
+          'para_id': (row['para_id'] as int?) ?? 0,
+          'line_id': (row['first_line_id'] as int?) ?? 1,
+          'text': paraText.length <= 300
+              ? paraText
+              : '${paraText.substring(0, 300)}…',
+          'relevance': density,
+          'coverage': coverage,
+          'search_method': column == 'translation' ? 'translation' : 'like',
+        });
+      }
+      return results;
+    } finally {
+      statement.dispose();
+    }
+  } finally {
+    db.dispose();
   }
 }
 
