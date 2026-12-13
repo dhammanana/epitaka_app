@@ -1664,20 +1664,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       _scroll.lastRestoredBookId = activeTab.bookId;
       final targetParaId = activeTab.currentParaId!;
       // Restore the exact within-paragraph offset via a precise alignment
-      // derived from the saved fractional scrollOffset. We use
+      // derived from the saved place. We use
       // jumpToParagraph (a post-layout jumpTo) rather than initialScrollIndex,
       // because initialScrollIndex relies on item-extent *estimates* and is
       // wildly inaccurate for variable-height Pali paragraphs (off by ~a
       // screen).
-      final offset =
-          _scroll.preciseScrollOffsetFor(activeTab.bookId) ??
-          activeTab.scrollOffset;
-      // alignment must be the *negative* fractional part of the offset, i.e.
-      // the item's leading edge. Because itemLeadingEdge is in [-1, 0] when
-      // scrolled down within the top paragraph, offset = topIndex + leading
-      // and ceil(offset) == topIndex, so (offset - ceil(offset)) == leading.
-      // Using floor() here would yield leading + 1 (~a full viewport off).
-      final double alignment = offset != null ? (offset - offset.ceil()) : 0.0;
+      final place = _scroll.restorePlaceFor(
+        activeTab.bookId,
+        activeTab.scrollOffset,
+      );
+      // alignment is the top paragraph's leading edge.
+      final double alignment = place?.edge ?? 0.0;
       developer.log(
         '[BUILD] ${activeTab.bookId} isTabRestore → jump to $targetParaId '
         'alignment=$alignment (isInitialJumpPending=${_scroll.isInitialJumpPending})',
@@ -1698,14 +1695,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
             name: 'epitaka.reader.ui',
           );
         }
-        // restoreOffset: the paragraph comes from the offset, as in
+        // restoreAt: the paragraph comes from the saved place, as in
         // _restoreMountedList; the tab's id is only the fallback.
         _scroll.jumpToParagraph(
           activeTab.bookId,
           targetParaId,
           animate: false,
           alignment: alignment,
-          restoreOffset: offset,
+          restoreAt: place,
         );
       });
     }
@@ -1837,12 +1834,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
     // ── In-book search global shortcut listener ───────────────────
     // The Ctrl/Cmd+F shortcut (wired at the app level) bumps
-    // [inBookSearchToggleProvider]; every bump toggles the bar once. The
-    // provider is a counter (not a reset-bool) so handling one press can
-    // never re-fire the listener and instantly close the bar again.
+    // [inBookSearchToggleProvider]; every bump opens the bar or focuses and
+    // highlights its text if already open (never closing it).
     ref.listen(inBookSearchToggleProvider, (prev, next) {
       if (next != prev) {
-        _toggleInBookSearch();
+        ref.read(inBookSearchProvider.notifier).openOrFocusSearchBar();
       }
     });
 
@@ -2012,6 +2008,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         context.push('/settings');
                       }
                     },
+                    onSearchTap: () => context.push('/search'),
                     onGoToSuttaTap: () => showGoToSuttaDialog(context),
                     actions: ResponsiveBreakpoint.isDesktop(context)
                         ? [
@@ -2485,19 +2482,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   /// Jumps [tab]'s newly mounted list back to where the book was shown.
   ///
-  /// The fractional offset is recorded on every position change, while the
+  /// The place is recorded on every position change, while the
   /// tab's paragraph id goes through a throttle and can still name the
   /// place before the last jump. The alignment rule is the tab restore's in
   /// build().
   void _restoreMountedList(ReaderTabInfo tab) {
     final bookId = tab.bookId;
     final paragraphs = ref.read(readerDataProvider(bookId)).paragraphs;
-    final offset = _scroll.preciseScrollOffsetFor(bookId) ?? tab.scrollOffset;
+    final place = _scroll.restorePlaceFor(bookId, tab.scrollOffset);
     int? paraId = tab.currentParaId;
     var alignment = 0.0;
-    if (offset != null && paragraphs.isNotEmpty) {
-      paraId = paragraphs[offset.ceil().clamp(0, paragraphs.length - 1)].paraId;
-      alignment = offset - offset.ceil();
+    if (place != null && paragraphs.isNotEmpty) {
+      paraId = paragraphs[place.index.clamp(0, paragraphs.length - 1)].paraId;
+      alignment = place.edge;
     }
     if (paraId == null) return;
     final target = paraId;
@@ -2508,6 +2505,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         target,
         animate: false,
         alignment: alignment,
+        restoreAt: place,
       );
     });
   }

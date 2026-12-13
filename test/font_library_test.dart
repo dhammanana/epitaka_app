@@ -60,7 +60,13 @@ void main() {
     testWidgets('the catalog ships as a bundled asset', (tester) async {
       // The File read above only proves the source tree has the catalog; the
       // app reads it through rootBundle, so the pubspec entry must exist.
-      final asset = await rootBundle.loadString('assets/font_catalog.json');
+      // cache: false — a font picker opened by an earlier test in the same
+      // combined run starts this load on its fake clock, and the cached
+      // future it leaves never completes.
+      final asset = await rootBundle.loadString(
+        'assets/font_catalog.json',
+        cache: false,
+      );
       expect(asset, contains('"fonts"'));
     });
 

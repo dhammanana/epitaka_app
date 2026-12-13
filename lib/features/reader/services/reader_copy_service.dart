@@ -81,7 +81,13 @@ class _Segment {
 
   /// The lines a joined block was built from, in display order. Null for a
   /// segment that is one line's own text (line-by-line mode, headings).
-  final List<_LinePart>? parts;
+  ///
+  /// Measured on first read. Every paragraph of the book gets a segment, and
+  /// measuring converts the block's text once per line edge, which on a book
+  /// with long paragraphs kept a copy busy for tens of seconds and froze the
+  /// app; only the blocks the selection reaches are ever read.
+  late final List<_LinePart>? parts = measureParts?.call();
+  final List<_LinePart> Function()? measureParts;
 
   /// Where [text] starts inside [taggedText] (a trimmed segment starts later).
   final int cutStart;
@@ -94,7 +100,7 @@ class _Segment {
     required this.taggedText,
     required this.strippedText,
     required this.strippedToTaggedMap,
-    this.parts,
+    this.measureParts,
     this.cutStart = 0,
     String? text,
   }) : text = text ?? taggedText;
@@ -110,7 +116,7 @@ class _Segment {
   }) : taggedText = text,
        strippedText = '',
        strippedToTaggedMap = const [],
-       parts = null,
+       measureParts = null,
        cutStart = 0,
        text = text;
 
@@ -122,7 +128,7 @@ class _Segment {
     taggedText: taggedText,
     strippedText: strippedText,
     strippedToTaggedMap: strippedToTaggedMap,
-    parts: parts,
+    measureParts: measureParts,
     cutStart: cutStart,
     text: newText,
   );
@@ -1823,17 +1829,19 @@ class ReaderCopyService {
           ).length
         : rawOffset;
 
-    final lineParts = <_LinePart>[];
-    for (final bound in bounds) {
-      final start = taggedAt(bound.start);
-      final end = taggedAt(bound.end);
-      if (end > start) {
-        lineParts.add(
-          _LinePart(lineId: bound.lineId, start: start, end: end),
-        );
+    List<_LinePart> measureParts() {
+      final lineParts = <_LinePart>[];
+      for (final bound in bounds) {
+        final start = taggedAt(bound.start);
+        final end = taggedAt(bound.end);
+        if (end > start) {
+          lineParts.add(
+            _LinePart(lineId: bound.lineId, start: start, end: end),
+          );
+        }
       }
+      return lineParts;
     }
-    if (lineParts.isEmpty) return null;
 
     return _Segment(
       paraId: paraId,
@@ -1843,7 +1851,7 @@ class ReaderCopyService {
       taggedText: tagged,
       strippedText: stripped,
       strippedToTaggedMap: map,
-      parts: lineParts,
+      measureParts: measureParts,
     );
   }
 

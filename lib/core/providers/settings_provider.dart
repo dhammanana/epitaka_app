@@ -222,7 +222,16 @@ class ReadingFontFamily {
   /// "Lora". Null for the bundled families.
   final String? googleFont;
 
-  const ReadingFontFamily._(this.code, this.label, {this.googleFont});
+  /// Content-addressed id of an imported custom font, or null for the
+  /// bundled families and Google fonts.
+  final String? customId;
+
+  const ReadingFontFamily._(
+    this.code,
+    this.label, {
+    this.googleFont,
+    this.customId,
+  });
 
   static const ReadingFontFamily serif = ReadingFontFamily._('serif', 'Serif');
   static const ReadingFontFamily sansSerif = ReadingFontFamily._(
@@ -245,8 +254,16 @@ class ReadingFontFamily {
   factory ReadingFontFamily.google(String family) =>
       ReadingFontFamily._('gf:$family', family, googleFont: family);
 
+  /// An imported font from the user's device, registered under
+  /// `ufont_<id>` at runtime and persisted as `cf:<id>`.
+  factory ReadingFontFamily.custom(String id, String name) =>
+      ReadingFontFamily._('cf:$id', name, customId: id);
+
   /// Whether this is a Google Fonts choice rather than a bundled one.
   bool get isGoogleFont => googleFont != null;
+
+  /// Whether this is a font the user imported from a file.
+  bool get isCustomFont => customId != null;
 
   /// Flutter fontFamily string.
   ///
@@ -254,9 +271,13 @@ class ReadingFontFamily {
   /// resolves differently on every platform. OpenSans is not used because it
   /// lacks ṃ ṅ ṭ ḍ ṇ ḷ. A Google font resolves to the name the package
   /// registers the file under, which also starts its download.
-  String get fontFamily => googleFont == null
-      ? bundledFamily
-      : GoogleFontService.instance.familyFor(googleFont!);
+  String get fontFamily {
+    final custom = customId;
+    if (custom != null) return 'ufont_$custom';
+    final google = googleFont;
+    if (google != null) return GoogleFontService.instance.familyFor(google);
+    return bundledFamily;
+  }
 
   /// The app's own family: this choice for a bundled font, or the serif
   /// default behind a Google font.
@@ -321,6 +342,12 @@ class ReadingFontFamily {
     if (code.startsWith('gf:') && code.length > 3) {
       return ReadingFontFamily.google(code.substring(3));
     }
+    if (code.startsWith('cf:') && code.length > 3) {
+      final id = code.substring(3);
+      // The stored record holds the display name; a restored typography only
+      // has the id, so the id stands in until the font is picked again.
+      return ReadingFontFamily.custom(id, id);
+    }
     return serif;
   }
 
@@ -380,6 +407,9 @@ class LanguageTypography {
     'fontSize': fontSize,
     'lineHeight': lineHeight,
     'fontFamily': fontFamily.code,
+    // The code alone names an imported font; its display name is persisted
+    // beside it so a restored row shows "My Font", not the content id.
+    if (fontFamily.isCustomFont) 'fontFamilyLabel': fontFamily.label,
     'bold': bold,
     'italic': italic,
     'underline': underline,
@@ -393,12 +423,17 @@ class LanguageTypography {
       final val = int.tryParse(colorHex, radix: 16);
       if (val != null) color = Color(val);
     }
+    final family = ReadingFontFamily.fromCode(
+      (json['fontFamily'] as String?) ?? 'serif',
+    );
+    final label = json['fontFamilyLabel'] as String?;
+    final resolved = family.isCustomFont && label != null && label.isNotEmpty
+        ? ReadingFontFamily.custom(family.customId!, label)
+        : family;
     return LanguageTypography(
       fontSize: (json['fontSize'] as num?)?.toDouble() ?? 17,
       lineHeight: (json['lineHeight'] as num?)?.toDouble() ?? 28 / 17,
-      fontFamily: ReadingFontFamily.fromCode(
-        (json['fontFamily'] as String?) ?? 'serif',
-      ),
+      fontFamily: resolved,
       bold: (json['bold'] as bool?) ?? false,
       italic: (json['italic'] as bool?) ?? false,
       underline: (json['underline'] as bool?) ?? false,
@@ -415,7 +450,12 @@ class LanguageTypography {
   /// language (Devanagari-script translations get their bundled fonts —
   /// see [ReadingFontFamily.fontFamilyForLanguage]).
   TextStyle toTextStyle({required Color fallbackColor, String? langCode}) {
-    final bundled = fontFamily.bundledFamilyForLanguage(langCode);
+    final custom = fontFamily.customId;
+    // A custom value never consults the bundled family: it draws in its own
+    // face, with the default serif resolved behind it below.
+    final bundled = custom == null
+        ? fontFamily.bundledFamilyForLanguage(langCode)
+        : null;
     final style = TextStyle(
       fontFamily: bundled,
       fontSize: fontSize,
@@ -425,6 +465,16 @@ class LanguageTypography {
       decoration: underline ? TextDecoration.underline : TextDecoration.none,
       color: effectiveColor(fallbackColor),
     );
+    if (custom != null) {
+      // The imported face draws the text; the app's default serif for the
+      // language stays behind it for glyphs it lacks (Devanagari included).
+      return style.copyWith(
+        fontFamily: 'ufont_$custom',
+        fontFamilyFallback: [
+          ReadingFontFamily.serif.bundledFamilyForLanguage(langCode),
+        ],
+      );
+    }
     final google = fontFamily.googleFont;
     if (google == null) return style;
     // Real 400/700/italic cuts from the chosen family, with the bundled font
@@ -1613,6 +1663,40 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     final newTypo = state.typography.copyWith(pali: typography);
     state = state.copyWith(typography: newTypo);
     await _prefs?.setString('pali_typography', jsonEncode(typography.toJson()));
+  }
+
+  /// Puts every card whose imported font has no stored record any more back
+  /// on Serif. A font file deleted outside the app drops its record at
+  /// start-up, and the card would otherwise keep that font's name.
+  Future<void> clearMissingCustomFonts(Set<String> storedIds) async {
+    final typography = state.typography;
+    final missing = <String>{
+      for (final typo in [typography.pali, ...typography.languageOverrides.values])
+        if (typo.fontFamily.customId case final id?)
+          if (!storedIds.contains(id)) id,
+    };
+    for (final id in missing) {
+      await clearCustomFontFamily(id);
+    }
+  }
+
+  /// Puts every card that uses the imported font [customId] (Pāli and each
+  /// translation language) back on Serif, after that font was removed. A card
+  /// left on it would keep showing the font's name over fallback text.
+  Future<void> clearCustomFontFamily(String customId) async {
+    final typography = state.typography;
+    if (typography.pali.fontFamily.customId == customId) {
+      await setPaliTypography(
+        typography.pali.copyWith(fontFamily: ReadingFontFamily.serif),
+      );
+    }
+    for (final entry in typography.languageOverrides.entries) {
+      if (entry.value.fontFamily.customId != customId) continue;
+      await setLanguageTypography(
+        entry.key,
+        entry.value.copyWith(fontFamily: ReadingFontFamily.serif),
+      );
+    }
   }
 
   /// Increase the font size for Pāli and every enabled translation by

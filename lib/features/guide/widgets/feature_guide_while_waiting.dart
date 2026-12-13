@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
+import '../../../core/utils/platform_info.dart';
 import '../feature_guide_content.dart';
 import '../models/feature_guide_section.dart';
 
@@ -71,7 +72,11 @@ class _FeatureGuideWhileWaitingState extends State<FeatureGuideWhileWaiting> {
             ),
           ),
           const SizedBox(height: AppDimensions.sm),
-          for (final section in kFeatureGuideSections)
+          // Desktop-only sections are left out: their panels don't exist
+          // on phones and tablets.
+          for (final section in kFeatureGuideSections.where(
+            (s) => !s.desktopOnly || PlatformInfo.isDesktop,
+          ))
             Padding(
               padding: const EdgeInsets.only(top: AppDimensions.xs),
               child: _GuideRow(

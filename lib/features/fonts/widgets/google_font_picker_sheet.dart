@@ -1,41 +1,59 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/services/google_font_service.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
+import '../models/custom_font.dart';
+import '../providers/font_library_provider.dart';
+import '../services/font_library_service.dart';
+import 'custom_font_import_sheet.dart';
 
-/// Opens the reading-font picker: the three bundled families first, then the
-/// whole Google Fonts catalog behind a search field.
+/// Opens the reading-font picker: the three bundled families first, then any
+/// fonts the user imported, then the Google Fonts catalog behind a search
+/// field.
 ///
-/// Each family is listed in its own face, so the choice is made by eye rather
-/// than by name. Returns the picked family, or null when dismissed.
+/// Bundled and imported families are drawn in their own face. A Google
+/// family is drawn in its own face only once it is selected: each face
+/// downloads on first use, so the rows themselves show the name in the
+/// default font. Returns the picked family, or null when dismissed.
 Future<ReadingFontFamily?> showReadingFontPicker(
   BuildContext context, {
   required ReadingFontFamily current,
   required String sample,
+  String? langCode,
 }) {
   return showModalBottomSheet<ReadingFontFamily>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _ReadingFontPicker(current: current, sample: sample),
+    builder: (_) => _ReadingFontPicker(
+      current: current,
+      sample: sample,
+      langCode: langCode,
+    ),
   );
 }
 
-class _ReadingFontPicker extends StatefulWidget {
+class _ReadingFontPicker extends ConsumerStatefulWidget {
   final ReadingFontFamily current;
   final String sample;
+  final String? langCode;
 
-  const _ReadingFontPicker({required this.current, required this.sample});
+  const _ReadingFontPicker({
+    required this.current,
+    required this.sample,
+    this.langCode,
+  });
 
   @override
-  State<_ReadingFontPicker> createState() => _ReadingFontPickerState();
+  ConsumerState<_ReadingFontPicker> createState() => _ReadingFontPickerState();
 }
 
-class _ReadingFontPickerState extends State<_ReadingFontPicker> {
+class _ReadingFontPickerState extends ConsumerState<_ReadingFontPicker> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
@@ -45,17 +63,93 @@ class _ReadingFontPickerState extends State<_ReadingFontPicker> {
     super.dispose();
   }
 
+  /// Imports a font and puts it into use at once, the same as tapping its
+  /// row afterwards would.
+  Future<void> _importFont() async {
+    final library = ref.read(fontLibraryProvider.notifier);
+    final picked = await importCustomFontFromFile(
+      context,
+      sample: widget.sample,
+      langCode: widget.langCode,
+    );
+    if (picked == null) return;
+    await library.reload();
+    if (!mounted) return;
+    Navigator.of(context).pop(picked);
+  }
+
+  Future<void> _removeFont(CustomFont font) async {
+    final loc = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(loc.fontRemoveTitle),
+        content: Text(loc.customFontRemoveMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(loc.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(loc.remove),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final settings = ref.read(settingsProvider.notifier);
+    final library = ref.read(fontLibraryProvider.notifier);
+    final wasCurrent = widget.current.customId == font.id;
+    await FontLibraryService.instance.removeCustom(font.id);
+    // Every card on this font goes back to Serif, not only the one that
+    // opened the picker.
+    await settings.clearCustomFontFamily(font.id);
+    await library.reload();
+    if (!mounted) return;
+    if (wasCurrent) {
+      // The parent persists this through the same change callback it uses for
+      // any family change; the loaded face itself lingers until restart.
+      Navigator.of(context).pop(ReadingFontFamily.serif);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final loc = AppLocalizations.of(context);
-    // The bundled families never scroll away: they are the offline-safe
-    // fallback when the catalog cannot be reached.
-    final showBundled = _query.trim().isEmpty;
-    final bundledCount = showBundled ? ReadingFontFamily.values.length : 0;
-    final headerCount = showBundled ? 1 : 0;
-    final offset = bundledCount + headerCount;
-    final fonts = GoogleFontService.instance.search(_query);
+    final state = ref.watch(fontLibraryProvider);
+
+    // A search covers every font: the built-in and imported ones that match
+    // come first, so typing the name of your own font finds it.
+    final query = _query.trim().toLowerCase();
+    bool matches(String label) =>
+        query.isEmpty || label.toLowerCase().contains(query);
+    // An empty search deliberately lists no Google family: the catalog holds
+    // hundreds, and drawing each one in its own face starts a download per
+    // row, which can stall the whole sheet.
+    final googleFonts = query.isEmpty
+        ? const <String>[]
+        : GoogleFontService.instance.search(_query);
+
+    final customFonts = [
+      for (final font in state.customFonts)
+        if (matches(font.name)) font,
+    ];
+
+    final items = <Object>[
+      for (final family in ReadingFontFamily.values)
+        if (matches(family.label)) family,
+      if (customFonts.isNotEmpty) _Heading(loc.importedFonts),
+      ...customFonts,
+      const _Heading('GOOGLE FONTS'),
+      if (query.isEmpty)
+        _Hint(loc.searchGoogleFontsHint)
+      else if (googleFonts.isEmpty)
+        _Hint(loc.noFontsFound),
+      ...googleFonts,
+    ];
 
     return FractionallySizedBox(
       heightFactor: 0.9,
@@ -93,57 +187,65 @@ class _ReadingFontPickerState extends State<_ReadingFontPicker> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDimensions.md,
+              0,
+              AppDimensions.md,
+              AppDimensions.sm,
+            ),
+            child: _ImportTile(onTap: _importFont),
+          ),
           Expanded(
-            child: fonts.isEmpty && !showBundled
-                ? Center(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimensions.md,
+                0,
+                AppDimensions.md,
+                AppDimensions.lg,
+              ),
+              itemCount: items.length,
+              itemBuilder: (context, i) => switch (items[i]) {
+                final ReadingFontFamily family => _FontTile(
+                  label: family.label,
+                  current: widget.current,
+                  family: family,
+                  sample: widget.sample,
+                ),
+                final CustomFont font => _FontTile(
+                  label: font.name,
+                  current: widget.current,
+                  family: ReadingFontFamily.custom(font.id, font.name),
+                  sample: widget.sample,
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    tooltip: loc.remove,
+                    onPressed: () => _removeFont(font),
+                  ),
+                ),
+                final _Heading heading => _SectionHeader(title: heading.title),
+                final _Hint hint => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppDimensions.lg,
+                    ),
                     child: Text(
-                      loc.noFontsFound,
+                      hint.text,
                       style: AppTypography.labelSmall.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDimensions.md,
-                      0,
-                      AppDimensions.md,
-                      AppDimensions.lg,
-                    ),
-                    itemCount: offset + fonts.length,
-                    itemBuilder: (context, i) {
-                      if (i < bundledCount) {
-                        final family = ReadingFontFamily.values[i];
-                        return _FontTile(
-                          label: family.label,
-                          current: widget.current,
-                          family: family,
-                          sample: widget.sample,
-                        );
-                      }
-                      if (i < offset) {
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
-                          child: Text(
-                            'GOOGLE FONTS',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: colors.onSurfaceVariant,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 10,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                        );
-                      }
-                      final name = fonts[i - offset];
-                      return _FontTile(
-                        label: name,
-                        current: widget.current,
-                        family: ReadingFontFamily.google(name),
-                        sample: widget.sample,
-                      );
-                    },
                   ),
+                ),
+                final String name => _FontTile(
+                  label: name,
+                  current: widget.current,
+                  family: ReadingFontFamily.google(name),
+                  sample: widget.sample,
+                ),
+                _ => const SizedBox.shrink(),
+              },
+            ),
           ),
         ],
       ),
@@ -151,22 +253,95 @@ class _ReadingFontPickerState extends State<_ReadingFontPicker> {
   }
 }
 
-/// One family row: the name drawn in that family, ticked when in use.
-///
-/// A Google family's preview is normally just its name in its own face so the
-/// list stays cheap; the selected one also shows [sample] in the reading
-/// script, which reveals missing glyphs before the sheet is dismissed.
+/// A section title row in the picker list.
+class _Heading {
+  final String title;
+
+  const _Heading(this.title);
+}
+
+/// A centred note row in the picker list (search hint, no matches).
+class _Hint {
+  final String text;
+
+  const _Hint(this.text);
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+
+  const _SectionHeader({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
+      child: Text(
+        title.toUpperCase(),
+        style: AppTypography.labelSmall.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+          fontSize: 10,
+          letterSpacing: 0.4,
+        ),
+      ),
+    );
+  }
+}
+
+class _ImportTile extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ImportTile({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final loc = AppLocalizations.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: colors.primary.withValues(alpha: 0.4)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.add, size: 18, color: colors.primary),
+            const SizedBox(width: 8),
+            Text(
+              loc.importFont,
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One family row: the name drawn in that family, ticked when in use. The
+/// selected row also shows [sample] in the reading script, which reveals
+/// missing glyphs before the sheet is dismissed.
 class _FontTile extends StatelessWidget {
   final String label;
   final ReadingFontFamily family;
   final ReadingFontFamily current;
   final String sample;
+  final Widget? trailing;
 
   const _FontTile({
     required this.label,
     required this.family,
     required this.current,
     required this.sample,
+    this.trailing,
   });
 
   @override
@@ -178,7 +353,7 @@ class _FontTile extends StatelessWidget {
       onTap: () => Navigator.of(context).pop(family),
       child: Container(
         margin: const EdgeInsets.only(bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: EdgeInsets.fromLTRB(12, 8, trailing == null ? 12 : 4, 8),
         decoration: BoxDecoration(
           color: selected
               ? colors.primary.withValues(alpha: 0.1)
@@ -201,7 +376,12 @@ class _FontTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: family.fontFamily,
+                      // A Google family's face downloads on first use, so only
+                      // the selected row draws in it. Bundled and imported
+                      // families are already on the device.
+                      fontFamily: family.isGoogleFont && !selected
+                          ? null
+                          : family.fontFamily,
                       fontSize: 17,
                       color: selected ? colors.primary : colors.onSurface,
                     ),
@@ -224,6 +404,7 @@ class _FontTile extends StatelessWidget {
             ),
             if (selected)
               Icon(Icons.check_circle, size: 18, color: colors.primary),
+            ?trailing,
           ],
         ),
       ),

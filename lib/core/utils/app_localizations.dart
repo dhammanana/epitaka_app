@@ -727,9 +727,42 @@ class AppLocalizations {
     'support.',
   );
   String get searchFonts => _t('Search fonts…');
+  String get importFont => _t('Import font…');
+  String get useFont => _t('Use font');
+  String get importFontFailed => _t('Could not import the font');
+  String get fontDialogFailed => _t('The file dialog could not open.');
+  String get fontFileUnreadable => _t('This file could not be read.');
+  String get fontCouldNotLoad => _t('This font could not be loaded.');
+  String get fontCouldNotSave => _t('This font could not be saved.');
+  String get fontFallbackName => _t('Imported font');
+  String get fontTooSmall => _t('This file is too small to be a font.');
+  String get fontCollectionUnsupported =>
+      _t('Font collections (.ttc) are not supported. Import a single font file.');
+  String fontWebUnsupported(String format) => _t(
+    'Web fonts ($format) are not supported. Import a .ttf or .otf file.',
+  );
+  String get fontNotAFont => _t(
+    'This file is not a valid OpenType font. Import a .ttf or .otf file.',
+  );
+  String get fontDamaged => _t(
+    'This font file is damaged or incomplete. Try another copy of the font.',
+  );
+  String get fontTooLarge =>
+      _t('This font is larger than 32 MB. Import a smaller file.');
+  String fontLibraryFull(int max) =>
+      _t('You can import up to $max fonts. Remove one first.');
+  String get importedFonts => _t('Imported fonts');
+  String get customFontPaliPreview => _t('Pāli preview');
+  String get customFontTranslationPreview => _t('Translation preview');
+  String get customFontRemoveMessage => _t(
+    'The font file is deleted from this device. Text using it falls back to '
+    'the built-in font.',
+  );
   String get fontInUse => _t('In use');
   String get useBuiltInFonts => _t('Use built-in fonts');
   String get noFontsFound => _t('No fonts match your search.');
+  String get searchGoogleFontsHint =>
+      _t('Type a font name to search Google Fonts.');
   String get fontRemoveTitle => _t('Remove font?');
   String get fontRemoveMessage => _t(
     'The font file is deleted from this device. Pāli text falls back to the '
