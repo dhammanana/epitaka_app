@@ -5,6 +5,10 @@
 /// edge. Restoring by the stored id with that edge moved the view down by
 /// the top paragraph's height: after a jump from Contents, a tab switch
 /// and back left the heading off the top.
+///
+/// Inside a paragraph taller than the list, the top edge can sit more than
+/// one list height above the top. Index plus edge, rebuilt with `ceil`, then
+/// named the paragraph before, and the tab came back at its end.
 library;
 
 import 'package:drift/drift.dart';
@@ -62,7 +66,8 @@ Future<EpitakaDatabase> _seedDatabase() async {
               ),
             );
       }
-      for (var line = 1; line <= 2; line++) {
+      // Para 50 is taller than the list, for the long-paragraph test.
+      for (var line = 1; line <= (i == 50 ? 120 : 2); line++) {
         await db.into(db.sentences).insert(
               SentencesCompanion.insert(
                 bookId: bookId,
@@ -147,6 +152,15 @@ void main() {
   ItemPosition at(WidgetTester tester, int index) =>
       drawn(tester).firstWhere((p) => p.index == index);
 
+  /// The height in pixels of the reader list that is drawn.
+  double listHeight(WidgetTester tester) {
+    for (final e in find.byType(ScrollablePositionedList).evaluate()) {
+      final box = e.renderObject! as RenderBox;
+      if (box.hasSize && box.size.height > 0) return box.size.height;
+    }
+    fail('no reader list with a size');
+  }
+
   testWidgets(
       'a saved tab whose reading paragraph is below the top one opens at '
       'the saved offset', (tester) async {
@@ -174,14 +188,15 @@ void main() {
 
   testWidgets(
       'after a jump to a heading, a tab switch and back keeps the heading '
-      'where it was', (tester) async {
+      'the same number of pixels from the top', (tester) async {
     final container = await pumpReader(
       tester,
       const ReaderTabInfo(bookId: 'dn1', bookName: 'dn1', initialParaId: 105),
     );
     // The jump parks para 105 (index 104) a little under the top, with
     // para 104 peeking in above it.
-    final before = at(tester, 104).itemLeadingEdge;
+    final heightBefore = listHeight(tester);
+    final pixelsBefore = at(tester, 104).itemLeadingEdge * heightBefore;
     expect(drawn(tester).first.index, 103,
         reason: 'the fixture needs the paragraph above to peek in');
     expect(container.read(readerTabsProvider).activeTab!.currentParaId, 105);
@@ -193,8 +208,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(readerTabsProvider).activeTab!.bookId, 'dn1');
-    expect(at(tester, 104).itemLeadingEdge, closeTo(before, 0.004),
-        reason: 'the heading must come back at the same place');
+    // The second tab put the tab strip above the list, so the list is
+    // shorter now. A saved fraction of the old height is then another number
+    // of pixels, which this test would miss if it compared fractions.
+    final heightAfter = listHeight(tester);
+    expect(heightAfter, lessThan(heightBefore),
+        reason: 'the fixture needs the list to change height');
+    expect(at(tester, 104).itemLeadingEdge * heightAfter,
+        closeTo(pixelsBefore, 1.0),
+        reason: 'the heading must come back the same distance from the top');
+
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets(
+      'deep inside a paragraph taller than the list, a tab switch and back '
+      'keeps the place', (tester) async {
+    final container = await pumpReader(
+      tester,
+      const ReaderTabInfo(bookId: 'dn1', bookName: 'dn1', initialParaId: 50),
+    );
+    await tester.pump(const Duration(seconds: 4));
+    await tester.dragFrom(const Offset(210, 500), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    // Past the position throttle, so the place is stored.
+    await tester.pump(const Duration(seconds: 2));
+
+    final heightBefore = listHeight(tester);
+    final top = drawn(tester).first;
+    expect(top.index, 49, reason: 'para 50 is on top');
+    expect(top.itemLeadingEdge, lessThan(-1),
+        reason: 'the fixture must be read more than one list height into '
+            'the paragraph, or it does not test the decode');
+    final pixelsBefore = top.itemLeadingEdge * heightBefore;
+
+    final tabs = container.read(readerTabsProvider.notifier);
+    tabs.openTab(const ReaderTabInfo(bookId: 'dn2', bookName: 'dn2'));
+    await tester.pumpAndSettle();
+    tabs.switchTo(0);
+    await tester.pumpAndSettle();
+
+    final after = drawn(tester).first;
+    expect(after.index, 49, reason: 'the same paragraph must be on top');
+    expect(after.itemLeadingEdge * listHeight(tester),
+        closeTo(pixelsBefore, 1.0),
+        reason: 'the place inside the paragraph must come back');
 
     await tester.pump(const Duration(seconds: 4));
   });
