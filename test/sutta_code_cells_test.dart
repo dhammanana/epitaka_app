@@ -106,6 +106,58 @@ void main() {
     expect(resolveSuttaCode(cache, 'sn45.172')!.paraId, 383);
   });
 
+  group('codedRowsOfBook with cells', () {
+    final headings = [
+      (paraId: 380, title: '8. Oghavaggo', scId: null as String?),
+      (paraId: 381, title: '1. Oghasuttaṃ', scId: 'sn45.171'),
+      (paraId: 383, title: '2. Yogasuttaṃ', scId: 'sn45.172'),
+    ];
+
+    String? labelOf(List<SuttaLookupRow> rows, int paraId) {
+      final cache = SuttaLookupCache(rows: rows, bookNames: const {});
+      for (final row in rows) {
+        if (row.paraId == paraId) return headingCodeLabel(cache, row);
+      }
+      return null;
+    }
+
+    test('a fitted cell beats a stale database code', () {
+      final rows = codedRowsOfBook(
+        bookId: 'S-v',
+        headings: [
+          (paraId: 381, title: '1. Oghasuttaṃ', scId: 'sn45.171'),
+        ],
+        fittedCells: SuttaCodeCells.parse(
+          'S-v\t381\t1. Oghasuttaṃ\tsn45.172\n',
+        ),
+      );
+      expect(labelOf(rows, 381), 'SN45.172');
+    });
+
+    test('a cell with another title gives no label, the database code is not used', () {
+      final rows = codedRowsOfBook(
+        bookId: 'S-v',
+        headings: headings,
+        fittedCells: SuttaCodeCells.parse(
+          'S-v\t381\tAnother title\tsn45.172\n',
+        ),
+      );
+      expect(labelOf(rows, 381), isNull);
+      expect(rows, isEmpty);
+    });
+
+    test('a book outside the cells keeps its database code', () {
+      final rows = codedRowsOfBook(
+        bookId: 'Dvem-bhk',
+        headings: [
+          (paraId: 3, title: 'Bhikkhupātimokkhapāḷi', scId: 'pli-tv-bu-pm'),
+        ],
+        fittedCells: _cells(),
+      );
+      expect(labelOf(rows, 3), 'PLI-TV-BU-PM');
+    });
+  });
+
   test('the box shows the same titles, and name search still works', () async {
     final db = await _seed();
     addTearDown(db.close);

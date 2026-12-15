@@ -32,7 +32,10 @@ import '../../dpd/providers/dpd_database_provider.dart';
 import '../../reader/services/jump_service.dart';
 import '../../search/services/regex_search.dart'
     show RegexTooSlow, startRegexJob;
+import '../../sutta_jump/providers/sutta_lookup_provider.dart';
+import '../../sutta_jump/services/sutta_code_service.dart';
 import 'section_index_service.dart';
+import 'tool_sutta_codes.dart';
 
 /// Result from a tool execution.
 class ToolResult {
@@ -104,6 +107,25 @@ String _toJsonJson(Map<String, dynamic> value) {
   } catch (_) {
     return '{}';
   }
+}
+
+/// One book's headings and coded rows, built once for [AiQaToolService]'s
+/// sutta-code walk.
+class _BookCodes {
+  _BookCodes({
+    required this.headings,
+    required this.byPara,
+    required this.cache,
+    required this.rowByPara,
+  });
+
+  /// Sorted by `para_id`, as [AiQaToolService._headingsForBook] returns them.
+  final List<Map<String, dynamic>> headings;
+  final Map<int, Map<String, dynamic>> byPara;
+
+  /// The coded rows of the book, for the range look-ups of a label.
+  final SuttaLookupCache cache;
+  final Map<int, SuttaLookupRow> rowByPara;
 }
 
 /// Service that provides tool implementations for the AI Q&A feature.
@@ -999,16 +1021,35 @@ class AiQaToolService {
           )
           .get();
 
-      final results = rows
-          .map(
-            (r) => {
-              'para_id': r.data['para_id'] as int,
-              'title': (r.data['title'] as String?) ?? '',
-              'level': (r.data['level'] as int?) ?? 0,
-              'parent': (r.data['parent'] as int?) ?? 0,
-            },
-          )
-          .toList();
+      // A row shows only a code it holds itself, not its parent's.
+      _BookCodes? book;
+      try {
+        book = await _codesForBook(bookId);
+      } catch (e) {
+        debugPrint('[AI_QA] get_headings: sutta codes skipped: $e');
+      }
+      String? codeOf(int paraId) {
+        final codeRow = book?.rowByPara[paraId];
+        if (book == null || codeRow == null) return null;
+        try {
+          return headingCodeLabel(book.cache, codeRow);
+        } catch (e) {
+          debugPrint('[AI_QA] get_headings: label for $paraId skipped: $e');
+          return null;
+        }
+      }
+
+      final results = rows.map((r) {
+        final paraId = r.data['para_id'] as int;
+        final code = codeOf(paraId);
+        return {
+          'para_id': paraId,
+          'title': (r.data['title'] as String?) ?? '',
+          'level': (r.data['level'] as int?) ?? 0,
+          'parent': (r.data['parent'] as int?) ?? 0,
+          'sutta_code': ?code,
+        };
+      }).toList();
 
       final bookInfo = rows.isNotEmpty
           ? {
@@ -1506,7 +1547,7 @@ class AiQaToolService {
     try {
       final rows = await db
           .customSelect(
-            'SELECT para_id, title, parent FROM headings '
+            'SELECT para_id, title, parent, sc_id FROM headings '
             'WHERE book_id = ? ORDER BY para_id ASC',
             variables: [Variable.withString(bookId)],
           )
@@ -1517,12 +1558,14 @@ class AiQaToolService {
               'para_id': r.data['para_id'] as int? ?? 0,
               'title': (r.data['title'] as String?) ?? '',
               'parent': r.data['parent'] as int? ?? 0,
+              'sc_id': (r.data['sc_id'] as String?) ?? '',
             },
           )
           .toList();
       _headingsCache[bookId] = list;
       return list;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[AI_QA] _headingsForBook($bookId): $e');
       return const [];
     }
   }
@@ -1563,6 +1606,130 @@ class AiQaToolService {
       cur = next;
     }
     return (chain, ids);
+  }
+
+  // ── Sutta codes (the "Go to sutta" label of the section a hit sits in) ──
+
+  /// Per-book lookup for [suttaCodeAt], built once from [_headingsForBook].
+  final Map<String, Future<_BookCodes>> _bookCodes = {};
+
+  Future<SuttaCodeCells?>? _fittedCellsFuture;
+
+  /// The shipped DPD code cells when they fit the installed database, else
+  /// null. The `Future` is kept so two calls at once share one check; a
+  /// failure is not kept, so the next call tries again.
+  Future<SuttaCodeCells?> _fittedCells() async {
+    final future = _fittedCellsFuture ??= _loadFittedCells();
+    try {
+      return await future;
+    } catch (_) {
+      _fittedCellsFuture = null;
+      rethrow;
+    }
+  }
+
+  Future<SuttaCodeCells?> _loadFittedCells() async {
+    final cells = await _ref.read(suttaCodeCellsProvider.future);
+    if (cells == null) return null;
+    final db = await _ref.read(epitakaDbProvider.future);
+    return await suttaCellsFit(db, cells) ? cells : null;
+  }
+
+  Future<_BookCodes> _codesForBook(String bookId) async {
+    final future = _bookCodes[bookId] ??= _buildBookCodes(bookId);
+    try {
+      final book = await future;
+      // `_headingsForBook` returns an empty list on a database error, so an
+      // empty book is not kept: the next call asks again.
+      if (book.headings.isEmpty) _bookCodes.remove(bookId);
+      return book;
+    } catch (_) {
+      _bookCodes.remove(bookId);
+      rethrow;
+    }
+  }
+
+  Future<_BookCodes> _buildBookCodes(String bookId) async {
+    final db = await _ref.read(epitakaDbProvider.future);
+    final headings = await _headingsForBook(db, bookId);
+    final rows = codedRowsOfBook(
+      bookId: bookId,
+      headings: [
+        for (final h in headings)
+          (
+            paraId: h['para_id'] as int,
+            title: h['title'] as String,
+            scId: h['sc_id'] as String?,
+          ),
+      ],
+      fittedCells: await _fittedCells(),
+    );
+    return _BookCodes(
+      headings: headings,
+      byPara: {for (final h in headings) h['para_id'] as int: h},
+      cache: SuttaLookupCache(rows: rows, bookNames: const {}),
+      rowByPara: {for (final row in rows) row.paraId: row},
+    );
+  }
+
+  /// The "Go to sutta" label for the section that holds paragraph [paraId]:
+  /// the heading at or before it, then up the `parent` column, and the first
+  /// heading on that path that has a code. Null when none has one.
+  Future<String?> suttaCodeAt(String bookId, int paraId) async {
+    final book = await _codesForBook(bookId);
+    final headings = book.headings;
+    // Last heading with para_id <= paraId (the list is sorted by para_id).
+    var low = 0;
+    var high = headings.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if ((headings[mid]['para_id'] as int) <= paraId) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    if (low == 0) return null;
+    var cur = headings[low - 1];
+    final seen = <int>{};
+    while (true) {
+      final pid = cur['para_id'] as int;
+      if (!seen.add(pid)) return null;
+      final row = book.rowByPara[pid];
+      if (row != null) return headingCodeLabel(book.cache, row);
+      final parent = cur['parent'] as int;
+      final next = book.byPara[parent];
+      if (parent <= 0 || next == null) return null;
+      cur = next;
+    }
+  }
+
+  /// Adds `sutta_code` to every object in a successful tool result that
+  /// points at a paragraph. Any failure leaves the result as it was: a code
+  /// the model lacks is better than a lost answer.
+  Future<ToolResult> withSuttaCodes(ToolResult result) async {
+    if (!result.success) return result;
+    try {
+      final json = jsonDecode(result.data);
+      final keys = collectParagraphKeys(json);
+      if (keys.isEmpty) return result;
+      final codes = <(String, int), String>{};
+      for (final key in keys) {
+        final code = await suttaCodeAt(key.$1, key.$2);
+        if (code != null) codes[key] = code;
+      }
+      if (codes.isEmpty) return result;
+      applySuttaCodes(json, codes);
+      return ToolResult(
+        success: true,
+        data: _encoder.convert(json),
+        errorMessage: result.errorMessage,
+      );
+    } catch (e) {
+      // A FormatException prints the start of the text it could not read.
+      debugPrint('[AI_QA] withSuttaCodes: ${e is FormatException ? e.message : e}');
+      return result;
+    }
   }
 
   /// Add `heading_chain` (Pāli titles) and `heading_chain_en` (English

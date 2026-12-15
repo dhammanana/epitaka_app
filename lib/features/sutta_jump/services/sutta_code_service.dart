@@ -418,6 +418,59 @@ List<SuttaToken> _cellTokens(SuttaCodeCells cells, SuttaLookupRow row) {
   return _parseCell(cell.cell);
 }
 
+/// The headings of one book that carry a code, as [SuttaLookupRow]s, with the
+/// same rule as [loadSuttaLookup]: a book the [fittedCells] cover takes its
+/// tokens from the cells only, any other book from its own `sc_id`. Pass
+/// [fittedCells] only after [suttaCellsFit] said yes.
+List<SuttaLookupRow> codedRowsOfBook({
+  required String bookId,
+  required Iterable<({int paraId, String title, String? scId})> headings,
+  SuttaCodeCells? fittedCells,
+}) {
+  final cells = fittedCells != null && fittedCells.books.contains(bookId)
+      ? fittedCells
+      : null;
+  final rows = <SuttaLookupRow>[];
+  for (final heading in headings) {
+    final tokens = cells != null
+        ? _cellTokens(
+            cells,
+            SuttaLookupRow(
+              bookId: bookId,
+              paraId: heading.paraId,
+              title: heading.title,
+              tokens: const [],
+            ),
+          )
+        : _parseCell(heading.scId ?? '');
+    if (tokens.isEmpty) continue;
+    rows.add(
+      SuttaLookupRow(
+        bookId: bookId,
+        paraId: heading.paraId,
+        title: heading.title,
+        tokens: tokens,
+      ),
+    );
+  }
+  return rows;
+}
+
+/// The label "Go to sutta" shows for [row]: its display-bearer code, else its
+/// first code. [cache] must hold the coded rows of the same book, because the
+/// member and kept-range labels look the covering range up there.
+String? headingCodeLabel(SuttaLookupCache cache, SuttaLookupRow row) {
+  if (row.tokens.isEmpty) return null;
+  final bearer = _displayBearer(row.tokens);
+  final token = bearer == null
+      ? row.tokens.first
+      : row.tokens.firstWhere(
+          (t) => t.isPlain && t.key == bearer,
+          orElse: () => row.tokens.first,
+        );
+  return _labelFor(cache, row, token);
+}
+
 /// Only the headings that carry a code, which is quick: about 30 ms instead
 /// of 600 ms for [loadSuttaLookup]. [resolveSuttaCode] reads tokens only, so
 /// it gives the same target as on [loadSuttaLookup]; titles and book names are

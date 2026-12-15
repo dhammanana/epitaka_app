@@ -53,6 +53,20 @@ const int kTranslatorMaxOutputTokens = 65000;
 /// instead.
 final List<Map<String, dynamic>> kAiToolDeclarations = geminiToolDeclarations();
 
+/// How both models must name a sutta. The tool results carry `sutta_code`
+/// (see `withSuttaCodes`); a number the model works out itself has been wrong.
+const String kAiSuttaNumberRule =
+    'Results inside a sutta carry a `sutta_code` field, for example `SN18.8`. '
+    'Use it as the sutta number. Never work out a sutta number from a '
+    'paragraph number, a number printed in the text, or memory. A range such '
+    'as `AN9.83-92` means the passage lies somewhere in that group of suttas: '
+    'do not pick one number from it. Text after `=` or inside brackets, as in '
+    '`AN9.83-92 = AN9.83` or `AN1.5 (AN1.1-10)`, is an alias or the group '
+    'the sutta sits in, never a second sutta. A paragraph inside a result has '
+    'its own `sutta_code`; the code on a range result belongs to its first '
+    'paragraph only. If a result has no `sutta_code`, '
+    'name the passage by its title and book only.';
+
 /// Default system prompt for the Vīmaṃsā tool model (chat + Q&A).
 const String kAiDefaultToolSystemPrompt =
     '''You are an expert research assistant for the Pāli Canon (Tipitaka).
@@ -147,7 +161,8 @@ When searching for a Pāli term, ALWAYS strip the final vowel to create a stem t
 - Pāli terms: try compounds (e.g. "sammāsambuddha" not just "buddha").
 - If search_by_category returns nothing, fall back to search_tipitaka_batch across all books.
 - For commentaries, use get_commentaries with the specific passage.
-- Include precise citations [book_id:para_id:line_id] for every quoted passage.''';
+- Include precise citations [book_id:para_id:line_id] for every quoted passage.
+- $kAiSuttaNumberRule''';
 
 /// Default system prompt for the Gavesana AI search tool model.
 ///
