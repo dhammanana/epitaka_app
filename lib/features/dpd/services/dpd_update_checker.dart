@@ -12,6 +12,33 @@ const kDpdLastCheckKey = 'dpd_update_last_check';
 /// under GitHub's 60 anonymous requests an hour.
 const kDpdCheckInterval = Duration(hours: 24);
 
+/// Set when the user ticks "Don't show this again" in the update notice.
+/// The launch check still runs, so Settings → Dictionaries keeps showing the
+/// newer release and its Download button; only the notice stays closed.
+const kDpdHideUpdateNoticeKey = 'dpd_update_hide_notice';
+
+/// Whether the user asked to stop the DPD update notice.
+Future<bool> dpdUpdateNoticeHidden() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(kDpdHideUpdateNoticeKey) ?? false;
+  } catch (e) {
+    developer.log('DPD notice setting unreadable: $e', name: 'epitaka.dpd');
+    return false;
+  }
+}
+
+/// Saves the "Don't show this again" tick. A failure is logged: the notice
+/// then shows again on the next launch, which is the safe default.
+Future<void> setDpdUpdateNoticeHidden(bool hidden) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(kDpdHideUpdateNoticeKey, hidden);
+  } catch (e) {
+    developer.log('DPD notice setting unwritable: $e', name: 'epitaka.dpd');
+  }
+}
+
 class DpdUpdateState {
   const DpdUpdateState({
     this.lastCheck,

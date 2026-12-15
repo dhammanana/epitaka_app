@@ -1358,6 +1358,7 @@ class AppLocalizations {
       ? '$doneMb MB ${_t('already downloaded')}'
       : '$doneMb ${_t('of')} $totalMb MB ${_t('already downloaded')}';
   String get dpdUpdateTitle => _t('New DPD release');
+  String get dpdDontShowAgain => _t("Don't show this again");
   String dpdUpdateBody(String release, String size) =>
       '${_t('A newer DPD dictionary release is available')}: $release '
       '($size).';

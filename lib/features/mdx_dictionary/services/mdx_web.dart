@@ -71,19 +71,33 @@ document.addEventListener('click', function (event) {
 }, true);
 """;
 
-/// Immediate one-shot height read used right after load. Takes the max of
-/// body/documentElement scroll/offset/client heights: dictionary CSS often
-/// moves the real extent onto `documentElement` (or collapses `body` via
-/// JS), so `body.scrollHeight` alone over- or under-reports.
-const String mdxMeasureHeightScript = r"""
-(function () {
+/// Content height of the entry, in CSS pixels. Never uses the root
+/// element's scroll/client height: for `<html>` those are clamped to the
+/// viewport, which is the WebView's current height. Including them made the
+/// card grow but never shrink back, so short entries kept a tall empty box.
+/// When the body fills the viewport (CSS `height:100%`), the children's
+/// bottom edge gives the real content height instead.
+const String _mdxMeasureHeightFn = r"""
+function __mdxMeasureHeight() {
   var b = document.body, e = document.documentElement;
   if (!b || !e) return 0;
-  return Math.max(
-    b.scrollHeight, b.offsetHeight, e.scrollHeight, e.offsetHeight, e.clientHeight
-  );
-})()
+  var viewport = e.clientHeight;
+  var h = Math.max(b.scrollHeight, b.offsetHeight);
+  if (h <= viewport + 1) {
+    var childH = 0;
+    for (var i = 0; i < b.children.length; i++) {
+      var r = b.children[i].getBoundingClientRect();
+      if (r.height > 0) childH = Math.max(childH, r.bottom + window.scrollY);
+    }
+    if (childH > 0) h = childH;
+  }
+  return h;
+}
 """;
+
+/// Immediate one-shot height read used right after load.
+const String mdxMeasureHeightScript =
+    '$_mdxMeasureHeightFn\n(function () { return __mdxMeasureHeight(); })()';
 
 /// Reports the content height to the `MdxWebHeight` JS handler whenever
 /// layout settles, and keeps watching: dictionary bundles (linked CSS/JS,
@@ -95,21 +109,16 @@ const String mdxMeasureHeightScript = r"""
 /// rendered too high until collapse/expand recreated the WebView.
 /// Event observers (Resize/Mutation/window/img load) stay active while the
 /// page lives; the interval is only a backstop and stops after ~15s.
-const String mdxHeightPollScript = r"""
+const String mdxHeightPollScript =
+    '$_mdxMeasureHeightFn\n'
+    r"""
 (function () {
   if (window.__mdxHeightObserved) return;
   window.__mdxHeightObserved = true;
-  function measure() {
-    var b = document.body, e = document.documentElement;
-    if (!b || !e) return 0;
-    return Math.max(
-      b.scrollHeight, b.offsetHeight, e.scrollHeight, e.offsetHeight, e.clientHeight
-    );
-  }
   var last = 0;
   function report(force) {
     try {
-      var h = measure();
+      var h = __mdxMeasureHeight();
       if (h > 0 && (force || h !== last)) {
         last = h;
         window.flutter_inappwebview.callHandler('MdxWebHeight', h);

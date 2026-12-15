@@ -242,6 +242,10 @@ class _EpitakaAppState extends ConsumerState<EpitakaApp> {
           .read(dpdUpdateProvider.notifier)
           .checkIfDue(dpd.releaseVersion);
       if (!mounted || release == null) return;
+      // The user ticked "Don't show this again": keep the check (Settings
+      // still shows the newer release) but do not open the notice.
+      if (await dpdUpdateNoticeHidden()) return;
+      if (!mounted) return;
       final context = _navigatorKey.currentContext;
       if (context == null || !context.mounted) return;
       await DpdUpdateDialog.show(context, release);

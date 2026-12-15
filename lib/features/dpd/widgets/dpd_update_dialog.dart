@@ -5,6 +5,7 @@ import '../../../core/utils/app_localizations.dart';
 import '../../settings/providers/translation_download_provider.dart';
 import '../services/dpd_installer.dart';
 import '../services/dpd_release_service.dart';
+import '../services/dpd_update_checker.dart';
 import 'dpd_download_control.dart';
 
 /// Offers a newer DPD release. Only its buttons close it (user: "It can't be
@@ -12,7 +13,11 @@ import 'dpd_download_control.dart';
 /// does nothing. Later waits for the next daily check. After Download it
 /// shows the progress, and closes itself once the new file is in place; the
 /// download carries on if it is closed earlier.
-class DpdUpdateDialog extends ConsumerWidget {
+///
+/// The "Don't show this again" tick is saved at once, so it also holds when
+/// the dialog closes itself after a download. Settings → Dictionaries still
+/// shows the newer release and offers the download.
+class DpdUpdateDialog extends ConsumerStatefulWidget {
   const DpdUpdateDialog({super.key, required this.release});
 
   final DpdRelease release;
@@ -26,7 +31,19 @@ class DpdUpdateDialog extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DpdUpdateDialog> createState() => _DpdUpdateDialogState();
+}
+
+class _DpdUpdateDialogState extends ConsumerState<DpdUpdateDialog> {
+  bool _hideNotice = false;
+
+  Future<void> _setHideNotice(bool value) async {
+    setState(() => _hideNotice = value);
+    await setDpdUpdateNoticeHidden(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     ref.listen(
       translationDownloadProvider.select((m) => m[kDpdDownloadKey]?.status),
@@ -53,17 +70,33 @@ class DpdUpdateDialog extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(loc.dpdUpdateBody(release.tag, formatDpdSize(release.size))),
+            Text(
+              loc.dpdUpdateBody(
+                widget.release.tag,
+                formatDpdSize(widget.release.size),
+              ),
+            ),
             // Progress shows in the body; the buttons stay together below.
             if (running) ...[
               const SizedBox(height: 16),
-              DpdDownloadControl(release: release),
+              DpdDownloadControl(release: widget.release),
             ],
             if (failed && download.errorMessage != null) ...[
               const SizedBox(height: 16),
               SelectableText(
                 download.errorMessage!,
                 style: TextStyle(color: colors.error),
+              ),
+            ],
+            if (!running) ...[
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                value: _hideNotice,
+                onChanged: (value) => _setHideNotice(value ?? false),
+                title: Text(loc.dpdDontShowAgain),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
               ),
             ],
           ],
@@ -75,7 +108,8 @@ class DpdUpdateDialog extends ConsumerWidget {
           ),
           if (!running)
             FilledButton.icon(
-              onPressed: () => installDpdRelease(ref, release: release),
+              onPressed: () =>
+                  installDpdRelease(ref, release: widget.release),
               icon: Icon(failed ? Icons.refresh : Icons.download),
               label: Text(failed ? loc.retry : loc.download),
             ),
