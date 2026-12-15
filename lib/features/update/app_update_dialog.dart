@@ -39,14 +39,17 @@ class AppUpdateDialog extends StatelessWidget {
           child: Text(loc.dontAskForThisVersion),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () async {
+            await service.snoozeVersion(update.version);
+            if (context.mounted) Navigator.of(context).pop();
+          },
           child: Text(loc.later),
         ),
         FilledButton.icon(
           icon: const Icon(Icons.open_in_new),
           label: Text(loc.downloadUpdate),
           onPressed: () async {
-            await service.dismissVersion(update.version);
+            await service.snoozeVersion(update.version);
             if (context.mounted) Navigator.of(context).pop();
             await service.openReleasePage(update.releasePage);
           },

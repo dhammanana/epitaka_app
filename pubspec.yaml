@@ -2,7 +2,7 @@ name: epitaka
 
 description: "ePitaka - Tipitaka Reader in Multiple Languages"
 publish_to: "none"
-version: 1.1.16+50
+version: 1.1.17+51
 
 environment:
   sdk: ^3.12.2
@@ -134,6 +134,11 @@ flutter:
     - assets/sutta_code_cells.tsv
     - assets/changelog.md
     - assets/icon.png
+    # Mozilla root-CA bundle (curl.se/ca/cacert.pem), loaded into Dart's
+    # default SecurityContext on Windows/Linux at startup. A fresh Windows
+    # store may not have github.com's root cached yet and Dart does not
+    # trigger Windows to fetch it, which fails every HTTPS download.
+    - assets/certs/ca-bundle.mozilla.pem
 
   fonts:
     - family: NotoSansSinhala

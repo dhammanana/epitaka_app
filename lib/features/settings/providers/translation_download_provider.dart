@@ -950,11 +950,17 @@ String partialZipName(String filename, String? sha256) {
 
 /// The error text a download shows. A full disk gets a plain message
 /// (ENOSPC is 28 on Linux, Android and macOS; ERROR_DISK_FULL is 112 on
-/// Windows); every other error keeps its own text.
+/// Windows); a failed certificate check also gets a plain message, so
+/// the raw HandshakeException text never reaches the user.
 String downloadErrorMessage(Object error) {
   if (error is FileSystemException) {
     final code = error.osError?.errorCode;
     if (code == 28 || code == 112) return 'Not enough storage';
+  }
+  if (error is HandshakeException ||
+      error.toString().contains('CERTIFICATE_VERIFY_FAILED')) {
+    return 'Could not make a secure connection. Check your network and the ' 
+        'date and time on this device, then try again.';
   }
   if (error is FormatException) return error.message;
   return error.toString();

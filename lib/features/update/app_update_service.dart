@@ -19,6 +19,69 @@ class AppUpdate {
   });
 }
 
+/// How often the launch check may ask GitHub, and so how often it may
+/// show the update dialog. Releases are weeks apart, and a store install
+/// updates itself, so daily would only nag.
+const kAppUpdateCheckInterval = Duration(days: 7);
+
+/// True when less than [kAppUpdateCheckInterval] has passed since the last
+/// successful check. A missing or future timestamp counts as due.
+bool isAppUpdateCheckDue(int? lastCheckMs, DateTime now) {
+  if (lastCheckMs == null) return true;
+  final last = DateTime.fromMillisecondsSinceEpoch(lastCheckMs);
+  final age = now.difference(last);
+  return age.isNegative || age >= kAppUpdateCheckInterval;
+}
+
+/// True when the user was already shown [candidateVersion] less than
+/// [kAppUpdateCheckInterval] ago, so showing it again would only nag.
+/// A newer version, or no record, is not snoozed.
+bool isAppUpdateSnoozed({
+  required String? snoozedVersion,
+  required int? snoozedMs,
+  required String candidateVersion,
+  required DateTime now,
+}) {
+  if (snoozedVersion == null || snoozedVersion != candidateVersion) {
+    return false;
+  }
+  return !isAppUpdateCheckDue(snoozedMs, now);
+}
+
+/// True when this install came from a store, which updates the app by
+/// itself. The in-app notice is only for side-loaded (GitHub release)
+/// installs, whose users must download a new build themselves.
+///
+/// Detected at runtime, because a store package reuses the side-loaded
+/// binary (the Windows MSIX is built with `--build-windows false`):
+/// - Windows: an MSIX from the Microsoft Store runs from `WindowsApps`.
+/// - macOS: an App Store build is sandboxed, so the system sets
+///   `APP_SANDBOX_CONTAINER_ID`; the DMG build is not sandboxed.
+/// - Linux: Flathub (Flatpak) sets `FLATPAK_ID`, Snap sets `SNAP`.
+///
+/// A build compiled with `--dart-define=STORE_BUILD=true` is also a
+/// store build, whatever the runtime markers say.
+bool isStoreInstallation({
+  required String operatingSystem,
+  required String executablePath,
+  required Map<String, String> environment,
+  bool compiledForStore = false,
+}) {
+  if (compiledForStore) return true;
+  final exe = executablePath.toLowerCase();
+  switch (operatingSystem) {
+    case 'windows':
+      return exe.contains(r'\windowsapps\') || exe.contains('/windowsapps/');
+    case 'macos':
+      return environment.containsKey('APP_SANDBOX_CONTAINER_ID');
+    case 'linux':
+      return environment.containsKey('FLATPAK_ID') ||
+          environment.containsKey('SNAP');
+    default:
+      return false;
+  }
+}
+
 /// Checks GitHub Releases for side-loaded desktop installations.
 ///
 /// This service intentionally does not replace application files itself. The
@@ -34,6 +97,9 @@ class AppUpdateService {
   AppUpdateService({http.Client? client}) : _client = client ?? http.Client();
 
   static const dismissedVersionKey = 'desktop_update_dismissed_version';
+  static const lastCheckKey = 'desktop_update_last_check_ms';
+  static const lastShownKey = 'desktop_update_last_shown_ms';
+  static const lastShownVersionKey = 'desktop_update_last_shown_version';
 
   Future<String?> getDismissedVersion() async {
     try {
@@ -42,6 +108,17 @@ class AppUpdateService {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Snooze [version] for [kAppUpdateCheckInterval] after its notice
+  /// was shown and deferred ("Later") or acted on ("Download"), without
+  /// permanently dismissing it like [dismissVersion] does.
+  Future<void> snoozeVersion(String version) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(lastShownVersionKey, version);
+      await prefs.setInt(lastShownKey, DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
   }
 
   Future<void> dismissVersion(String version) async {
@@ -54,9 +131,27 @@ class AppUpdateService {
   Future<AppUpdate?> checkForUpdate({String? dismissedVersion}) async {
     if (!_isDesktop) return null;
 
+    // Store installs update themselves; never ask GitHub, never notify.
+    if (isStoreInstallation(
+      operatingSystem: Platform.operatingSystem,
+      executablePath: Platform.resolvedExecutable,
+      environment: Platform.environment,
+      compiledForStore: const bool.fromEnvironment('STORE_BUILD'),
+    )) {
+      return null;
+    }
+
     final info = await PackageInfo.fromPlatform();
     final current = Version.parse(info.version);
     if (current == null) return null;
+
+    // Throttle like the DPD check: only a successful answer from GitHub
+    // counts, so a failed call is retried next launch, but a successful
+    // check (update found or not) silences the notice for a week. That
+    // is what keeps a side-loaded install from being asked on every launch.
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now();
+    if (!isAppUpdateCheckDue(prefs.getInt(lastCheckKey), now)) return null;
 
     final response = await _client
         .get(
@@ -68,6 +163,7 @@ class AppUpdateService {
         )
         .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) return null;
+    await prefs.setInt(lastCheckKey, now.millisecondsSinceEpoch);
 
     final json = jsonDecode(response.body);
     if (json is! Map<String, dynamic>) return null;
@@ -75,6 +171,14 @@ class AppUpdateService {
     final latest = Version.parse(tag ?? '');
     if (latest == null || latest <= current) return null;
     if (dismissedVersion != null && latest.toString() == dismissedVersion) {
+      return null;
+    }
+    if (isAppUpdateSnoozed(
+      snoozedVersion: prefs.getString(lastShownVersionKey),
+      snoozedMs: prefs.getInt(lastShownKey),
+      candidateVersion: latest.toString(),
+      now: now,
+    )) {
       return null;
     }
 
