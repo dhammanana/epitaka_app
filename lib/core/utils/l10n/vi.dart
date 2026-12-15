@@ -164,6 +164,12 @@ const Map<String, String> vi = {
   'Re-indexes Pāli texts & translations':
       'Lập chỉ mục lại văn bản Pāli & bản dịch',
   'Dictionaries': 'Từ điển',
+  'Dictionary Downloads': 'Tải từ điển',
+  'Download dictionaries for your languages. A matching dictionary is downloaded automatically with a translation. Downloaded dictionaries appear in the Dictionaries list below.':
+      'Tải từ điển cho ngôn ngữ của bạn. Từ điển phù hợp sẽ tự động được tải khi bạn tải bản dịch. Từ điển đã tải sẽ hiện trong danh sách Từ điển bên dưới.',
+  'No dictionaries available for download.':
+      'Chưa có từ điển nào để tải.',
+  'Import': 'Nhập',
   'Dictionary Settings': 'Cài đặt từ điển',
   'Enable, disable & reorder': 'Bật, tắt & sắp xếp',
   'Account': 'Tài khoản',

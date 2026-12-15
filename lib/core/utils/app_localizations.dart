@@ -1317,6 +1317,14 @@ class AppLocalizations {
   String get dpdAudioVoice => _t('Pronunciation voice');
   String get dpdVoiceMale => _t('Male');
   String get dpdVoiceFemale => _t('Female');
+  String get dictionaryDownloads => _t('Dictionary Downloads');
+  String get dictionaryDownloadsHelp => _t(
+    'Download dictionaries for your languages. A matching dictionary is downloaded automatically with a translation. Downloaded dictionaries appear in the Dictionaries list below.',
+  );
+  String get noDictionariesFound => _t(
+    'No dictionaries available for download.',
+  );
+  String get dictionaryImport => _t('Import');
   String get dictionaryListTitle => _t('Dictionaries');
   String get dictionaryListHelp => _t(
     'Drag to set the order of the lookup page. Tick to show a dictionary.',

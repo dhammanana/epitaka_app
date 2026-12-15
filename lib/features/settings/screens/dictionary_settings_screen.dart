@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/app_localizations.dart';
 import '../../dictionary/providers/dictionary_font_scale_provider.dart';
+import '../../dictionary_download/widgets/dictionary_downloads_section.dart';
 import '../../dictionary/providers/dictionary_header_provider.dart';
 import '../../dpd/providers/dictionary_list_provider.dart';
 import '../../dpd/providers/dpd_database_provider.dart';
@@ -70,6 +71,8 @@ class DictionarySettingsBody extends ConsumerWidget {
         const SizedBox(height: AppDimensions.lg),
         const _DpdOptionsSection(),
         MdxSettingsSection(colors: colors),
+        const SizedBox(height: AppDimensions.lg),
+        const DictionaryDownloadsSection(),
       ],
     );
   }

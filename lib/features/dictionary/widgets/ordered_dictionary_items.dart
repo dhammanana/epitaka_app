@@ -9,6 +9,7 @@ import '../../dpd/widgets/dpd_results_view.dart';
 import '../../dpd/widgets/dpd_status_message.dart';
 import '../../dpd/widgets/tap_search_wrapper.dart';
 import '../../dpd/widgets/tier_divider.dart';
+import '../../dictionary_download/widgets/downloaded_dictionary_section.dart';
 import '../../mdx_dictionary/widgets/mdx_definition_section.dart';
 import 'dictionary_search_shared.dart';
 import 'external_dictionary_section.dart';
@@ -164,6 +165,22 @@ List<Widget> buildOrderedDictionaryItems({
                 dictTitle: item.label,
                 searchWord: searchWord,
                 onEntryTap: onWordTap,
+              ),
+            ),
+          ),
+        );
+      case DictionaryItemKind.downloaded:
+        flushRun();
+        widgets.add(
+          anchored(
+            item,
+            _tappable(
+              onWordTap,
+              DownloadedDictionarySection(
+                itemId: item.id,
+                dictName: item.label,
+                searchWord: searchWord,
+                colors: colors,
               ),
             ),
           ),

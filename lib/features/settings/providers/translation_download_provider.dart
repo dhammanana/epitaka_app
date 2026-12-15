@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/download_foreground_service.dart';
 import '../services/download_notification_service.dart';
+import '../../dictionary_download/services/dictionary_installer.dart';
 
 import '../../../core/models/app_models.dart';
 import '../../../core/models/translation_version.dart';
@@ -313,6 +314,10 @@ class TranslationDownloadNotifier
           .read(settingsProvider.notifier)
           .setTranslationEnabled(version.languageCode, true);
     }
+
+    // A matching dictionary (the language's default one) is downloaded too
+    // when the reader has none for that language yet.
+    unawaited(autoDownloadDictionaryForLanguage(ref, version.languageCode));
   }
 
   /// Legacy method: download a translation by language.

@@ -10,6 +10,7 @@ import '../../dpd/providers/dpd_settings_provider.dart';
 import '../../dpd/providers/summary_provider.dart';
 import '../../dpd/widgets/dpd_results_view.dart' show DpdTextScope;
 import '../../dpd/widgets/summary_section.dart';
+import '../../dictionary_download/providers/dictionary_definitions_provider.dart';
 import '../../mdx_dictionary/providers/mdx_lookup_providers.dart';
 import '../../mdx_dictionary/providers/mdx_web_providers.dart';
 import '../../mdx_dictionary/widgets/mdx_webview.dart';
@@ -61,6 +62,19 @@ class PageSummary extends ConsumerWidget {
         final has = MdxWebViewBody.isSupported
             ? ref.watch(mdxWebDocumentProvider(key)).valueOrNull?.isNotEmpty
             : ref.watch(mdxDefinitionsProvider(key)).valueOrNull?.isNotEmpty;
+        return has == true ? word : null;
+      case DictionaryItemKind.downloaded:
+        final dictId = item.id.startsWith('dl_')
+            ? item.id.substring(3)
+            : item.id;
+        final has = ref
+            .watch(
+              downloadedDictionaryDefinitionProvider(
+                DownloadedDictionaryLookupKey(dictId, word),
+              ),
+            )
+            .valueOrNull
+            ?.isNotEmpty;
         return has == true ? word : null;
       case DictionaryItemKind.dpdSource:
         return null;

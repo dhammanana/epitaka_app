@@ -222,6 +222,12 @@ const Map<String, String> en = {
   'Re-indexes Pāli texts & translations':
       'Re-indexes Pāli texts & translations',
   'Dictionaries': 'Dictionaries',
+  'Dictionary Downloads': 'Dictionary Downloads',
+  'Download dictionaries for your languages. A matching dictionary is downloaded automatically with a translation. Downloaded dictionaries appear in the Dictionaries list below.':
+      'Download dictionaries for your languages. A matching dictionary is downloaded automatically with a translation. Downloaded dictionaries appear in the Dictionaries list below.',
+  'No dictionaries available for download.':
+      'No dictionaries available for download.',
+  'Import': 'Import',
   'Dictionary Settings': 'Dictionary Settings',
   'Enable, disable & reorder': 'Enable, disable & reorder',
   'Account': 'Account',

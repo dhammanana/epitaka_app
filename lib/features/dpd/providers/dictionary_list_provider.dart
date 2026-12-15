@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/dictionary_books_provider.dart';
+import '../../dictionary_download/models/dictionary_manifest.dart';
+import '../../dictionary_download/providers/dictionary_manifest_provider.dart';
 import '../../mdx_dictionary/models/mdx_dictionary_info.dart';
 import '../../mdx_dictionary/providers/mdx_dictionary_provider.dart';
 import '../database/dpd_database.dart';
@@ -45,7 +47,7 @@ const kDpdSources = [
   DpdSourceMeta('dpd_abbreviations_other', 'DPD Other Abbreviations'),
 ];
 
-enum DictionaryItemKind { dpdSource, external, book, mdx }
+enum DictionaryItemKind { dpdSource, external, book, mdx, downloaded }
 
 String bookItemId(int bookId) => 'book_$bookId';
 String mdxItemId(String mdxId) => 'mdx_$mdxId';
@@ -309,6 +311,24 @@ final dictionaryAvailableProvider = FutureProvider<List<DictionaryListItem>>((
         ready: d.status == MdxStatus.ready,
       ),
     );
+  }
+
+  // Downloaded dictionaries (one database file per dictionary).
+  final downloaded = ref.watch(localDictionaryVersionsProvider).valueOrNull;
+  if (downloaded != null) {
+    final manifest =
+        ref.watch(dictionaryManifestProvider).valueOrNull ??
+        const DictionaryManifest();
+    final metaById = {for (final v in manifest.allVersions) v.id: v};
+    for (final d in downloaded) {
+      items.add(
+        DictionaryListItem(
+          id: d.listId,
+          label: metaById[d.id]?.displayName ?? d.displayName,
+          kind: DictionaryItemKind.downloaded,
+        ),
+      );
+    }
   }
   return items;
 });

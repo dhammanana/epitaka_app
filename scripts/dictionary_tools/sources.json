@@ -1,0 +1,387 @@
+{
+  "release_tag": "dictionaries",
+  "release_title": "ePitaka Dictionaries",
+  "epitaka_db": "../data/epitaka.db",
+  "build_dir": "../data/dictionary_packages",
+  "dictionaries": [
+    {
+      "language": "my",
+      "versionKey": "tipitaka_pali_myanmar",
+      "displayName": "Tipiṭaka Pāḷi–Myanmar Dictionary",
+      "author": "Tipiṭaka",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_my_tipitaka_pali_myanmar.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "my",
+      "versionKey": "u_hout_sein_pali_myanmar",
+      "displayName": "U Hout Sein Pāḷi–Myanmar Dictionary",
+      "author": "U Hout Sein",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_my_u_hout_sein_pali_myanmar.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "my",
+      "versionKey": "dhatvattha_pankum",
+      "displayName": "Dhātvattha Pañkūm (Pāḷi–Myanmar)",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_my_dhatvattha_pankum.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "my",
+      "versionKey": "pali_dhatu_myanmar",
+      "displayName": "Pāḷi Dhātu Dictionary (Myanmar)",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_my_pali_dhatu_myanmar.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "en",
+      "versionKey": "pts_pali_english",
+      "displayName": "PTS Pāḷi–English Dictionary",
+      "author": "Pali Text Society",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_en_pts_pali_english.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "en",
+      "versionKey": "concise_pali_english",
+      "displayName": "Concise Pāḷi–English Dictionary",
+      "author": "Buddhadatta Mahāthera",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_en_concise_pali_english.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "en",
+      "versionKey": "pea_pali_english",
+      "displayName": "Pāḷi–English Abhidhāna (PEA)",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_en_pea_pali_english.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "en",
+      "versionKey": "dppn",
+      "displayName": "Dictionary of Pāḷi Proper Names (DPPN)",
+      "author": "G. P. Malalasekera",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_en_dppn.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "si",
+      "versionKey": "sinhala_1",
+      "displayName": "Pāḷi–Sinhala Dictionary 1",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_si_sinhala_1.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "si",
+      "versionKey": "sinhala_2",
+      "displayName": "Pāḷi–Sinhala Dictionary 2",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_si_sinhala_2.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "de",
+      "versionKey": "pali_german",
+      "displayName": "Pāḷi–German Dictionary",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/epitaka_dictionaries/dict_de_pali_german.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "vi",
+      "versionKey": "pali_vietnamese_1",
+      "displayName": "Pāḷi–Vietnamese Dictionary",
+      "default": true,
+      "source": {
+        "type": "sql_dump_zip",
+        "path": "../data/dicts/vn1.zip",
+        "sql_name": "vn1.sql",
+        "table": "dictionary",
+        "book_id": 71
+      }
+    },
+    {
+      "language": "th",
+      "versionKey": "pali_thai",
+      "displayName": "Pāḷi–Thai Dictionary",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/thai/pali-thai.sqlite",
+        "table": "p2t",
+        "word_col": "headword",
+        "definition_col": "content"
+      }
+    },
+    {
+      "language": "th",
+      "versionKey": "thai_thai",
+      "displayName": "Thai–Thai Dictionary",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/thai/thai-thai.sqlite",
+        "table": "thai",
+        "word_col": "head",
+        "definition_col": "translation"
+      }
+    },
+    {
+      "language": "en",
+      "versionKey": "opentipitaka_en",
+      "displayName": "OpenTipitaka Pāḷi–English Dictionary",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_en_opentipitaka_en.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "th",
+      "versionKey": "opentipitaka_th",
+      "displayName": "OpenTipitaka Pāḷi–Thai Dictionary",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_th_opentipitaka_th.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "vi",
+      "versionKey": "opentipitaka_vi",
+      "displayName": "OpenTipitaka Pāḷi–Vietnamese Dictionary",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_vi_opentipitaka_vi.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "zh",
+      "versionKey": "opentipitaka_zh",
+      "displayName": "OpenTipitaka Pāḷi–Chinese Dictionary",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_zh_opentipitaka_zh.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "zh",
+      "versionKey": "pali_chinese_1",
+      "displayName": "Pāḷi–Chinese Dictionary 1",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_zh_pali_chinese_1.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "zh",
+      "versionKey": "pali_chinese_2",
+      "displayName": "Pāḷi–Chinese Dictionary 2",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_zh_pali_chinese_2.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "id",
+      "versionKey": "pali_indonesian",
+      "displayName": "Pāḷi–Indonesian Dictionary",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_id_pali_indonesian.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "hi",
+      "versionKey": "pali_hindi",
+      "displayName": "Pāḷi–Hindi Dictionary",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_hi_pali_hindi.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "ja",
+      "versionKey": "pali_japanese",
+      "displayName": "Pāḷi–Japanese Dictionary",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_ja_pali_japanese.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "ko",
+      "versionKey": "pali_korean",
+      "displayName": "Pāḷi–Korean Dictionary",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_ko_pali_korean.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "th",
+      "versionKey": "pali_thai_2",
+      "displayName": "Pāḷi–Thai Dictionary 2",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_th_pali_thai_2.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "vi",
+      "versionKey": "pali_vietnamese_pv1",
+      "displayName": "Pāḷi–Vietnamese Dictionary (PV1)",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_vi_pali_vietnamese_pv1.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "vi",
+      "versionKey": "pali_vietnamese_pv2",
+      "displayName": "Pāḷi–Vietnamese Dictionary (PV2)",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_vi_pali_vietnamese_pv2.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "vi",
+      "versionKey": "pali_vietnamese_pv3",
+      "displayName": "Pāḷi–Vietnamese Dictionary (PV3)",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_vi_pali_vietnamese_pv3.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "vi",
+      "versionKey": "pali_vietnamese_pv4",
+      "displayName": "Pāḷi–Vietnamese Dictionary (PV4)",
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_vi_pali_vietnamese_pv4.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    },
+    {
+      "language": "pi",
+      "versionKey": "pwa",
+      "displayName": "Pali Word Analyzer",
+      "englishName": "Pali",
+      "nativeName": "Pāḷi",
+      "default": true,
+      "source": {
+        "type": "sqlite_table",
+        "path": "../data/dicts/pauksociety/canonical/dict_pi_pwa.db",
+        "table": "dictionary",
+        "word_col": "word",
+        "definition_col": "definition"
+      }
+    }
+  ]
+}

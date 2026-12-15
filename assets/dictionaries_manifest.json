@@ -1,0 +1,364 @@
+{
+  "version": 1,
+  "languages": {
+    "my": {
+      "englishName": "Myanmar",
+      "nativeName": "မြန်မာ",
+      "versions": {
+        "tipitaka_pali_myanmar": {
+          "displayName": "Tipiṭaka Pāḷi–Myanmar Dictionary",
+          "author": "Tipiṭaka",
+          "entryCount": 184617,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_my_tipitaka_pali_myanmar.zip",
+          "size": 11567210,
+          "dbSize": 84934656,
+          "updated": "2026-12-15",
+          "checksum": "47b3f0fd8b48deaf57edb9dd93239ac936780536a79392f9c69efac66aa9a133"
+        },
+        "u_hout_sein_pali_myanmar": {
+          "displayName": "U Hout Sein Pāḷi–Myanmar Dictionary",
+          "author": "U Hout Sein",
+          "entryCount": 60782,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_my_u_hout_sein_pali_myanmar.zip",
+          "size": 3200488,
+          "dbSize": 12640256,
+          "updated": "2026-12-15",
+          "checksum": "8791000d2efa80f2a0bf3107fb7943ac9c65e392be237f3d4d20c4e57c735534"
+        },
+        "dhatvattha_pankum": {
+          "displayName": "Dhātvattha Pañkūm (Pāḷi–Myanmar)",
+          "entryCount": 11086,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_my_dhatvattha_pankum.zip",
+          "size": 948597,
+          "dbSize": 4878336,
+          "updated": "2026-12-15",
+          "checksum": "b2e9cb1d2b00c3b64419f8f8efc6ca2b44aa8daa91863d8ce65a2841f8f65869"
+        },
+        "pali_dhatu_myanmar": {
+          "displayName": "Pāḷi Dhātu Dictionary (Myanmar)",
+          "entryCount": 1894,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_my_pali_dhatu_myanmar.zip",
+          "size": 110333,
+          "dbSize": 598016,
+          "updated": "2026-12-15",
+          "checksum": "15a86d778c12d62a3dd3c5c837285f5a277507f5d077cf7fdaef6427fd10cdf3"
+        }
+      }
+    },
+    "en": {
+      "englishName": "English",
+      "nativeName": "English",
+      "versions": {
+        "pts_pali_english": {
+          "displayName": "PTS Pāḷi–English Dictionary",
+          "author": "Pali Text Society",
+          "entryCount": 14054,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_en_pts_pali_english.zip",
+          "size": 2042246,
+          "dbSize": 5234688,
+          "updated": "2026-12-15",
+          "checksum": "1553d13f30f624518ed1c5f7df335dd03c702f9b8d9eb2f538b451728cbbb477"
+        },
+        "concise_pali_english": {
+          "displayName": "Concise Pāḷi–English Dictionary",
+          "author": "Buddhadatta Mahāthera",
+          "entryCount": 20128,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_en_concise_pali_english.zip",
+          "size": 748681,
+          "dbSize": 2265088,
+          "updated": "2026-12-15",
+          "checksum": "0cabf0641ebe1582541b8d8d005267829b56bec7acae0b3ab5f2a930bbd0b824"
+        },
+        "pea_pali_english": {
+          "displayName": "Pāḷi–English Abhidhāna (PEA)",
+          "entryCount": 204362,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_en_pea_pali_english.zip",
+          "size": 11338363,
+          "dbSize": 37867520,
+          "updated": "2026-12-15",
+          "checksum": "2655d31301f0d1dd44e29ced2a1a63ab66c916a84a304740fa42d57dcbc9ec94"
+        },
+        "dppn": {
+          "displayName": "Dictionary of Pāḷi Proper Names (DPPN)",
+          "author": "G. P. Malalasekera",
+          "entryCount": 5770,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_en_dppn.zip",
+          "size": 1652081,
+          "dbSize": 4931584,
+          "updated": "2026-12-15",
+          "checksum": "e7bceb6f8e0677506c6e010ab1b8f037f674ea2ee6bb93c6690457fbc03b1f65"
+        },
+        "opentipitaka_en": {
+          "displayName": "OpenTipitaka Pāḷi–English Dictionary",
+          "entryCount": 247991,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_en_opentipitaka_en.zip",
+          "size": 16385654,
+          "dbSize": 55402496,
+          "updated": "2026-12-15",
+          "checksum": "6698e3731912787ce755b3de2e2b73897109e8d3b19b9d53b5011ef693471a88"
+        }
+      }
+    },
+    "si": {
+      "englishName": "Sinhala",
+      "nativeName": "සිංහල",
+      "versions": {
+        "sinhala_1": {
+          "displayName": "Pāḷi–Sinhala Dictionary 1",
+          "entryCount": 23118,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_si_sinhala_1.zip",
+          "size": 1039567,
+          "dbSize": 3768320,
+          "updated": "2026-12-15",
+          "checksum": "de68620802bd666f6244dc7198b21af4137fe7e3cd51304fc27fec3fded8cafa"
+        },
+        "sinhala_2": {
+          "displayName": "Pāḷi–Sinhala Dictionary 2",
+          "entryCount": 18993,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_si_sinhala_2.zip",
+          "size": 655224,
+          "dbSize": 2301952,
+          "updated": "2026-12-15",
+          "checksum": "8067338ff739159aef67c3570ad54d65c4eea7bf03ed6c57feaf41a7f3b888d6"
+        }
+      }
+    },
+    "de": {
+      "englishName": "German",
+      "nativeName": "Deutsch",
+      "versions": {
+        "pali_german": {
+          "displayName": "Pāḷi–German Dictionary",
+          "entryCount": 22727,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_de_pali_german.zip",
+          "size": 885019,
+          "dbSize": 2379776,
+          "updated": "2026-12-15",
+          "checksum": "a8df95b3a227f1d068df1ca30c55ae58b9b67187eb6f5df64400aba1d3b2337c"
+        }
+      }
+    },
+    "vi": {
+      "englishName": "Vietnamese",
+      "nativeName": "Tiếng Việt",
+      "versions": {
+        "pali_vietnamese_1": {
+          "displayName": "Pāḷi–Vietnamese Dictionary",
+          "entryCount": 9884,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_vi_pali_vietnamese_1.zip",
+          "size": 467578,
+          "dbSize": 1331200,
+          "updated": "2026-12-15",
+          "checksum": "f7b6b776c422d7ce8327675c42e7d2034ba14293444244fc1ba6c39dbe9d0199"
+        },
+        "opentipitaka_vi": {
+          "displayName": "OpenTipitaka Pāḷi–Vietnamese Dictionary",
+          "entryCount": 247991,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_vi_opentipitaka_vi.zip",
+          "size": 18354012,
+          "dbSize": 69992448,
+          "updated": "2026-12-15",
+          "checksum": "85c4ed2119dbebfc4cdf1e861b017580a0e93a689b0ee7226e9bc900f77fe0db"
+        },
+        "pali_vietnamese_pv1": {
+          "displayName": "Pāḷi–Vietnamese Dictionary (PV1)",
+          "entryCount": 57907,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_vi_pali_vietnamese_pv1.zip",
+          "size": 2797534,
+          "dbSize": 9187328,
+          "updated": "2026-12-15",
+          "checksum": "87caaa93a9a0b3d3c3d9853866a3846ff187aeaf87b87c7f2e929d15e042d503"
+        },
+        "pali_vietnamese_pv2": {
+          "displayName": "Pāḷi–Vietnamese Dictionary (PV2)",
+          "entryCount": 3855,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_vi_pali_vietnamese_pv2.zip",
+          "size": 137126,
+          "dbSize": 393216,
+          "updated": "2026-12-15",
+          "checksum": "ecf027a7ecf18b77d53d6f860f2776a15fc47e31cfa9e4d09862178646882740"
+        },
+        "pali_vietnamese_pv3": {
+          "displayName": "Pāḷi–Vietnamese Dictionary (PV3)",
+          "entryCount": 916,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_vi_pali_vietnamese_pv3.zip",
+          "size": 107163,
+          "dbSize": 348160,
+          "updated": "2026-12-15",
+          "checksum": "f9ee19c9cb6a1b5cfbcd4415bf8c10c521b3f755e52f20ec25dba7f3d744c997"
+        },
+        "pali_vietnamese_pv4": {
+          "displayName": "Pāḷi–Vietnamese Dictionary (PV4)",
+          "entryCount": 9957,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_vi_pali_vietnamese_pv4.zip",
+          "size": 470701,
+          "dbSize": 1339392,
+          "updated": "2026-12-15",
+          "checksum": "ae1c39e87d31368721fc2608ecff0a9aab00cca503fa1983b1ec568d77df884f"
+        }
+      }
+    },
+    "th": {
+      "englishName": "Thai",
+      "nativeName": "ไทย",
+      "versions": {
+        "pali_thai": {
+          "displayName": "Pāḷi–Thai Dictionary",
+          "entryCount": 66628,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_th_pali_thai.zip",
+          "size": 5432287,
+          "dbSize": 21745664,
+          "updated": "2026-12-15",
+          "checksum": "1c6f85cfdf0c2893e89b7e3f849abd93e895be9ceb92172f876e81c9cff25ab9"
+        },
+        "thai_thai": {
+          "displayName": "Thai–Thai Dictionary",
+          "entryCount": 37705,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_th_thai_thai.zip",
+          "size": 3034897,
+          "dbSize": 12328960,
+          "updated": "2026-12-15",
+          "checksum": "0dc12905dcd1266cb50466d6770f89d490be05a0ede7d02d9c42b9d496e51dfa"
+        },
+        "opentipitaka_th": {
+          "displayName": "OpenTipitaka Pāḷi–Thai Dictionary",
+          "entryCount": 281517,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_th_opentipitaka_th.zip",
+          "size": 29897529,
+          "dbSize": 179281920,
+          "updated": "2026-12-15",
+          "checksum": "98b62bcc326414346b608b55ddca69dbe3d54174834144ada974679f3aa22caa"
+        },
+        "pali_thai_2": {
+          "displayName": "Pāḷi–Thai Dictionary 2",
+          "entryCount": 49854,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_th_pali_thai_2.zip",
+          "size": 5201891,
+          "dbSize": 67948544,
+          "updated": "2026-12-15",
+          "checksum": "dc47514fa6b2792b063cbc1e26bc7c6e815657de74401384fcfab65863bf04e1"
+        }
+      }
+    },
+    "zh": {
+      "englishName": "Chinese Simplified",
+      "nativeName": "简体中文",
+      "versions": {
+        "opentipitaka_zh": {
+          "displayName": "OpenTipitaka Pāḷi–Chinese Dictionary",
+          "entryCount": 248032,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_zh_opentipitaka_zh.zip",
+          "size": 20489552,
+          "dbSize": 63569920,
+          "updated": "2026-12-15",
+          "checksum": "4cc4d1bfeae247ca1a9ff0a5ad54755d27853b07d32fc413fe8bf90759ed4de8"
+        },
+        "pali_chinese_1": {
+          "displayName": "Pāḷi–Chinese Dictionary 1",
+          "entryCount": 7735,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_zh_pali_chinese_1.zip",
+          "size": 463218,
+          "dbSize": 1138688,
+          "updated": "2026-12-15",
+          "checksum": "0c49d34a13e274ac10db16a9fa1bbf735a6781e7e16517ac7ead538ffdd58d8e"
+        },
+        "pali_chinese_2": {
+          "displayName": "Pāḷi–Chinese Dictionary 2",
+          "entryCount": 14035,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_zh_pali_chinese_2.zip",
+          "size": 1174631,
+          "dbSize": 2883584,
+          "updated": "2026-12-15",
+          "checksum": "304f8b68fa3da913a80e65af65b71558b3af30a8155d14413f11b9d2cb0adb06"
+        }
+      }
+    },
+    "id": {
+      "englishName": "Indonesian",
+      "nativeName": "Bahasa Indonesia",
+      "versions": {
+        "pali_indonesian": {
+          "displayName": "Pāḷi–Indonesian Dictionary",
+          "entryCount": 1609,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_id_pali_indonesian.zip",
+          "size": 93793,
+          "dbSize": 241664,
+          "updated": "2026-12-15",
+          "checksum": "8489b1d965c104b75f554e046f1a7400df96f03b14e7a543775706fca9f55502"
+        }
+      }
+    },
+    "hi": {
+      "englishName": "Hindi",
+      "nativeName": "हिन्दी",
+      "versions": {
+        "pali_hindi": {
+          "displayName": "Pāḷi–Hindi Dictionary",
+          "entryCount": 16183,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_hi_pali_hindi.zip",
+          "size": 572958,
+          "dbSize": 1908736,
+          "updated": "2026-12-15",
+          "checksum": "b98762e401054fec055b42b1ea34ed49b829525c7f3896d2216568272c48f537"
+        }
+      }
+    },
+    "ja": {
+      "englishName": "Japanese",
+      "nativeName": "日本語",
+      "versions": {
+        "pali_japanese": {
+          "displayName": "Pāḷi–Japanese Dictionary",
+          "entryCount": 15628,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_ja_pali_japanese.zip",
+          "size": 871857,
+          "dbSize": 2375680,
+          "updated": "2026-12-15",
+          "checksum": "1c15b324503eac6428ee387b53d851372a4fe52635bb80a7344e85bec22a05f6"
+        }
+      }
+    },
+    "ko": {
+      "englishName": "Korean",
+      "nativeName": "한국어",
+      "versions": {
+        "pali_korean": {
+          "displayName": "Pāḷi–Korean Dictionary",
+          "entryCount": 16233,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_ko_pali_korean.zip",
+          "size": 2785299,
+          "dbSize": 6946816,
+          "updated": "2026-12-15",
+          "checksum": "07c02041f4c2e772bc2077a90a2359d546450ac7c9d7871cbb7bce8bb9577d35"
+        }
+      }
+    },
+    "pi": {
+      "englishName": "Pali",
+      "nativeName": "Pāḷi",
+      "versions": {
+        "pwa": {
+          "displayName": "Pali Word Analyzer",
+          "entryCount": 1124271,
+          "default": true,
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/dictionaries/dict_pi_pwa.zip",
+          "size": 45611642,
+          "dbSize": 136445952,
+          "updated": "2026-12-15",
+          "checksum": "f65224cc8bda77442a4682f00cb87fe9963242500c82a949476dcdae624b4af8"
+        }
+      }
+    }
+  }
+}

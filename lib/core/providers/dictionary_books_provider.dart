@@ -42,18 +42,23 @@ final dictionaryBooksProvider = FutureProvider<List<DictionaryBook>>((
 });
 
 Future<List<DictionaryBook>> _loadDictionaryBooks(EpitakaDatabase db) async {
-  final rows = await db
-      .customSelect(
-        'SELECT id, name, user_order, user_choice FROM dictionary_books ORDER BY user_order',
-      )
-      .get();
+  try {
+    final rows = await db
+        .customSelect(
+          'SELECT id, name, user_order, user_choice FROM dictionary_books ORDER BY user_order',
+        )
+        .get();
 
-  return rows.map((row) {
-    return DictionaryBook(
-      id: row.data['id'] as int,
-      name: row.data['name'] as String,
-      userOrder: row.data['user_order'] as int,
-      userChoice: (row.data['user_choice'] as int) == 1,
-    );
-  }).toList();
+    return rows.map((row) {
+      return DictionaryBook(
+        id: row.data['id'] as int,
+        name: row.data['name'] as String,
+        userOrder: row.data['user_order'] as int,
+        userChoice: (row.data['user_choice'] as int) == 1,
+      );
+    }).toList();
+  } on Object {
+    // Newer epitaka.db files no longer contain the old dictionary tables.
+    return const [];
+  }
 }
