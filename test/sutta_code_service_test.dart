@@ -222,6 +222,109 @@ void main() {
     });
   });
 
+  group('codedRowsOfBook and headingCodeLabel', () {
+    // Labels of one book built from sc_id cells, the way the AI tools do.
+    Map<int, String?> labels(
+      String bookId,
+      List<({int paraId, String title, String? scId})> headings,
+    ) {
+      final rows = codedRowsOfBook(bookId: bookId, headings: headings);
+      final bookCache = SuttaLookupCache(rows: rows, bookNames: const {});
+      return {
+        for (final row in rows) row.paraId: headingCodeLabel(bookCache, row),
+      };
+    }
+
+    test('a single code gives its upper-case form', () {
+      expect(
+        labels('M-i', [(paraId: 280, title: 'x', scId: 'mn10')]),
+        {280: 'MN10'},
+      );
+    });
+
+    test('an alias row shows the display-bearer with its alias', () {
+      expect(
+        labels('Thī', [
+          (paraId: 175, title: 'x', scId: 'thi28 =thig2.10 =thi2.10'),
+        ]),
+        {175: 'THI28 = THIG2.10'},
+      );
+    });
+
+    test('the first plain code is the label, not a range', () {
+      expect(
+        labels('A-i', [(paraId: 3, title: 'x', scId: 'an9 an9.1 an9.1-10')]),
+        {3: 'AN9'},
+      );
+    });
+
+    test('a DPD range with its alias shows both, as the prompt rule says', () {
+      expect(
+        labels('A-ix', [
+          (paraId: 10, title: 'x', scId: 'an9.83-92=an9.83'),
+        ]),
+        {10: 'AN9.83-92 = AN9.83'},
+      );
+    });
+
+    test('a row with only a range shows the range', () {
+      expect(
+        labels('A-i', [(paraId: 3, title: 'x', scId: 'an1.1-10')]),
+        {3: 'AN1.1-10'},
+      );
+    });
+
+    test('a member row shows the range that covers it', () {
+      expect(
+        labels('A-i', [
+          (paraId: 3, title: 'x', scId: 'an1.1-10'),
+          (paraId: 10, title: 'y', scId: '>an1.5'),
+        ]),
+        {3: 'AN1.1-10', 10: 'AN1.5 (AN1.1-10)'},
+      );
+    });
+
+    test('a kept member shows the range that covers it', () {
+      expect(
+        labels('A-i', [
+          (paraId: 162, title: 'x', scId: 'an1.188-267'),
+          (paraId: 163, title: 'y', scId: '+an1.188'),
+        ]),
+        {162: 'AN1.188-267', 163: 'AN1.188-267'},
+      );
+    });
+
+    test('an empty or missing sc_id gives no row', () {
+      expect(
+        codedRowsOfBook(
+          bookId: 'A-i',
+          headings: [
+            (paraId: 1, title: 'x', scId: ''),
+            (paraId: 2, title: 'y', scId: null),
+            (paraId: 3, title: 'z', scId: '  '),
+          ],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a row without tokens has no label', () {
+      final row = SuttaLookupRow(
+        bookId: 'A-i',
+        paraId: 1,
+        title: 'x',
+        tokens: const [],
+      );
+      expect(
+        headingCodeLabel(
+          const SuttaLookupCache(rows: [], bookNames: {}),
+          row,
+        ),
+        isNull,
+      );
+    });
+  });
+
   test('loadSuttaLookup reads headings and books from the database',
       () async {
     final db = EpitakaDatabase(NativeDatabase.memory());

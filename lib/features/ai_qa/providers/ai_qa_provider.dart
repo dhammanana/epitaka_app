@@ -39,6 +39,7 @@ import '../models/ai_qa_models.dart';
 import '../models/heading_attachment.dart';
 import '../services/ai_api_client.dart';
 import '../services/answer_fallbacks.dart';
+import '../services/chat_context.dart';
 import 'ai_qa_settings_provider.dart';
 import 'chat_history_provider.dart';
 
@@ -190,6 +191,11 @@ class AiQaNotifier extends StateNotifier<AiQaState> {
   /// Orthodox mode (default): the answer may use ONLY the passages found by
   /// the tools.  Knowledge mode: the AI may supplement the found passages
   /// with its own knowledge of the Pāli Canon.
+  @visibleForTesting
+  static String buildAnswerSystemPromptForTest({
+    required bool orthodoxMode,
+  }) => _buildAnswerSystemPrompt(orthodoxMode: orthodoxMode);
+
   static String _buildAnswerSystemPrompt({
     required bool orthodoxMode,
     bool thinkHarder = false,
@@ -226,6 +232,9 @@ For example:
   > "Yato kho bhikkhave ariyasāvako evaṃ kusalañca abhijānāti ..." [dn1:100:1]
 
 The citation format [book_id:para_id:line_id] will be rendered as an interactive button in the UI that opens the passage when clicked.
+
+## Sutta numbers
+$kAiSuttaNumberRule
 
 $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' : ''}''';
   }
@@ -753,10 +762,21 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
 
       final contextBlock = _buildContextBlock(loopResult.allToolResults);
       final retrySuffix = thinkHarder ? '\n\n$_thinkHarderInstruction' : '';
+      final chatContext = buildChatContextBlock(
+        history: [
+          for (final m in pastMessages)
+            (
+              role: m.role == 'user' ? 'user' : 'assistant',
+              content: m.content,
+            ),
+        ],
+        currentQuestion: trimmed,
+      );
+      final chatContextPrefix = chatContext.isEmpty ? '' : '$chatContext\n\n';
 
       final answerPrompt = settings.orthodoxMode
           ? '''
-═══════════════════════════════════════════
+$chatContextPrefix═══════════════════════════════════════════
 USER'S ORIGINAL QUESTION:
 ═══════════════════════════════════════════
 $trimmed
@@ -771,7 +791,7 @@ If the sources do not cover the question, say so honestly instead of guessing.
 Format every citation as [book_id:para_id:line_id] so users can click to open the passage.$retrySuffix
 '''
           : '''
-═══════════════════════════════════════════
+$chatContextPrefix═══════════════════════════════════════════
 USER'S ORIGINAL QUESTION:
 ═══════════════════════════════════════════
 $trimmed

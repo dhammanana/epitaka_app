@@ -492,6 +492,15 @@ class _ReaderKeyboardNavigationState
       }
     });
 
+    // The closed Vīmaṃsā panel stays built in the same stack and may still
+    // hold the focus; take it back so j/k and the arrows reach the reader.
+    ref.listen<bool>(vimamsaOpenProvider, (prev, open) {
+      if (open || prev != true) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_focusNode.hasFocus) _focusNode.requestFocus();
+      });
+    });
+
     return Listener(
       onPointerSignal: _onPointerSignal,
       onPointerDown: _onPointerDown,

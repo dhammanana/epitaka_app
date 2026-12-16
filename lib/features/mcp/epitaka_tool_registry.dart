@@ -342,7 +342,9 @@ Future<ToolResult> dispatchTool(
   Map<String, dynamic> args,
 ) {
   for (final tool in kEpitakaTools) {
-    if (tool.name == name) return tool.run(service, args);
+    if (tool.name == name) {
+      return tool.run(service, args).then(service.withSuttaCodes);
+    }
   }
   return Future.value(
     ToolResult(success: false, data: '{}', errorMessage: 'Unknown tool: $name'),

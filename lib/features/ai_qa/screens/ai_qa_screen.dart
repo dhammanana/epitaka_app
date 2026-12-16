@@ -15,6 +15,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
 import '../../../core/utils/pali_script_converter.dart';
 import '../../../core/utils/velthuis.dart';
+import '../../../shared/providers/vimamsa_panel_provider.dart';
 import '../../../shared/utils/app_shortcuts.dart';
 import '../../../shared/widgets/velthuis_help_icon.dart';
 import '../../gavesana/screens/gavesana_drawer.dart';
@@ -53,12 +54,18 @@ class VimamsaScreen extends ConsumerStatefulWidget {
   /// empty state (logo + history).
   final List<VimamsaQuickAction>? quickActions;
 
+  /// Puts the cursor in the typing box as soon as the screen is built. The
+  /// desktop shell turns it off: its panel is built once, hidden, and gets
+  /// the focus when it opens instead.
+  final bool focusOnStart;
+
   const VimamsaScreen({
     super.key,
     this.initialThreadId,
     this.panelMode = false,
     this.hidePanelHeader = false,
     this.quickActions,
+    this.focusOnStart = true,
   });
 
   @override
@@ -109,6 +116,15 @@ class _VimamsaScreenState extends ConsumerState<VimamsaScreen> {
     // Add listener for @ mention detection
     _textController.addListener(_onTextChanged);
     _focusNode.addListener(_onFocusChanged);
+
+    // A staged prompt is sent at once, so the soft keyboard would only cover
+    // the answer that starts to stream.
+    final stagedPrompt = ref.read(aiQaInitialPromptProvider);
+    if (widget.focusOnStart && (stagedPrompt == null || stagedPrompt.isEmpty)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusNode.requestFocus();
+      });
+    }
 
     Future.microtask(() {
       ref.read(aiQaSettingsProvider.notifier).load();
@@ -479,6 +495,24 @@ class _VimamsaScreenState extends ConsumerState<VimamsaScreen> {
     final attachments = ref.watch(attachmentsProvider);
     // Rebuilds the chat shortcut map when the user changes a shortcut.
     ref.watch(settingsProvider.select((s) => s.shortcutOverrides));
+    // The desktop panel is built once and kept in a stack, so initState never
+    // runs again when the shortcut opens it: hand the focus over here.
+    ref.listen<bool>(vimamsaOpenProvider, (previous, open) {
+      if (!widget.panelMode || previous == open) return;
+      // The reader dialog holds a second panel-mode chat on top of this
+      // hidden one; only the chat that is on screen takes the focus.
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (open) {
+          _focusNode.requestFocus();
+        } else if (_focusNode.hasFocus) {
+          // The stack only hides the closed panel and keeps its focus, so
+          // the reader would lose every key to an invisible box.
+          _focusNode.unfocus();
+        }
+      });
+    });
 
     // Watch current thread for pinned state
     final isPinned = currentThreadId != null

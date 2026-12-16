@@ -317,7 +317,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
               index: vimamsaOpen ? 1 : 0,
               children: [
                 ReaderKeyboardNavigation(child: widget.child),
-                const VimamsaScreen(panelMode: true),
+                const VimamsaScreen(panelMode: true, focusOnStart: false),
               ],
             ),
           ),
