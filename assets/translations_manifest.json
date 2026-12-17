@@ -454,6 +454,24 @@
           "versionedUrl": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_te_20261106-d0b87b5e.zip"
         }
       }
+    },
+    "gu": {
+      "englishName": "Gujarati",
+      "nativeName": "ગુજરાતી",
+      "versions": {
+        "default": {
+          "displayName": "Default",
+          "url": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_gu.zip",
+          "size": 70905495,
+          "dbSize": 335892480,
+          "updated": "2026-12-17",
+          "compulsory": false,
+          "checksum": "840ea6d15834789a0964836081f97cf8b172bee7fdb92698e4bba168558f2633",
+          "version": "2026-12-17-840ea6d1",
+          "versionedFile": "epitaka_gu_20261217-840ea6d1.zip",
+          "versionedUrl": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_gu_20261217-840ea6d1.zip"
+        }
+      }
     }
   },
   "core": {
