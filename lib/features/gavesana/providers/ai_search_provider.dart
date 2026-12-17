@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../ai_qa/models/ai_qa_models.dart';
 import '../../ai_qa/providers/ai_qa_settings_provider.dart';
 import '../../ai_qa/services/ai_api_client.dart';
+import '../../ai_qa/services/ai_prompt_overrides.dart';
 import '../../search/providers/search_provider.dart';
 import 'gavesana_history_provider.dart';
 
@@ -101,9 +102,10 @@ class AiSearchNotifier extends StateNotifier<AiSearchState> {
 
     try {
       final toolLogs = <ToolCallLog>[];
+      await AiPromptOverrides.instance.refresh();
       final loop = await runAiToolLoop(
         settings: settings,
-        systemPrompt: kAiSearchSystemPrompt,
+        systemPrompt: AiPromptOverrides.instance.searchPrompt(),
         initialConversation: [
           {
             'role': 'user',

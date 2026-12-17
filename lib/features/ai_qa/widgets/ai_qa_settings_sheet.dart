@@ -2,15 +2,19 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/app_localizations.dart';
+import '../../mcp/mcp_server_provider.dart';
+import '../../mcp/widgets/mcp_connect_sheet.dart';
 import '../../shared/models/ai_provider.dart';
 import '../../shared/services/ai_model_service.dart';
 import '../../shared/services/gemini_text_models.dart';
 import '../providers/ai_qa_settings_provider.dart';
+import '../providers/ai_usage_provider.dart';
 import '../services/answer_fallbacks.dart';
 import 'mention_index_build_dialog.dart';
 
@@ -943,7 +947,11 @@ class _AiQaSettingsSheetState extends ConsumerState<_AiQaSettingsSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+
+              // ── Connect external AI apps (MCP) ──────────────────
+              _McpConnectEntry(colors: colors),
+              const SizedBox(height: 16),
 
               // ── Rebuild Suggestion Index ────────────────────────
               const Divider(height: 1),
@@ -984,6 +992,12 @@ class _AiQaSettingsSheetState extends ConsumerState<_AiQaSettingsSheet> {
                   ),
                 ),
               ),
+              const SizedBox(height: 24),
+
+              // ── AI usage (estimated) ────────────────────────────
+              const Divider(height: 1),
+              const SizedBox(height: 16),
+              _AiUsageSection(colors: colors),
               const SizedBox(height: 24),
             ],
           ),
@@ -1495,6 +1509,257 @@ class _LinkTile extends StatelessWidget {
           ),
         );
       }
+    }
+  }
+}
+
+/// Entry point to the MCP connect sheet. Shared by Vīmaṃsā and Gavesanā
+/// because both open this settings sheet.
+class _McpConnectEntry extends ConsumerWidget {
+  final ColorScheme colors;
+
+  const _McpConnectEntry({required this.colors});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mcp = ref.watch(mcpServerProvider);
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+        onTap: () => showMcpConnectSheet(context),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.hub_outlined, size: 20, color: colors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Use ePitaka in Claude, ChatGPT, Gemini…',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Connect an AI app to the same Tipitaka tools (MCP)',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: mcp.running
+                      ? Colors.green
+                      : mcp.enabled
+                      ? Colors.orange
+                      : colors.outline,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Running token/cost summary for AI calls. Values come from the usage ledger;
+/// prices are approximate published list prices, so the section is labelled
+/// estimated.
+class _AiUsageSection extends ConsumerWidget {
+  final ColorScheme colors;
+
+  const _AiUsageSection({required this.colors});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final usage = ref.watch(aiUsageProvider);
+    final tokens = NumberFormat.decimalPattern();
+
+    String formatCost(double cost) {
+      if (cost <= 0) return '\$0.00';
+      if (cost < 0.01) return '\$${cost.toStringAsFixed(4)}';
+      return '\$${cost.toStringAsFixed(2)}';
+    }
+
+    Widget row(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.onSurfaceVariant,
+                fontSize: 12,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: AppTypography.labelMedium.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final providerEntries = usage.byProvider.entries.toList()
+      ..sort((a, b) => b.value.calls.compareTo(a.value.calls));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.insights_outlined, size: 16, color: colors.primary),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'AI usage (estimated)',
+                style: AppTypography.labelMedium.copyWith(
+                  color: colors.onSurface,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (usage.calls > 0)
+              TextButton(
+                onPressed: () => _confirmReset(context, ref),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: const Text('Reset'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (usage.calls == 0)
+          Text(
+            'No AI calls recorded yet.',
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+              fontSize: 11,
+            ),
+          )
+        else ...[
+          Text(
+            'Tokens reported by providers, or estimated from the answer text '
+            'when a provider does not report usage.',
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+              fontSize: 10,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+            ),
+            child: Column(
+              children: [
+                row('Calls', tokens.format(usage.calls)),
+                row('Input tokens', tokens.format(usage.inputTokens)),
+                row('Output tokens', tokens.format(usage.outputTokens)),
+                row('Estimated cost', formatCost(usage.costUsd)),
+                if (providerEntries.isNotEmpty) ...[
+                  const Divider(height: 18),
+                  for (final entry in providerEntries) ...[
+                    row(
+                      () {
+                        final matches = AiProvider.values.where(
+                          (p) => p.name == entry.key,
+                        );
+                        return matches.isEmpty
+                            ? entry.key
+                            : matches.first.displayName;
+                      }(),
+                      '${tokens.format(entry.value.calls)} calls · '
+                      '${formatCost(entry.value.costUsd)}',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          '${tokens.format(entry.value.inputTokens)} in · '
+                          '${tokens.format(entry.value.outputTokens)} out',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.onSurfaceVariant.withValues(
+                              alpha: 0.6,
+                            ),
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Approximate, based on published list prices. Unknown models count '
+            'as \$0.',
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+              fontSize: 10,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _confirmReset(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset AI usage?'),
+        content: const Text(
+          'Clears the recorded token counts and estimated cost.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await ref.read(aiUsageProvider.notifier).reset();
     }
   }
 }

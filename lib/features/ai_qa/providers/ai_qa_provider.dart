@@ -36,9 +36,13 @@ import '../../../core/providers/app_db_provider.dart';
 import '../../../core/utils/database_initializer.dart';
 import '../../shared/models/ai_provider.dart';
 import '../models/ai_qa_models.dart';
+import '../models/ai_usage.dart';
 import '../models/heading_attachment.dart';
 import '../services/ai_api_client.dart';
+import '../services/ai_prompt_overrides.dart';
+import '../services/ai_usage_ledger.dart';
 import '../services/answer_fallbacks.dart';
+import '../services/tool_result_budget.dart';
 import '../services/chat_context.dart';
 import 'ai_qa_settings_provider.dart';
 import 'chat_history_provider.dart';
@@ -183,8 +187,6 @@ class AiQaNotifier extends StateNotifier<AiQaState> {
 
   // ── Default system prompts ────────────────────────────────────────────
 
-  static const String _defaultToolSystemPrompt = kAiDefaultToolSystemPrompt;
-
   /// Build the answer-model system prompt, adapting the grounding rules to
   /// the selected answer mode.
   ///
@@ -192,14 +194,19 @@ class AiQaNotifier extends StateNotifier<AiQaState> {
   /// the tools.  Knowledge mode: the AI may supplement the found passages
   /// with its own knowledge of the Pāli Canon.
   @visibleForTesting
-  static String buildAnswerSystemPromptForTest({
-    required bool orthodoxMode,
-  }) => _buildAnswerSystemPrompt(orthodoxMode: orthodoxMode);
+  static String buildAnswerSystemPromptForTest({required bool orthodoxMode}) =>
+      _buildAnswerSystemPrompt(orthodoxMode: orthodoxMode);
 
   static String _buildAnswerSystemPrompt({
     required bool orthodoxMode,
     bool thinkHarder = false,
   }) {
+    final override = AiPromptOverrides.instance.answerPrompt(
+      orthodoxMode: orthodoxMode,
+    );
+    if (override != null) {
+      return '$override${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' : ''}';
+    }
     final grounding = orthodoxMode
         ? '''## Strict rules
 1. Every factual claim MUST be backed by an inline citation like [book_id:para_id:line_id].
@@ -703,9 +710,10 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
 
       final toolLogs = <ToolCallLog>[];
 
+      await AiPromptOverrides.instance.refresh();
       final systemPrompt = settings.customSystemPrompt.isNotEmpty
           ? settings.customSystemPrompt
-          : _defaultToolSystemPrompt;
+          : AiPromptOverrides.instance.toolPrompt();
 
       // Tool loop — shared engine (see ai_api_client.dart)
       final loopResult = await runAiToolLoop(
@@ -765,10 +773,7 @@ $grounding${thinkHarder ? '\n\n## Retry instruction\n$_thinkHarderInstruction' :
       final chatContext = buildChatContextBlock(
         history: [
           for (final m in pastMessages)
-            (
-              role: m.role == 'user' ? 'user' : 'assistant',
-              content: m.content,
-            ),
+            (role: m.role == 'user' ? 'user' : 'assistant', content: m.content),
         ],
         currentQuestion: trimmed,
       );
@@ -872,6 +877,8 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
       final triedModels = <String>[];
       var attempt = 0;
       var chainExhausted = false;
+      AiUsageAccumulator? answerUsage;
+      var answerUsageModel = usedModel;
       for (var mi = 0; mi < answerChain.length; mi++) {
         final model = answerChain[mi];
         usedModel = model;
@@ -881,11 +888,14 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
         _cancelStreamFlush();
         _ref.read(streamingTextProvider.notifier).state = '';
         var retriedTransient = false;
+        var lastAttemptUsage = AiUsageAccumulator();
         while (true) {
           attempt++;
           final streamDone = Completer<void>();
           _activeStreamDone = streamDone;
           var retry = false;
+          final attemptUsage = AiUsageAccumulator();
+          lastAttemptUsage = attemptUsage;
           final stream = _streamAnswer(
             provider: settings.provider,
             baseUrl: settings.baseUrl,
@@ -894,6 +904,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
             apiKey: settings.apiKey,
             model: model,
             maxTokens: settings.answerMaxTokens,
+            usage: attemptUsage,
           );
 
           _streamSubscription = stream.listen(
@@ -968,6 +979,11 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
           }
           break;
         }
+        if (!_cancelRequested &&
+            (lastAttemptUsage.hasTokens || accumulatedText.trim().isNotEmpty)) {
+          answerUsage = lastAttemptUsage;
+          answerUsageModel = model;
+        }
         if (_cancelRequested) return;
         // Success — or a partial answer — stops the chain; only an empty
         // failure moves on to the next fallback model.
@@ -984,6 +1000,24 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
         }
         chainExhausted = true;
         break;
+      }
+      if (answerUsage != null) {
+        final input = answerUsage.hasTokens && answerUsage.inputTokens > 0
+            ? answerUsage.inputTokens
+            : estimateTokens('$answerSystemPrompt\n$answerPrompt');
+        final output = answerUsage.hasTokens && answerUsage.outputTokens > 0
+            ? answerUsage.outputTokens
+            : estimateTokens(accumulatedText);
+        try {
+          await AiUsageLedger.instance.record(
+            provider: settings.provider,
+            model: answerUsageModel,
+            inputTokens: input,
+            outputTokens: output,
+          );
+        } catch (_) {
+          // Usage accounting is best-effort.
+        }
       }
       _debugLog['answer_models_tried'] = triedModels;
       _debugLog['answer_model_used'] = usedModel;
@@ -1076,6 +1110,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
     required String apiKey,
     required String model,
     required int maxTokens,
+    required AiUsageAccumulator usage,
   }) async* {
     switch (provider) {
       case AiProvider.gemini:
@@ -1085,6 +1120,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
           systemPrompt: systemPrompt,
           userPrompt: userPrompt,
           maxTokens: maxTokens,
+          usage: usage,
         );
       case AiProvider.claude:
         yield* _claudeStreamAnswer(
@@ -1094,6 +1130,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
           systemPrompt: systemPrompt,
           userPrompt: userPrompt,
           maxTokens: maxTokens,
+          usage: usage,
         );
       case AiProvider.openai:
       case AiProvider.openrouter:
@@ -1101,12 +1138,14 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
         // OpenRouter and DeepSeek speak the OpenAI chat-completions
         // protocol, so all three share the same streaming code path.
         yield* _openaiStreamAnswer(
+          provider: provider,
           model: model,
           apiKey: apiKey,
           baseUrl: baseUrl.isNotEmpty ? baseUrl : provider.defaultBaseUrl,
           systemPrompt: systemPrompt,
           userPrompt: userPrompt,
           maxTokens: maxTokens,
+          usage: usage,
         );
     }
   }
@@ -1117,6 +1156,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
     required String systemPrompt,
     required String userPrompt,
     required int maxTokens,
+    required AiUsageAccumulator usage,
   }) async* {
     final payload = {
       'system_instruction': {
@@ -1175,6 +1215,9 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
 
         try {
           final json = jsonDecode(data) as Map<String, dynamic>;
+          // Final SSE chunk carries prompt/candidate counts and may have no
+          // candidates, so record usage before filtering empty chunks.
+          usage.addGemini(json['usageMetadata'] as Map<String, dynamic>?);
           final candidates = json['candidates'] as List<dynamic>?;
           if (candidates == null || candidates.isEmpty) continue;
 
@@ -1209,6 +1252,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
     required String systemPrompt,
     required String userPrompt,
     required int maxTokens,
+    required AiUsageAccumulator usage,
   }) async* {
     final payload = {
       'model': model,
@@ -1257,7 +1301,12 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
         try {
           final json = jsonDecode(data) as Map<String, dynamic>;
           final type = json['type'] as String? ?? '';
-          if (type == 'content_block_delta') {
+          if (type == 'message_start') {
+            final message = json['message'] as Map<String, dynamic>?;
+            usage.addClaudeInput(message?['usage'] as Map<String, dynamic>?);
+          } else if (type == 'message_delta') {
+            usage.addClaudeOutput(json['usage'] as Map<String, dynamic>?);
+          } else if (type == 'content_block_delta') {
             final delta = json['delta'] as Map<String, dynamic>?;
             final text = delta?['text'] as String?;
             if (text != null && text.isNotEmpty) yield text;
@@ -1314,24 +1363,43 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
   }
 
   Stream<String> _openaiStreamAnswer({
+    required AiProvider provider,
     required String model,
     required String apiKey,
     required String baseUrl,
     required String systemPrompt,
     required String userPrompt,
     required int maxTokens,
+    required AiUsageAccumulator usage,
   }) async* {
     final messages = <Map<String, dynamic>>[
       {'role': 'system', 'content': systemPrompt},
       {'role': 'user', 'content': userPrompt},
     ];
 
+    String normalize(String value) {
+      var out = value.trim();
+      while (out.endsWith('/')) {
+        out = out.substring(0, out.length - 1);
+      }
+      return out;
+    }
+
+    // Only ask the official endpoints to report usage; custom proxies may
+    // reject the extra request fields, so those fall back to estimates.
+    final isDefaultEndpoint =
+        normalize(baseUrl) == normalize(provider.defaultBaseUrl);
     final payload = {
       'model': model,
       'messages': messages,
       'stream': true,
       'max_tokens': maxTokens,
       'temperature': 0.3,
+      if (isDefaultEndpoint)
+        if (provider == AiProvider.openrouter)
+          'usage': {'include': true}
+        else
+          'stream_options': {'include_usage': true},
     };
 
     final url = _chatCompletionsUri(baseUrl);
@@ -1370,6 +1438,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
 
         try {
           final json = jsonDecode(data) as Map<String, dynamic>;
+          usage.addOpenAi(json['usage'] as Map<String, dynamic>?);
           final choices = json['choices'] as List<dynamic>?;
           if (choices == null || choices.isEmpty) continue;
 
@@ -1396,6 +1465,8 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
 
   String _buildContextBlock(List<Map<String, dynamic>> toolResults) {
     final parts = <String>[];
+    final maxChars = _ref.read(aiQaSettingsProvider).maxToolResultChars;
+    var remainingBudget = ToolResultBudget.defaultTotalChars;
     for (int i = 0; i < toolResults.length; i++) {
       final tr = toolResults[i];
       final toolName = tr['tool'] as String? ?? 'unknown';
@@ -1411,12 +1482,14 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
       } catch (e) {
         resultStr = tr['result'] as String? ?? '';
       }
-      final maxChars = _ref.read(aiQaSettingsProvider).maxToolResultChars;
-      if (maxChars > 0 && resultStr.length > maxChars) {
-        resultStr =
-            '${resultStr.substring(0, maxChars)}\n... (truncated to $maxChars chars)';
-      }
-      parts.add(resultStr);
+      final cap = ToolResultBudget.capFor(
+        remainingBudget: remainingBudget,
+        remainingResults: toolResults.length - i,
+        perResultLimit: maxChars,
+      );
+      final fitted = ToolResultBudget.fit(resultStr, cap);
+      remainingBudget -= fitted.length;
+      parts.add(fitted);
       parts.add('');
     }
     return parts.join('\n');
@@ -1537,8 +1610,7 @@ Format every citation as [book_id:para_id:line_id] so users can click to open th
 
     // Keep the tokens still waiting in the throttle window: stopping must
     // not drop the last fraction of a second of the answer.
-    final String text =
-        _pendingStreamText ?? _ref.read(streamingTextProvider);
+    final String text = _pendingStreamText ?? _ref.read(streamingTextProvider);
     _cancelStreamFlush();
     if (_currentStreamingMessageId != null) {
       _finalizeMessage(text);

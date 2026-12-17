@@ -10,6 +10,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../epitaka_tool_registry.dart';
 import '../mcp_server_provider.dart';
+import 'mcp_connect_sheet.dart';
 
 class McpSettingsTile extends ConsumerWidget {
   const McpSettingsTile({super.key});
@@ -98,6 +99,19 @@ class McpSettingsTile extends ConsumerWidget {
               ),
             ),
           ],
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showMcpConnectSheet(context),
+              icon: const Icon(Icons.link, size: 18),
+              label: const Text('Connect an AI app'),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ),
         ],
       ),
     );

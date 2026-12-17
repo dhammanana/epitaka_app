@@ -90,7 +90,7 @@ jobs:
         run: mkdir -p assets/db
 
       - name: Download macOS core DBs
-        if: inputs.platform == 'both' || inputs.platform == 'macos'
+        if: github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'macos'
         run: |
           set -euo pipefail
           EPITAKA_URL=$(python3 -c "import json;print(json.load(open('assets/translations_manifest.json'))['core']['epitaka']['url'])")
@@ -287,7 +287,7 @@ jobs:
       # pods are left as they are. PRODUCT_BUNDLE_IDENTIFIER is set here
       # because the Xcode projects still carry the older com.dn.epitaka id.
       - name: Build and export iOS
-        if: inputs.platform == 'both' || inputs.platform == 'ios'
+        if: github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'ios'
         run: |
           set -euo pipefail
           flutter build ios --release --config-only \
@@ -352,7 +352,7 @@ jobs:
           [ "$IOS_ENC" = "false" ] || { echo "::error::ITSAppUsesNonExemptEncryption must be false, got '$IOS_ENC'"; exit 1; }
 
       - name: Upload iOS
-        if: inputs.upload && (inputs.platform == 'both' || inputs.platform == 'ios')
+        if: (github.event_name == 'push' || inputs.upload) && (github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'ios')
         env:
           APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
@@ -374,7 +374,7 @@ jobs:
       # certificate, its entitlements and the embedded App Store profile, and
       # the .pkg is signed with the Mac Installer Distribution certificate.
       - name: Build and sign macOS package
-        if: inputs.platform == 'both' || inputs.platform == 'macos'
+        if: github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'macos'
         run: |
           set -euo pipefail
           flutter build macos --release --config-only \
@@ -456,7 +456,7 @@ jobs:
           ls -l build/macos/export
 
       - name: Upload macOS
-        if: inputs.upload && (inputs.platform == 'both' || inputs.platform == 'macos')
+        if: (github.event_name == 'push' || inputs.upload) && (github.event_name == 'push' || inputs.platform == 'both' || inputs.platform == 'macos')
         env:
           APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}

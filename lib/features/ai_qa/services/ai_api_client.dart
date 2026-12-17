@@ -17,7 +17,10 @@ import 'package:http/http.dart' as http;
 import '../../shared/models/ai_provider.dart';
 import '../../shared/models/ai_api_error.dart' as api_err;
 import '../models/ai_qa_models.dart';
+import '../models/ai_usage.dart';
 import 'ai_qa_tool_service.dart';
+import 'ai_usage_ledger.dart';
+import 'tool_result_budget.dart';
 import '../../mcp/epitaka_tool_registry.dart';
 
 /// Gemini default base URL.
@@ -149,6 +152,13 @@ When searching for a Pāli term, ALWAYS strip the final vowel to create a stem t
 - For English search terms, do NOT strip — use the full word as-is.
 - This applies to ALL search tools: search_tipitaka, search_tipitaka_batch, search_by_category, and search_sections.
 
+## Search craft
+- Write Pāli in roman script with proper diacritics (ā, ī, ū, ṃ, ṭ, ḍ, ṇ, ñ, ṅ, ḷ), using the Chaṭṭha Saṅgāyana (CSCD) spelling — for example kheḷa (saliva/phlegm), never kheṭa. When unsure of a rare spelling, prefer the shortest stem you are sure of.
+- Try textual variants: when a Pāli word has common alternative spellings or synonyms, include queries for BOTH (e.g. suka/suva for "parrot"; kapi/makkaṭa/vānara for "monkey").
+- A unique personal name alone is a weak query; pair the name (or part of it) with a related context term (e.g. "paṭācārā udaka").
+- Never repeat a query already tried this session. If results are empty or only generic, pivot to a different synonym, compound, or narrower Nikāya instead of rephrasing lightly.
+- Follow discoveries: when a result shows a specific technical phrase or unusual term that clearly bears on the question, run a follow-up query reusing that exact term. Do not invent combinations that have not appeared in results or your own lexical knowledge.
+
 ## CRITICAL: Referencing suttas and books
 - NEVER use book_id codes (e.g. "An35.2", "SN22.1", "MN1") in search queries — these short-form identifiers are NOT searchable in the RAG index.
 - To search for a specific sutta, use the FULL SUTTA NAME (without the final vowel for Pāli): e.g. for Sabbāsava Sutta, search "sabbāsav" not "An35.2" or "Sabbasav".
@@ -194,6 +204,13 @@ When searching for a Pāli term, ALWAYS strip the final vowel to create a stem t
 - Exception: terms ending in consonants or -i/-u already (e.g. "pāli", "cakkhu") keep the final vowel — only strip -a/-ā endings.
 - For English search terms, do NOT strip — use the full word as-is.
 - This applies to ALL search tools: search_tipitaka, search_tipitaka_batch, search_by_category, and search_sections.
+
+## Search craft
+- Use roman Pāli with proper diacritics (ā, ī, ū, ṃ, ṭ, ḍ, ṇ, ñ, ṅ, ḷ) in the Chaṭṭha Saṅgāyana (CSCD) spelling — e.g. kheḷa, never kheṭa.
+- Try textual variants: include BOTH spellings or synonyms when a Pāli word has common alternatives (e.g. suka/suva for "parrot"; kapi/makkaṭa/vānara for "monkey").
+- Pair a unique personal name with a related context term (e.g. "paṭācārā udaka") rather than searching the name alone.
+- Never repeat a query already tried. If a query returns nothing useful, pivot to a synonym, compound, or narrower Nikāya.
+- Follow discoveries: a specific technical term or phrase seen in the results can anchor a follow-up query; do not invent combinations not grounded in the results or your lexical knowledge.
 
 ## CRITICAL: Referencing suttas and books
 - NEVER use book_id codes (e.g. "An35.2", "SN22.1", "MN1") in search queries — these short-form identifiers are NOT searchable in the RAG index.
@@ -790,6 +807,17 @@ class AiApiClient {
                   'finishReason': message['finish_reason'] ?? 'STOP',
                 },
               ],
+              if (data['usage'] is Map)
+                'usageMetadata': {
+                  'promptTokenCount':
+                      ((data['usage'] as Map)['prompt_tokens'] as num?)
+                          ?.toInt() ??
+                      0,
+                  'candidatesTokenCount':
+                      ((data['usage'] as Map)['completion_tokens'] as num?)
+                          ?.toInt() ??
+                      0,
+                },
             };
             return jsonEncode(adaptedResponse);
           }
@@ -900,6 +928,24 @@ class AiApiClient {
                 'finishReason': data['stop_reason'] ?? 'STOP',
               },
             ],
+            if (data['usage'] is Map)
+              'usageMetadata': {
+                'promptTokenCount':
+                    (((data['usage'] as Map)['input_tokens'] as num?)
+                            ?.toInt() ??
+                        0) +
+                    (((data['usage'] as Map)['cache_read_input_tokens'] as num?)
+                            ?.toInt() ??
+                        0) +
+                    (((data['usage'] as Map)['cache_creation_input_tokens']
+                                as num?)
+                            ?.toInt() ??
+                        0),
+                'candidatesTokenCount':
+                    ((data['usage'] as Map)['output_tokens'] as num?)
+                        ?.toInt() ??
+                    0,
+              },
           };
           return jsonEncode(adaptedResponse);
         } else if (httpResponse.statusCode == 429) {
@@ -1174,6 +1220,7 @@ Future<AiToolLoopResult> runAiToolLoop({
   executeTool,
   void Function(List<ToolCallLog> logs)? onToolUpdate,
   int maxIterations = 8,
+  int totalToolBudgetChars = ToolResultBudget.defaultTotalChars,
   String logTag = 'AI',
   Future<void>? cancelSignal,
 }) async {
@@ -1181,6 +1228,7 @@ Future<AiToolLoopResult> runAiToolLoop({
   final allToolResults = <Map<String, dynamic>>[];
   final toolLogs = <ToolCallLog>[];
   final debugToolSteps = <Map<String, dynamic>>[];
+  var usedToolChars = 0;
 
   bool toolsDone = false;
   int iterations = 0;
@@ -1204,6 +1252,8 @@ Future<AiToolLoopResult> runAiToolLoop({
     if (parsed == null || parsed.isEmpty) {
       throw Exception('Empty response from tool model');
     }
+
+    await _recordToolUsage(settings, toolResponse);
 
     final candidate = parsed[0] as Map<String, dynamic>;
     final content = candidate['content'] as Map<String, dynamic>?;
@@ -1290,10 +1340,17 @@ Future<AiToolLoopResult> runAiToolLoop({
         final resultData = result.success
             ? result.data
             : 'Error: ${result.errorMessage}';
-        final maxChars = settings.maxToolResultChars;
-        final truncatedData = maxChars > 0 && resultData.length > maxChars
-            ? '${resultData.substring(0, maxChars)}\n... (truncated to $maxChars chars)'
-            : resultData;
+        // Fit each result into the run's shared tool-data budget. Whole
+        // array items or the tail of long strings are dropped so the model
+        // still receives valid JSON, with a `_truncated` note at the root.
+        final remainingBudget = totalToolBudgetChars - usedToolChars;
+        final cap = ToolResultBudget.capFor(
+          remainingBudget: remainingBudget,
+          remainingResults: callSpecs.length - i,
+          perResultLimit: settings.maxToolResultChars,
+        );
+        final fittedData = ToolResultBudget.fit(resultData, cap);
+        usedToolChars += fittedData.length;
 
         allToolResults.add({
           'tool': spec.name,
@@ -1307,12 +1364,13 @@ Future<AiToolLoopResult> runAiToolLoop({
           'args': spec.args,
           'result_summary': summary,
           'result_size': resultData.length,
+          'sent_size': fittedData.length,
         });
 
         functionResponses.add({
           'functionResponse': {
             'name': spec.name,
-            'response': {'content': truncatedData},
+            'response': {'content': fittedData},
           },
         });
       }
@@ -1357,4 +1415,28 @@ Future<AiToolLoopResult> runAiToolLoop({
     debugToolSteps: debugToolSteps,
     iterationsUsed: iterations,
   );
+}
+
+/// Record one tool-model response in the usage ledger. The Gemini raw
+/// response carries `usageMetadata` directly; the OpenAI and Claude adapters
+/// add it in the same shape. Best-effort — never break the answer.
+Future<void> _recordToolUsage(
+  AiQaSettings settings,
+  Map<String, dynamic> toolResponse,
+) async {
+  try {
+    final metadata = toolResponse['usageMetadata'];
+    if (metadata is! Map) return;
+    final usage = AiUsageAccumulator()
+      ..addGemini(metadata.cast<String, dynamic>());
+    if (!usage.hasTokens) return;
+    await AiUsageLedger.instance.record(
+      provider: settings.provider,
+      model: settings.toolModel,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+    );
+  } catch (_) {
+    // Accounting is best-effort.
+  }
 }

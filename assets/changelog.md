@@ -1,5 +1,6 @@
-## What's new in version 1.1.17 (build 51)
+## What's new in version 1.2.2 (build 53)
 
+- [Fix] Github cert is not updated in windows leads to faied in the hanshake
 - [Fix] Fix the MDX dictionary card with a fixed min height
 - [Add] Multiple dictionaries, they can be downloaded from the github individually
 - [Fix] TTS - Kannada Pali voice and temp-file playback on iOS/macOS
