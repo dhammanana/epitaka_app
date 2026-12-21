@@ -61,6 +61,10 @@ extension SuttaInfoExtensions on SuttaInfoData {
       ? 'https://suttacentral.express/${scCode!.toLowerCase()}/en/sujato'
       : null;
 
+  String? get scNowLink => _notEmpty(scCode)
+      ? 'https://suttacentral.now/${scCode!.toLowerCase()}/en/sujato'
+      : null;
+
   String? get scVoiceLink => _notEmpty(scCode)
       ? 'https://www.sc-voice.net/#/sutta/${scCode!.toLowerCase()}/en/sujato'
       : null;
