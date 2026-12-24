@@ -228,14 +228,14 @@
         "default": {
           "displayName": "Default",
           "url": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_ru.zip",
-          "size": 82302600,
+          "size": 82302627,
           "dbSize": 334909440,
-          "updated": "2026-11-06",
+          "updated": "2026-12-24",
           "compulsory": false,
-          "checksum": "38049a5e2102ebe4683bcbded4ab616806e110da8596270cb59cf26b781b8aaf",
-          "version": "2026-11-06-38049a5e",
-          "versionedFile": "epitaka_ru_20261106-38049a5e.zip",
-          "versionedUrl": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_ru_20261106-38049a5e.zip"
+          "checksum": "9686b2005d3f8e10d2a8b3daadd2e04b6c116589681ea6b7dfda7853a49f987b",
+          "version": "2026-12-24-9686b200",
+          "versionedFile": "epitaka_ru_20261224-9686b200.zip",
+          "versionedUrl": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_ru_20261224-9686b200.zip"
         }
       }
     },
