@@ -14,14 +14,14 @@
           "displayName": "Default",
           "url": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_en.zip",
           "note": "English translation — used by AI Q&A to search and provide answers",
-          "size": 131160088,
-          "dbSize": 677494784,
-          "updated": "2026-11-10",
+          "size": 131801767,
+          "dbSize": 683143168,
+          "updated": "2026-12-24",
           "compulsory": true,
-          "checksum": "75ac3f3723342f67d64cf3a98a6752d0870697eec2d030a673defc02539f8266",
-          "version": "2026-11-10-75ac3f37",
-          "versionedFile": "epitaka_en_20261110-75ac3f37.zip",
-          "versionedUrl": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_en_20261110-75ac3f37.zip"
+          "checksum": "3332befcddf6f288edf935ee99579537813989390fa40f24a03ed5961ea5c6e9",
+          "version": "2026-12-24-3332befc",
+          "versionedFile": "epitaka_en_20261224-3332befc.zip",
+          "versionedUrl": "https://github.com/dhammanana/epitaka_app/releases/download/latest/epitaka_en_20261224-3332befc.zip"
         }
       }
     },
