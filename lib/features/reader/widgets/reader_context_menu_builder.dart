@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/settings_provider.dart';
+import '../../../core/utils/responsive_breakpoint.dart';
 import '../../../shared/utils/reading_clipboard.dart' show CopyScope;
 import '../../dictionary/providers/dictionary_sheet_open_provider.dart';
 import '../providers/reader_provider.dart';
@@ -16,6 +17,7 @@ import '../providers/reader_selection_notifier.dart';
 import '../providers/reader_tabs_provider.dart';
 import '../services/reader_ai_service.dart';
 import '../services/reader_copy_service.dart';
+import 'reader_ai_sheet.dart';
 
 /// Builds the reader's text-selection context menu and the copy shortcut.
 ///
@@ -67,7 +69,7 @@ class ReaderContextMenuBuilder {
       // the toolbar anchor — the same word lookup the double-tap performs.
       contentHitTestKey: contentHitTestKey,
       onExplainTap: selectedText != null && selectedText.isNotEmpty
-          ? () {
+          ? () async {
               final tab = ref.read(readerTabsProvider).activeTab;
               if (tab == null) return;
               final text =
@@ -79,33 +81,55 @@ class ReaderContextMenuBuilder {
                   '';
               if (text.isEmpty) return;
               final readerState = ref.read(readerDataProvider(tab.bookId));
-              ReaderAiService.stageExplainPrompt(
-                context: context,
+              final prompt = await ReaderAiService.buildExplainPrompt(
                 ref: ref,
                 activeTab: tab,
                 selectedText: text,
                 bookName: readerState.bookName ?? tab.bookId,
                 currentParaId: tab.currentParaId,
               );
+              if (context.mounted) _openAiPrompt(context, ref, prompt);
             }
           : null,
       onSummarizeChapterTap: () {
         final tab = ref.read(readerTabsProvider).activeTab;
         if (tab == null) return;
         final readerState = ref.read(readerDataProvider(tab.bookId));
-        ReaderAiService.stageChapterSummaryPrompt(
-          context: context,
-          ref: ref,
+        final prompt = ReaderAiService.buildChapterSummaryPrompt(
           activeTab: tab,
           readerState: readerState,
         );
+        if (prompt == null) return;
+        _openAiPrompt(context, ref, prompt);
       },
       // Custom AI prompts run against the selected text (see the Context
       // Menu settings screen). {selectedText} is already substituted in
       // by ReaderCopyService — just stage the prompt and open Vīmaṃsā AI.
-      onAiPrompt: (prompt) =>
-          ReaderAiService.stageCustomPrompt(context, ref, prompt),
+      onAiPrompt: (prompt) => _openAiPrompt(context, ref, prompt),
     );
+  }
+
+  static void _openAiPrompt(
+    BuildContext context,
+    WidgetRef ref,
+    String prompt,
+  ) {
+    if (ResponsiveBreakpoint.isDesktop(context)) {
+      final tab = ref.read(readerTabsProvider).activeTab;
+      if (tab != null) {
+        showReaderAiSheet(
+          context: context,
+          ref: ref,
+          activeTab: tab,
+          readerState: ref.read(readerDataProvider(tab.bookId)),
+          initialPrompt: prompt,
+        );
+        return;
+      }
+    }
+    if (context.mounted) {
+      ReaderAiService.stageCustomPrompt(context, ref, prompt);
+    }
   }
 
   /// Ctrl/Cmd+C shortcut handler: copy the current selection.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide ColorSwatch;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,10 +8,12 @@ import '../../../core/models/translation_version.dart';
 import '../../../core/providers/settings_provider.dart';
 import '../../../core/providers/translation_manifest_provider.dart';
 import '../../../core/utils/app_localizations.dart';
+import '../../../core/utils/responsive_breakpoint.dart';
 import '../../../shared/widgets/font_size_adjuster.dart';
 import '../../settings/widgets/color_picker_section.dart'
     show kTranslationTextPresetColors, showColorPickerScreen;
 import '../../settings/widgets/color_swatch.dart' show ColorSwatch;
+import '../../settings/widgets/settings_dialog.dart';
 
 /// A compact popup card shown when tapping the layout toggle button in the
 /// reader bottom toolbar. Displays four layout options (No translation,
@@ -18,6 +22,22 @@ import '../../settings/widgets/color_swatch.dart' show ColorSwatch;
 /// Translations & Downloads settings, and a font-size adjuster below.
 class DisplayLayoutPopup extends ConsumerWidget {
   const DisplayLayoutPopup({super.key});
+
+  void _openSettingsSection(
+    BuildContext context,
+    String route,
+    String categoryId,
+  ) {
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
+    if (ResponsiveBreakpoint.isDesktop(rootContext)) {
+      Navigator.of(context).pop();
+      unawaited(showSettingsDialog(rootContext, categoryId: categoryId));
+      return;
+    }
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.push(route);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,9 +75,7 @@ class DisplayLayoutPopup extends ConsumerWidget {
           final notifier = ref.read(settingsProvider.notifier);
           notifier.setShowPali(true);
           notifier.setShowTranslation(true);
-          notifier.setTranslationDisplayMode(
-            TranslationDisplayMode.lineByLine,
-          );
+          notifier.setTranslationDisplayMode(TranslationDisplayMode.lineByLine);
           Navigator.of(context).pop();
         },
       ),
@@ -73,9 +91,7 @@ class DisplayLayoutPopup extends ConsumerWidget {
           final notifier = ref.read(settingsProvider.notifier);
           notifier.setShowPali(true);
           notifier.setShowTranslation(true);
-          notifier.setTranslationDisplayMode(
-            TranslationDisplayMode.sideBySide,
-          );
+          notifier.setTranslationDisplayMode(TranslationDisplayMode.sideBySide);
           Navigator.of(context).pop();
         },
       ),
@@ -183,13 +199,11 @@ class DisplayLayoutPopup extends ConsumerWidget {
 
               // ── Manage translations & downloads (jump to settings) ───────
               InkWell(
-                onTap: () {
-                  // Capture the router before popping so we don't use a
-                  // deactivated context after the dialog route closes.
-                  final router = GoRouter.of(context);
-                  Navigator.of(context).pop();
-                  router.push('/settings/translation');
-                },
+                onTap: () => _openSettingsSection(
+                  context,
+                  '/settings/translation',
+                  'translations',
+                ),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -243,9 +257,8 @@ class DisplayLayoutPopup extends ConsumerWidget {
                 icon: Icons.unfold_less,
                 title: loc.autoHideToolbar,
                 value: settings.autoHideToolbar,
-                onChanged: (v) => ref
-                    .read(settingsProvider.notifier)
-                    .setAutoHideToolbar(v),
+                onChanged: (v) =>
+                    ref.read(settingsProvider.notifier).setAutoHideToolbar(v),
               ),
 
               // ── Show Inline Commentaries (temporary toggle) ───────────────
@@ -313,11 +326,11 @@ class DisplayLayoutPopup extends ConsumerWidget {
 
               // ── Reading options (alignment, spacing & padding) ──────────
               InkWell(
-                onTap: () {
-                  final router = GoRouter.of(context);
-                  Navigator.of(context).pop();
-                  router.push('/settings/reading');
-                },
+                onTap: () => _openSettingsSection(
+                  context,
+                  '/settings/reading',
+                  'reading',
+                ),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -326,11 +339,7 @@ class DisplayLayoutPopup extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.tune,
-                        size: 20,
-                        color: colors.primary,
-                      ),
+                      Icon(Icons.tune, size: 20, color: colors.primary),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -508,9 +517,7 @@ class _TranslationsSection extends ConsumerWidget {
                   return queue.removeAt(0);
                 }).toList();
 
-                ref
-                    .read(settingsProvider.notifier)
-                    .setTranslationsOrder(full);
+                ref.read(settingsProvider.notifier).setTranslationsOrder(full);
               },
             ),
           ],
@@ -905,9 +912,7 @@ class _LayoutModeSegment extends StatelessWidget {
         mainAxisSize: MainAxisSize.max,
         children: [
           for (final mode in modes) ...[
-            Expanded(
-              child: _LayoutModeSegmentButton(mode: mode),
-            ),
+            Expanded(child: _LayoutModeSegmentButton(mode: mode)),
           ],
         ],
       ),

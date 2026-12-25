@@ -26,6 +26,14 @@ import 'search_result_highlight.dart';
 import 'search_results_navigator.dart';
 import 'search_row_list.dart';
 
+SearchResultLine? _firstMatchLine(SearchResultItem item) {
+  if (item.lines.isEmpty) return null;
+  return item.lines.firstWhere(
+    (l) => l.isMatch,
+    orElse: () => item.lines.first,
+  );
+}
+
 /// The shared results list for a completed [SearchResults] state.
 ///
 /// Used by both the full-page Search screen and the Gavesana AI search
@@ -252,6 +260,8 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
           fuzzy: state.fuzzy,
           regex: state.regex,
           onTap: () => _onResultTap(context, ref, summary, item),
+          onLineTap: (line) =>
+              _onResultTap(context, ref, summary, item, line: line),
           onLongPress: () => _onResultLongPress(context, ref, summary, item),
         );
       case SearchRowKind.loadMore:
@@ -302,22 +312,14 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
     BuildContext context,
     WidgetRef ref,
     BookResultSummary summary,
-    SearchResultItem item,
-  ) {
+    SearchResultItem item, {
+    SearchResultLine? line,
+  }) {
     // Regex mode: the reader highlights the matched pieces, not the pattern.
     final query = item.highlightTerms?.join(' ') ?? widget.state.query;
 
-    // Find the first matching line's lineId for precise line-level jumping
-    final int? initialLineId;
-    if (item.lines.isNotEmpty) {
-      final firstMatchLine = item.lines.firstWhere(
-        (l) => l.isMatch,
-        orElse: () => item.lines.first,
-      );
-      initialLineId = firstMatchLine.lineId;
-    } else {
-      initialLineId = null;
-    }
+    final targetLine = line ?? _firstMatchLine(item);
+    final initialLineId = targetLine?.lineId;
 
     ref
         .read(readerTabsProvider.notifier)
@@ -484,12 +486,7 @@ class _SearchResultsViewState extends ConsumerState<SearchResultsView> {
 
       // The line holding the match — the quickview scrolls here and
       // highlights exactly this line (not the whole paragraph).
-      final firstMatchLine = item.lines.isNotEmpty
-          ? item.lines.firstWhere(
-              (l) => l.isMatch,
-              orElse: () => item.lines.first,
-            )
-          : null;
+      final firstMatchLine = _firstMatchLine(item);
       // Find the snippet line index: prefer the matched line itself so the
       // visible <mark>-highlighted snippet sits on the highlighted line.
       final firstSnippetIndex = firstMatchLine == null
@@ -931,6 +928,7 @@ class SearchResultItemView extends ConsumerWidget {
   final bool regex;
 
   final VoidCallback onTap;
+  final ValueChanged<SearchResultLine>? onLineTap;
   final VoidCallback? onLongPress;
 
   const SearchResultItemView({
@@ -941,6 +939,7 @@ class SearchResultItemView extends ConsumerWidget {
     this.fuzzy = true,
     this.regex = false,
     required this.onTap,
+    this.onLineTap,
     this.onLongPress,
   });
 
@@ -1061,6 +1060,7 @@ class SearchResultItemView extends ConsumerWidget {
                   colors: colors,
                   script: script,
                   paliFont: paliTypo.fontFamily,
+                  onTap: onLineTap == null ? null : () => onLineTap!(line),
                 ),
               ),
             ),
@@ -1092,6 +1092,7 @@ class _LineTile extends StatelessWidget {
   final ColorScheme colors;
   final Script script;
   final ReadingFontFamily paliFont;
+  final VoidCallback? onTap;
 
   const _LineTile({
     required this.line,
@@ -1104,6 +1105,7 @@ class _LineTile extends StatelessWidget {
     required this.colors,
     required this.script,
     required this.paliFont,
+    this.onTap,
   });
 
   @override
@@ -1111,7 +1113,7 @@ class _LineTile extends StatelessWidget {
     final highlightColor = colors.primary.withValues(alpha: 0.25);
 
     final isPhone = ResponsiveBreakpoint.isPhone(context);
-    return Container(
+    final content = Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: isPhone ? 6 : 8, vertical: 3),
       decoration: BoxDecoration(
@@ -1158,6 +1160,12 @@ class _LineTile extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: content,
     );
   }
 

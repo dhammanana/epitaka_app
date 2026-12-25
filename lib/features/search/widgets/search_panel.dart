@@ -364,7 +364,11 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
     _executeSearch();
   }
 
-  void _onResultTap(BookResultSummary summary, SearchResultItem item) {
+  void _onResultTap(
+    BookResultSummary summary,
+    SearchResultItem item, {
+    SearchResultLine? line,
+  }) {
     final currentState = ref.read(searchProvider);
     // Regex mode: the reader highlights the matched pieces, not the pattern.
     final query =
@@ -373,17 +377,15 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
     // The reader highlights with the same rule this search used.
     final fuzzy = currentState is SearchResults ? currentState.fuzzy : true;
 
-    // Find the first matching line's lineId for precise line-level jumping
-    final int? initialLineId;
-    if (item.lines.isNotEmpty) {
-      final firstMatchLine = item.lines.firstWhere(
-        (l) => l.isMatch,
-        orElse: () => item.lines.first,
-      );
-      initialLineId = firstMatchLine.lineId;
-    } else {
-      initialLineId = null;
-    }
+    final targetLine =
+        line ??
+        (item.lines.isEmpty
+            ? null
+            : item.lines.firstWhere(
+                (l) => l.isMatch,
+                orElse: () => item.lines.first,
+              ));
+    final initialLineId = targetLine?.lineId;
 
     ref
         .read(readerTabsProvider.notifier)
@@ -1015,6 +1017,7 @@ class _SearchPanelState extends ConsumerState<SearchPanel> {
           colors: colors,
           query: query,
           onTap: () => _onResultTap(summary, item),
+          onLineTap: (line) => _onResultTap(summary, item, line: line),
         );
       case SearchRowKind.loadMore:
         final summary = row.summary!;
@@ -1201,12 +1204,14 @@ class _ResultItemTile extends ConsumerWidget {
   final ColorScheme colors;
   final String query;
   final VoidCallback onTap;
+  final ValueChanged<SearchResultLine>? onLineTap;
 
   const _ResultItemTile({
     required this.item,
     required this.colors,
     required this.query,
     required this.onTap,
+    this.onLineTap,
   });
 
   @override
@@ -1312,6 +1317,7 @@ class _ResultItemTile extends ConsumerWidget {
                   colors: colors,
                   script: script,
                   paliFont: paliTypo.fontFamily,
+                  onTap: onLineTap == null ? null : () => onLineTap!(line),
                 ),
               ),
             ),
@@ -1339,6 +1345,7 @@ class _PanelLineTile extends StatelessWidget {
   final ColorScheme colors;
   final Script script;
   final ReadingFontFamily paliFont;
+  final VoidCallback? onTap;
 
   const _PanelLineTile({
     required this.line,
@@ -1350,13 +1357,14 @@ class _PanelLineTile extends StatelessWidget {
     required this.colors,
     required this.script,
     required this.paliFont,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final highlightColor = colors.primary.withValues(alpha: 0.25);
 
-    return Container(
+    final content = Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
@@ -1399,6 +1407,12 @@ class _PanelLineTile extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(2),
+      child: content,
     );
   }
 

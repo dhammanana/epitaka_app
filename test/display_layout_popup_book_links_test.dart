@@ -10,6 +10,7 @@ import 'package:epitaka/core/providers/settings_provider.dart';
 import 'package:epitaka/core/providers/translation_manifest_provider.dart';
 import 'package:epitaka/core/utils/app_localizations.dart';
 import 'package:epitaka/features/reader/widgets/display_layout_popup.dart';
+import 'package:epitaka/features/settings/widgets/desktop_settings_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +21,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// directory, which would both hang the test's pumpAndSettle (loading
 /// spinner) and add unexpected checkboxes.
 List<Override> baseOverrides({List<TranslationVersion> versions = const []}) =>
-    [localTranslationVersionsProvider.overrideWith((ref) async => versions)];
+    [
+      localTranslationVersionsProvider.overrideWith((ref) async => versions),
+      mergedTranslationVersionsProvider.overrideWith((ref) async => versions),
+    ];
 
 /// The checkbox in the same row as [label]. Counting checkboxes by type
 /// breaks every time the popup gains another checkbox row.
@@ -352,10 +356,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      checkboxInRow(find.text('Myanmar · မြန်မာ')),
-      findsOneWidget,
-    );
+    expect(checkboxInRow(find.text('Myanmar · မြန်မာ')), findsOneWidget);
     expect(
       checkboxInRow(find.text('Myanmar Nissaya · မြန်မာနိဿယ')),
       findsOneWidget,
@@ -430,5 +431,126 @@ void main() {
     // The new order is persisted to the shared enabledTranslations list,
     // which is the same list the Settings screen reorders.
     expect(notifier.state.enabledTranslations, ['my', 'en']);
+  });
+  testWidgets('desktop translations shortcut opens the settings dialog', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final notifier = SettingsNotifier(null);
+    notifier.state = const AppSettings();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith((ref) => notifier),
+          ...baseOverrides(),
+        ],
+        child: MaterialApp(
+          supportedLocales: AppLocalizationsDelegate.supportedLocales,
+          localizationsDelegates: const [AppLocalizationsDelegate()],
+          theme: ThemeData(
+            useMaterial3: true,
+            splashFactory: InkSplash.splashFactory,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showDialog(
+                    context: context,
+                    barrierColor: Colors.transparent,
+                    builder: (_) => const Align(
+                      alignment: Alignment(0, 0.88),
+                      child: DisplayLayoutPopup(),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final shortcut = find.text('Translations & Downloads');
+    await tester.ensureVisible(shortcut);
+    await tester.tap(shortcut);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DisplayLayoutPopup), findsNothing);
+    final dialog = tester.widget<DesktopSettingsDialog>(
+      find.byType(DesktopSettingsDialog),
+    );
+    expect(dialog.initialId, 'translations');
+  });
+
+  testWidgets('desktop reading options shortcut opens the settings dialog', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final notifier = SettingsNotifier(null);
+    notifier.state = const AppSettings();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith((ref) => notifier),
+          ...baseOverrides(),
+        ],
+        child: MaterialApp(
+          supportedLocales: AppLocalizationsDelegate.supportedLocales,
+          localizationsDelegates: const [AppLocalizationsDelegate()],
+          theme: ThemeData(
+            useMaterial3: true,
+            splashFactory: InkSplash.splashFactory,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showDialog(
+                    context: context,
+                    barrierColor: Colors.transparent,
+                    builder: (_) => const Align(
+                      alignment: Alignment(0, 0.88),
+                      child: DisplayLayoutPopup(),
+                    ),
+                  ),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final shortcut = find.text('Reading Options');
+    await tester.ensureVisible(shortcut);
+    await tester.tap(shortcut);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DisplayLayoutPopup), findsNothing);
+    final dialog = tester.widget<DesktopSettingsDialog>(
+      find.byType(DesktopSettingsDialog),
+    );
+    expect(dialog.initialId, 'reading');
   });
 }

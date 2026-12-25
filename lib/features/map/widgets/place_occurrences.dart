@@ -175,7 +175,7 @@ class _PlaceOccurrencesState extends ConsumerState<PlaceOccurrences> {
     }
   }
 
-  void _openReader(PlaceBookCount book, SearchResultItem item) {
+  void _openReader(PlaceBookCount book, SearchResultItem item, {int? lineId}) {
     ref
         .read(readerTabsProvider.notifier)
         .openTab(
@@ -183,6 +183,7 @@ class _PlaceOccurrencesState extends ConsumerState<PlaceOccurrences> {
             bookId: item.bookId,
             bookName: book.name,
             initialParaId: item.paraId,
+            initialLineId: lineId,
             searchQuery: _query,
             searchQueryFuzzy: false,
           ),
@@ -325,6 +326,8 @@ class _PlaceOccurrencesState extends ConsumerState<PlaceOccurrences> {
                       query: _query,
                       fuzzy: false,
                       onTap: () => _openReader(book, item),
+                      onLineTap: (line) =>
+                          _openReader(book, item, lineId: line.lineId),
                       onLongPress: () => _openPreview(book, item),
                     ),
                   ),

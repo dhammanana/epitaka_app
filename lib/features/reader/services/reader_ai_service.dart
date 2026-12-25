@@ -31,20 +31,14 @@ class ReaderAiService {
     if (context.mounted) context.pushReplacement('/ai-qa');
   }
 
-  /// Stage an "Explain" prompt for [selectedText] and open Vīmaṃsā AI.
-  ///
-  /// Queries the level=10 heading (section title) from the database to give
-  /// the AI section context; the AI uses its get_commentaries tool to fetch
-  /// the relevant commentaries (Aṭṭhakathā and Ṭīkā) for the section.
-  static Future<void> stageExplainPrompt({
-    required BuildContext context,
+  /// Build an "Explain" prompt for [selectedText] with section context.
+  static Future<String> buildExplainPrompt({
     required WidgetRef ref,
     required ReaderTabInfo activeTab,
     required String selectedText,
     required String bookName,
     int? currentParaId,
   }) async {
-    // Query the level=10 heading (section title) from the database
     String headingContext = '';
     if (currentParaId != null) {
       try {
@@ -73,15 +67,31 @@ class ReaderAiService {
     }
 
     final paraIdStr = currentParaId != null ? ' at para_id=$currentParaId' : '';
-    final prompt =
-        'Explain this passage from $bookName (${activeTab.bookId}).\n'
+    return 'Explain this passage from $bookName (${activeTab.bookId}).\n'
         '$headingContext'
         'Use the get_commentaries tool to fetch the relevant '
         'commentaries (Aṭṭhakathā and Ṭīkā) for this section$paraIdStr.\n\n'
         'Focus on explaining the selected text below, using the '
         'broader section context and commentaries as reference:\n\n'
         '$selectedText';
+  }
 
+  /// Stage an "Explain" prompt for [selectedText] and open Vīmaṃsā AI.
+  static Future<void> stageExplainPrompt({
+    required BuildContext context,
+    required WidgetRef ref,
+    required ReaderTabInfo activeTab,
+    required String selectedText,
+    required String bookName,
+    int? currentParaId,
+  }) async {
+    final prompt = await buildExplainPrompt(
+      ref: ref,
+      activeTab: activeTab,
+      selectedText: selectedText,
+      bookName: bookName,
+      currentParaId: currentParaId,
+    );
     if (context.mounted) stageCustomPrompt(context, ref, prompt);
   }
 
@@ -136,26 +146,19 @@ class ReaderAiService {
     }
   }
 
-  /// Stage a "Summarize chapter" prompt for the current section and open
-  /// Vīmaṃsā AI.
-  ///
-  /// Builds the current chapter/section content — from the nearest heading
-  /// at or before [activeTab.currentParaId] up to the next heading (capped
-  /// at 150 paragraphs) — and sends it to the AI.
-  static void stageChapterSummaryPrompt({
-    required BuildContext context,
-    required WidgetRef ref,
+  /// Build a "Summarize chapter" prompt for the current section, or null
+  /// when there is no content to summarize.
+  static String? buildChapterSummaryPrompt({
     required ReaderTabInfo activeTab,
     required ReaderDataState readerState,
   }) {
     final paragraphs = readerState.paragraphs;
-    if (paragraphs.isEmpty) return;
+    if (paragraphs.isEmpty) return null;
 
     final bookName = readerState.bookName ?? activeTab.bookId;
     final currentParaId = activeTab.currentParaId;
-    if (currentParaId == null) return;
+    if (currentParaId == null) return null;
 
-    // Find the section start (nearest heading at or before currentParaId)
     int sectionStart = 0;
     String? headingTitle;
     for (int i = paragraphs.length - 1; i >= 0; i--) {
@@ -167,7 +170,6 @@ class ReaderAiService {
       }
     }
 
-    // Find the section end (next heading after sectionStart)
     int sectionEnd = paragraphs.length;
     for (int i = sectionStart + 1; i < paragraphs.length; i++) {
       if (paragraphs[i].heading != null) {
@@ -176,13 +178,11 @@ class ReaderAiService {
       }
     }
 
-    // Cap at 150 paragraphs to avoid sending too much content
     const int maxParagraphs = 150;
     if (sectionEnd - sectionStart > maxParagraphs) {
       sectionEnd = sectionStart + maxParagraphs;
     }
 
-    // Build the chapter text
     final buf = StringBuffer();
     buf.writeln('Book: $bookName');
     if (headingTitle != null && headingTitle.isNotEmpty) {
@@ -206,12 +206,25 @@ class ReaderAiService {
     }
 
     final chapterText = buf.toString().trim();
-    if (chapterText.isEmpty) return;
+    if (chapterText.isEmpty) return null;
 
-    final prompt =
-        'Please summarize this chapter from $bookName. '
+    return 'Please summarize this chapter from $bookName. '
         'Include the key teachings, main points, and structure:\n\n$chapterText';
+  }
 
+  /// Stage a "Summarize chapter" prompt for the current section and open
+  /// Vīmaṃsā AI.
+  static void stageChapterSummaryPrompt({
+    required BuildContext context,
+    required WidgetRef ref,
+    required ReaderTabInfo activeTab,
+    required ReaderDataState readerState,
+  }) {
+    final prompt = buildChapterSummaryPrompt(
+      activeTab: activeTab,
+      readerState: readerState,
+    );
+    if (prompt == null) return;
     stageCustomPrompt(context, ref, prompt);
   }
 }

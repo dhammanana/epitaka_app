@@ -46,7 +46,11 @@ void showReaderAiSheet({
   required WidgetRef ref,
   required ReaderTabInfo activeTab,
   required ReaderDataState readerState,
+  String? initialPrompt,
 }) {
+  if (initialPrompt != null && initialPrompt.isNotEmpty) {
+    ref.read(aiQaInitialPromptProvider.notifier).state = initialPrompt;
+  }
   final bookName = readerState.bookName ?? activeTab.bookId;
   final section = ReaderAiService.getCurrentSectionInfo(
     readerState: readerState,
