@@ -1028,4 +1028,60 @@ const Map<String, String> lo = {
       'ການຕັ້ງຄ່າ → ປຸ່ມລັດແປ້ນພິມ.',
   'Updates — ePitaka checks for new versions and offers to download them.':
       'ການອັບເດດ — ePitaka ຈະກວດເວີຊັນໃໝ່ ແລະ ສະເໜີໃຫ້ດາວໂຫຼດ.',
+
+  // Community: suggestions and chat
+  'Suggest correction': 'ສະເໜີການແກ້ໄຂ',
+  'Send a better translation to the reviewers':
+      'ສົ່ງຄຳແປທີ່ດີກວ່າໃຫ້ຜູ້ກວດ',
+  'Your translation': 'ຄຳແປຂອງທ່ານ',
+  'Wrong meaning': 'ຄວາມໝາຍຜິດ',
+  'Better term': 'ຄຳທີ່ດີກວ່າ',
+  'Typo or grammar': 'ສະກົດ ຫຼື ໄວຍາກອນ',
+  'Missing text': 'ຂໍ້ຄວາມຂາດ',
+  'Note for the reviewer (optional)': 'ໝາຍເຫດເຖິງຜູ້ກວດ (ບໍ່ບັງຄັບ)',
+  'Sign in to send it. Your name is shown to the reviewers.':
+      'ເຂົ້າສູ່ລະບົບເພື່ອສົ່ງ ຜູ້ກວດຈະເຫັນຊື່ຂອງທ່ານ',
+  'Thank you! Your suggestion was sent.': 'ຂອບໃຈ! ສົ່ງຂໍ້ສະເໜີແລ້ວ',
+  'No connection. Your suggestion will be sent later.':
+      'ບໍ່ມີການເຊື່ອມຕໍ່ ຈະສົ່ງຂໍ້ສະເໜີພາຍຫຼັງ',
+  'Please sign in again.': 'ກະລຸນາເຂົ້າສູ່ລະບົບອີກຄັ້ງ',
+  'The suggestion could not be sent.': 'ສົ່ງຂໍ້ສະເໜີບໍ່ສຳເລັດ',
+  'This line has no translation.': 'ແຖວນີ້ບໍ່ມີຄຳແປ',
+  'Send': 'ສົ່ງ',
+  'Community chat': 'ແຊັດຊຸມຊົນ',
+  'Talk about translation and practice':
+      'ສົນທະນາເລື່ອງການແປ ແລະ ການປະຕິບັດ',
+  'Choose a group': 'ເລືອກກຸ່ມ',
+  'No messages yet': 'ຍັງບໍ່ມີຂໍ້ຄວາມ',
+  'Write a message': 'ຂຽນຂໍ້ຄວາມ',
+  'Reply': 'ຕອບ',
+  'Edit message': 'ແກ້ໄຂຂໍ້ຄວາມ',
+  'edited': 'ແກ້ໄຂແລ້ວ',
+  'Delete this message?': 'ລຶບຂໍ້ຄວາມນີ້ບໍ?',
+  'Report': 'ລາຍງານ',
+  'What is wrong with this message?': 'ຂໍ້ຄວາມນີ້ມີບັນຫາຫຍັງ?',
+  'Thank you. A moderator will look at it.': 'ຂອບໃຈ ຜູ້ດູແລຈະກວດເບິ່ງ',
+  'Block this person': 'ບລັອກຄົນນີ້',
+  'Blocked. You can undo this in the chat settings.':
+      'ບລັອກແລ້ວ ຍົກເລີກໄດ້ໃນການຕັ້ງຄ່າແຊັດ',
+  'Blocked people': 'ຄົນທີ່ຖືກບລັອກ',
+  'Unblock': 'ຍົກເລີກບລັອກ',
+  'Chat settings': 'ການຕັ້ງຄ່າແຊັດ',
+  'Name shown in the chat': 'ຊື່ທີ່ສະແດງໃນແຊັດ',
+  'Sign in to write. Please be kind: no spam and nothing offensive.':
+      'ເຂົ້າສູ່ລະບົບເພື່ອຂຽນ ກະລຸນາສຸພາບ ບໍ່ສົ່ງສະແປມ ຫຼື ຂໍ້ຄວາມຫຍາບຄາຍ',
+  'Only moderators can write here.': 'ສະເພາະຜູ້ດູແລຂຽນບ່ອນນີ້ໄດ້',
+  'Hidden until a moderator has looked at it':
+      'ເຊື່ອງໄວ້ຈົນກວ່າຜູ້ດູແລຈະກວດ',
+  'Message removed': 'ຂໍ້ຄວາມຖືກລຶບແລ້ວ',
+  'The chat cannot be reached right now.': 'ເຊື່ອມຕໍ່ແຊັດບໍ່ໄດ້ໃນຂະນະນີ້',
+  'Delete account': 'ລຶບບັນຊີ',
+  'Delete account?': 'ລຶບບັນຊີບໍ?',
+  'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.':
+      'ບັນຊີ ບັນທຶກທີ່ຊິງຄ໌ ແລະ ຂໍ້ຄວາມແຊັດຂອງທ່ານຈະຖືກລຶບຖາວອນ ບັນທຶກໃນເຄື່ອງນີ້ຍັງຢູ່',
+  'Your account was deleted.': 'ລຶບບັນຊີຂອງທ່ານແລ້ວ',
+  'The account could not be deleted. Please try again.':
+      'ລຶບບັນຊີບໍ່ສຳເລັດ ກະລຸນາລອງໃໝ່',
+  'Other': 'ອື່ນໆ',
+  'Try again': 'ລອງໃໝ່',
 };

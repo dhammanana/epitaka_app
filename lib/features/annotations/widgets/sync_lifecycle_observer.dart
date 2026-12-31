@@ -10,11 +10,13 @@
 // dashboard or on another device always show up shortly after the app is
 // opened again.
 
+import 'dart:async';
 import 'dart:developer' as developer;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../community/services/suggestion_service.dart';
 import '../providers/annotations_provider.dart';
 
 class SyncLifecycleObserver extends ConsumerStatefulWidget {
@@ -33,6 +35,7 @@ class _SyncLifecycleObserverState extends ConsumerState<SyncLifecycleObserver>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(SuggestionService.instance.flush());
     // Force the sync provider into existence right away (it also wires the
     // auth listener that pulls + subscribes on sign-in). Unawaited on
     // purpose: everything it does is background and offline-safe.
@@ -63,6 +66,7 @@ class _SyncLifecycleObserverState extends ConsumerState<SyncLifecycleObserver>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    unawaited(SuggestionService.instance.flush());
     ref
         .read(annotationSyncProvider.future)
         .then((sync) {

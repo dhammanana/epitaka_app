@@ -41,6 +41,7 @@ import '../utils/reader_quote_utils.dart'
     show buildCitationFromTemplate, firstAvailablePageNumbers;
 import '../utils/reader_word_hit_test.dart'
     show cleanTranslationWord, selectWordAt;
+import '../../community/widgets/suggest_correction_dialog.dart';
 import '../widgets/commentary_level_buttons.dart' show showFamilyBesideMenu;
 import '../widgets/reader_context_menu.dart'
     show ContextMenuButton, FullWidthSelectionToolbar;
@@ -579,6 +580,29 @@ class ReaderCopyService {
             } finally {
               selectableRegionState.clearSelection();
             }
+          },
+          colors: colors,
+        );
+      case ContextMenuBuiltins.suggestCorrection:
+        // ── Send a better translation of the current line for review ──
+        return ContextMenuButton(
+          icon: Icons.rate_review_outlined,
+          label: loc.t('Suggest correction'),
+          onTap: () {
+            final settings = ref.read(settingsProvider);
+            final visible = settings.visibleTranslationLangs;
+            if (currentParaId != null && currentLineId != null) {
+              showSuggestCorrectionDialog(
+                context,
+                langs: visible.isEmpty
+                    ? [settings.primaryTranslationLang]
+                    : visible.toSet().toList(),
+                bookId: bookId,
+                paraId: currentParaId,
+                lineId: currentLineId,
+              );
+            }
+            selectableRegionState.clearSelection();
           },
           colors: colors,
         );

@@ -1021,4 +1021,59 @@ const Map<String, String> th = {
       'การตั้งค่า → ปุ่มลัดแป้นพิมพ์.',
   'Updates — ePitaka checks for new versions and offers to download them.':
       'อัปเดต — ePitaka ตรวจเวอร์ชันใหม่และเสนอให้ดาวน์โหลด.',
+
+  // Community: suggestions and chat
+  'Suggest correction': 'เสนอคำแก้ไข',
+  'Send a better translation to the reviewers':
+      'ส่งคำแปลที่ดีกว่าให้ผู้ตรวจ',
+  'Your translation': 'คำแปลของคุณ',
+  'Wrong meaning': 'ความหมายผิด',
+  'Better term': 'คำที่ดีกว่า',
+  'Typo or grammar': 'สะกดหรือไวยากรณ์',
+  'Missing text': 'ข้อความขาดหาย',
+  'Note for the reviewer (optional)': 'หมายเหตุถึงผู้ตรวจ (ไม่บังคับ)',
+  'Sign in to send it. Your name is shown to the reviewers.':
+      'เข้าสู่ระบบเพื่อส่ง ผู้ตรวจจะเห็นชื่อของคุณ',
+  'Thank you! Your suggestion was sent.': 'ขอบคุณ! ส่งข้อเสนอแล้ว',
+  'No connection. Your suggestion will be sent later.':
+      'ไม่มีการเชื่อมต่อ จะส่งข้อเสนอภายหลัง',
+  'Please sign in again.': 'โปรดเข้าสู่ระบบอีกครั้ง',
+  'The suggestion could not be sent.': 'ส่งข้อเสนอไม่สำเร็จ',
+  'This line has no translation.': 'บรรทัดนี้ไม่มีคำแปล',
+  'Send': 'ส่ง',
+  'Community chat': 'แชทชุมชน',
+  'Talk about translation and practice': 'พูดคุยเรื่องการแปลและการปฏิบัติ',
+  'Choose a group': 'เลือกกลุ่ม',
+  'No messages yet': 'ยังไม่มีข้อความ',
+  'Write a message': 'เขียนข้อความ',
+  'Reply': 'ตอบกลับ',
+  'Edit message': 'แก้ไขข้อความ',
+  'edited': 'แก้ไขแล้ว',
+  'Delete this message?': 'ลบข้อความนี้หรือไม่',
+  'Report': 'รายงาน',
+  'What is wrong with this message?': 'ข้อความนี้มีปัญหาอะไร',
+  'Thank you. A moderator will look at it.': 'ขอบคุณ ผู้ดูแลจะตรวจสอบ',
+  'Block this person': 'บล็อกคนนี้',
+  'Blocked. You can undo this in the chat settings.':
+      'บล็อกแล้ว ยกเลิกได้ในการตั้งค่าแชท',
+  'Blocked people': 'คนที่บล็อก',
+  'Unblock': 'เลิกบล็อก',
+  'Chat settings': 'การตั้งค่าแชท',
+  'Name shown in the chat': 'ชื่อที่แสดงในแชท',
+  'Sign in to write. Please be kind: no spam and nothing offensive.':
+      'เข้าสู่ระบบเพื่อเขียน โปรดสุภาพ ไม่ส่งสแปมหรือข้อความหยาบคาย',
+  'Only moderators can write here.': 'เฉพาะผู้ดูแลเขียนที่นี่ได้',
+  'Hidden until a moderator has looked at it':
+      'ซ่อนไว้จนกว่าผู้ดูแลจะตรวจสอบ',
+  'Message removed': 'ข้อความถูกลบแล้ว',
+  'The chat cannot be reached right now.': 'เชื่อมต่อแชทไม่ได้ในขณะนี้',
+  'Delete account': 'ลบบัญชี',
+  'Delete account?': 'ลบบัญชีหรือไม่',
+  'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.':
+      'บัญชี บันทึกที่ซิงค์ และข้อความแชทของคุณจะถูกลบถาวร บันทึกในเครื่องนี้ยังอยู่',
+  'Your account was deleted.': 'ลบบัญชีของคุณแล้ว',
+  'The account could not be deleted. Please try again.':
+      'ลบบัญชีไม่สำเร็จ โปรดลองอีกครั้ง',
+  'Other': 'อื่น ๆ',
+  'Try again': 'ลองอีกครั้ง',
 };

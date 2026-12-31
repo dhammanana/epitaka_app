@@ -26,6 +26,7 @@ import '../features/settings/screens/toolbar_settings_screen.dart';
 import '../features/translator/screens/translator_run_screen.dart';
 import '../features/translator/screens/translator_settings_screen.dart';
 import '../features/settings/screens/tts_replacements_screen.dart';
+import '../features/community/screens/chat_screen.dart';
 import '../features/contents/screens/contents_screen.dart';
 import '../features/outline/screens/outline_screen.dart';
 import '../core/utils/platform_info.dart';
@@ -71,6 +72,7 @@ class AppRoutes {
   static String mapPlaceAt(String slug) =>
       '/map/place/${Uri.encodeComponent(slug)}';
   static const featureGuide = '/guide';
+  static const community = '/community';
 }
 
 /// Whether the library route should be replaced by the reader shell on a
@@ -255,6 +257,11 @@ GoRouter buildRouter({GlobalKey<NavigatorState>? navigatorKey}) {
           final threadId = state.uri.queryParameters['thread'];
           return VimamsaScreen(initialThreadId: threadId);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.community,
+        name: 'community',
+        builder: (context, state) => const ChatScreen(),
       ),
       GoRoute(
         path: AppRoutes.featureGuide,

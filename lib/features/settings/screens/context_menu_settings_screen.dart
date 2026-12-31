@@ -571,6 +571,12 @@ class _ActionRow extends StatelessWidget {
         return (Icons.notes, loc.summarizeChapter, loc.summarizeChapterDesc);
       case ContextMenuBuiltins.share:
         return (Icons.share, loc.share, loc.shareDesc);
+      case ContextMenuBuiltins.suggestCorrection:
+        return (
+          Icons.rate_review_outlined,
+          loc.t('Suggest correction'),
+          loc.t('Send a better translation to the reviewers'),
+        );
       case ContextMenuBuiltins.showBeside:
         return (
           Icons.view_week_outlined,

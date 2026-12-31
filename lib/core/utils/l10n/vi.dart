@@ -1115,4 +1115,64 @@ const Map<String, String> vi = {
 
   'User': 'Người dùng',
   'Assistant': 'Trợ lý',
+
+  // Community: suggestions and chat
+  'Suggest correction': 'Đề xuất sửa',
+  'Send a better translation to the reviewers':
+      'Gửi bản dịch tốt hơn cho người duyệt',
+  'Your translation': 'Bản dịch của bạn',
+  'Wrong meaning': 'Sai nghĩa',
+  'Better term': 'Từ hay hơn',
+  'Typo or grammar': 'Lỗi chính tả, ngữ pháp',
+  'Missing text': 'Thiếu chữ',
+  'Note for the reviewer (optional)':
+      'Ghi chú cho người duyệt (không bắt buộc)',
+  'Sign in to send it. Your name is shown to the reviewers.':
+      'Đăng nhập để gửi. Người duyệt sẽ thấy tên của bạn.',
+  'Thank you! Your suggestion was sent.':
+      'Cảm ơn bạn! Đề xuất đã được gửi.',
+  'No connection. Your suggestion will be sent later.':
+      'Không có mạng. Đề xuất sẽ được gửi sau.',
+  'Please sign in again.': 'Vui lòng đăng nhập lại.',
+  'The suggestion could not be sent.': 'Không gửi được đề xuất.',
+  'This line has no translation.': 'Dòng này chưa có bản dịch.',
+  'Send': 'Gửi',
+  'Community chat': 'Trò chuyện cộng đồng',
+  'Talk about translation and practice': 'Bàn về dịch thuật và tu tập',
+  'Choose a group': 'Chọn một nhóm',
+  'No messages yet': 'Chưa có tin nhắn',
+  'Write a message': 'Viết tin nhắn',
+  'Reply': 'Trả lời',
+  'Edit message': 'Sửa tin nhắn',
+  'edited': 'đã sửa',
+  'Delete this message?': 'Xóa tin nhắn này?',
+  'Report': 'Báo cáo',
+  'What is wrong with this message?': 'Tin nhắn này có vấn đề gì?',
+  'Thank you. A moderator will look at it.':
+      'Cảm ơn. Người điều hành sẽ xem xét.',
+  'Block this person': 'Chặn người này',
+  'Blocked. You can undo this in the chat settings.':
+      'Đã chặn. Bạn có thể bỏ chặn trong cài đặt trò chuyện.',
+  'Blocked people': 'Người bị chặn',
+  'Unblock': 'Bỏ chặn',
+  'Chat settings': 'Cài đặt trò chuyện',
+  'Name shown in the chat': 'Tên hiển thị khi trò chuyện',
+  'Sign in to write. Please be kind: no spam and nothing offensive.':
+      'Đăng nhập để viết. Xin hãy tử tế: không spam, không xúc phạm.',
+  'Only moderators can write here.':
+      'Chỉ người điều hành được viết ở đây.',
+  'Hidden until a moderator has looked at it':
+      'Đã ẩn cho đến khi người điều hành xem xét',
+  'Message removed': 'Tin nhắn đã bị xóa',
+  'The chat cannot be reached right now.':
+      'Hiện không thể kết nối trò chuyện.',
+  'Delete account': 'Xóa tài khoản',
+  'Delete account?': 'Xóa tài khoản?',
+  'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.':
+      'Tài khoản, ghi chú đã đồng bộ và tin nhắn của bạn sẽ bị xóa vĩnh viễn. Ghi chú trên thiết bị này vẫn còn.',
+  'Your account was deleted.': 'Tài khoản của bạn đã được xóa.',
+  'The account could not be deleted. Please try again.':
+      'Không xóa được tài khoản. Vui lòng thử lại.',
+  'Other': 'Khác',
+  'Try again': 'Thử lại',
 };

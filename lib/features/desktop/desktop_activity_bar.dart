@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/utils/app_localizations.dart';
+import '../../router/app_router.dart' show AppRoutes;
 import '../../shared/providers/side_panel_provider.dart';
 import '../../shared/utils/app_shortcuts.dart';
 import '../sutta_jump/widgets/go_to_sutta_dialog.dart';
@@ -117,6 +119,13 @@ class DesktopActivityBar extends StatelessWidget {
         Icons.translate,
         Icons.translate,
         loc.t('Translation Builder'),
+      ),
+      _ActivityItem(
+        null,
+        Icons.forum_outlined,
+        Icons.forum_outlined,
+        loc.t('Community chat'),
+        onTap: () => context.push(AppRoutes.community),
       ),
     ];
 

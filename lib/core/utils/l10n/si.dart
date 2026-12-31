@@ -1059,4 +1059,63 @@ const Map<String, String> si = {
   'Updates — ePitaka checks for new versions and offers to download them.':
       'යාවත්කාලීන — ePitaka නව අනුවාද පරීක්ෂා කර බාගැනීමට '
       'යෝජනා කරයි.',
+
+  // Community: suggestions and chat
+  'Suggest correction': 'නිවැරදි කිරීමක් යෝජනා කරන්න',
+  'Send a better translation to the reviewers':
+      'වඩා හොඳ පරිවර්තනයක් සමාලෝචකයන්ට යවන්න',
+  'Your translation': 'ඔබේ පරිවර්තනය',
+  'Wrong meaning': 'වැරදි අර්ථය',
+  'Better term': 'වඩා හොඳ යෙදුම',
+  'Typo or grammar': 'අකුරු හෝ ව්‍යාකරණ',
+  'Missing text': 'අතපසු වූ පාඨ',
+  'Note for the reviewer (optional)':
+      'සමාලෝචකයාට සටහනක් (අත්‍යවශ්‍ය නොවේ)',
+  'Sign in to send it. Your name is shown to the reviewers.':
+      'යැවීමට පුරනය වන්න. ඔබේ නම සමාලෝචකයන්ට පෙනේ.',
+  'Thank you! Your suggestion was sent.': 'ස්තූතියි! ඔබේ යෝජනාව යවන ලදී.',
+  'No connection. Your suggestion will be sent later.':
+      'සම්බන්ධතාවක් නැත. ඔබේ යෝජනාව පසුව යවනු ලැබේ.',
+  'Please sign in again.': 'කරුණාකර නැවත පුරනය වන්න.',
+  'The suggestion could not be sent.': 'යෝජනාව යැවිය නොහැකි විය.',
+  'This line has no translation.': 'මෙම පේළියට පරිවර්තනයක් නැත.',
+  'Send': 'යවන්න',
+  'Community chat': 'ප්‍රජා කතාබහ',
+  'Talk about translation and practice':
+      'පරිවර්තනය සහ භාවනාව ගැන කතා කරන්න',
+  'Choose a group': 'කණ්ඩායමක් තෝරන්න',
+  'No messages yet': 'තවම පණිවිඩ නැත',
+  'Write a message': 'පණිවිඩයක් ලියන්න',
+  'Reply': 'පිළිතුරු දෙන්න',
+  'Edit message': 'පණිවිඩය සංස්කරණය',
+  'edited': 'සංස්කරණය කළ',
+  'Delete this message?': 'මෙම පණිවිඩය මකන්නද?',
+  'Report': 'වාර්තා කරන්න',
+  'What is wrong with this message?': 'මෙම පණිවිඩයේ වැරැද්ද කුමක්ද?',
+  'Thank you. A moderator will look at it.':
+      'ස්තූතියි. පරිපාලකයෙක් එය බලනු ඇත.',
+  'Block this person': 'මෙම පුද්ගලයා අවහිර කරන්න',
+  'Blocked. You can undo this in the chat settings.':
+      'අවහිර කළා. කතාබහ සැකසුම් තුළ මෙය ආපසු හැරවිය හැක.',
+  'Blocked people': 'අවහිර කළ අය',
+  'Unblock': 'අවහිරය ඉවත් කරන්න',
+  'Chat settings': 'කතාබහ සැකසුම්',
+  'Name shown in the chat': 'කතාබහේ පෙන්වන නම',
+  'Sign in to write. Please be kind: no spam and nothing offensive.':
+      'ලිවීමට පුරනය වන්න. කාරුණික වන්න: අයාචිත හෝ අපහාසාත්මක දේ එපා.',
+  'Only moderators can write here.': 'මෙහි ලිවිය හැක්කේ පරිපාලකයන්ට පමණි.',
+  'Hidden until a moderator has looked at it':
+      'පරිපාලකයෙක් බලන තුරු සඟවා ඇත',
+  'Message removed': 'පණිවිඩය ඉවත් කළා',
+  'The chat cannot be reached right now.':
+      'දැන් කතාබහට සම්බන්ධ විය නොහැක.',
+  'Delete account': 'ගිණුම මකන්න',
+  'Delete account?': 'ගිණුම මකන්නද?',
+  'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.':
+      'ඔබේ ගිණුම, සමමුහුර්ත සටහන් සහ කතාබහ පණිවිඩ සදහටම මැකේ. මෙම උපාංගයේ සටහන් පවතී.',
+  'Your account was deleted.': 'ඔබේ ගිණුම මකා ඇත.',
+  'The account could not be deleted. Please try again.':
+      'ගිණුම මැකිය නොහැකි විය. නැවත උත්සාහ කරන්න.',
+  'Other': 'වෙනත්',
+  'Try again': 'නැවත උත්සාහ කරන්න',
 };

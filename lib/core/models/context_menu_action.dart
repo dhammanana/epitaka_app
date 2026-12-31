@@ -47,6 +47,8 @@ class ContextMenuBuiltins {
   static const share = 'share';
   static const editLineInfo =
       'editLineInfo'; // edit the line's translation remark
+  static const suggestCorrection =
+      'suggestCorrection'; // send a better translation to the reviewers
   static const showBeside =
       'showBeside'; // the matching mūla / aṭṭhakathā / ṭīkā as a column
 
@@ -64,6 +66,7 @@ class ContextMenuBuiltins {
     explain,
     summarizeChapter,
     share,
+    suggestCorrection,
     editLineInfo,
     showBeside,
   ];

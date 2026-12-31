@@ -1065,4 +1065,65 @@ const Map<String, String> my = {
   'Updates — ePitaka checks for new versions and offers to download them.':
       'မွမ်းမံမှုများ — ePitaka က ဗားရှင်းအသစ် စစ်ဆေး၍ '
       'ဒေါင်းလုဒ်လုပ်ရန် ကမ်းလှမ်းသည်။',
+
+  // Community: suggestions and chat
+  'Suggest correction': 'ပြင်ဆင်ချက် အကြံပြုရန်',
+  'Send a better translation to the reviewers':
+      'ပိုကောင်းသော ဘာသာပြန်ကို စစ်ဆေးသူများထံ ပို့ရန်',
+  'Your translation': 'သင့်ဘာသာပြန်',
+  'Wrong meaning': 'အဓိပ္ပာယ် မှား',
+  'Better term': 'ပိုကောင်းသော စကားလုံး',
+  'Typo or grammar': 'စာလုံးပေါင်း၊ သဒ္ဒါ',
+  'Missing text': 'စာသား ကျန်နေ',
+  'Note for the reviewer (optional)':
+      'စစ်ဆေးသူအတွက် မှတ်ချက် (မဖြည့်လည်းရ)',
+  'Sign in to send it. Your name is shown to the reviewers.':
+      'ပို့ရန် အကောင့်ဝင်ပါ။ စစ်ဆေးသူများက သင့်အမည်ကို မြင်ရမည်။',
+  'Thank you! Your suggestion was sent.':
+      'ကျေးဇူးတင်ပါသည်။ အကြံပြုချက် ပို့ပြီးပါပြီ။',
+  'No connection. Your suggestion will be sent later.':
+      'အင်တာနက် မရှိပါ။ အကြံပြုချက်ကို နောက်မှ ပို့ပါမည်။',
+  'Please sign in again.': 'ကျေးဇူးပြု၍ အကောင့် ပြန်ဝင်ပါ။',
+  'The suggestion could not be sent.': 'အကြံပြုချက်ကို မပို့နိုင်ပါ။',
+  'This line has no translation.': 'ဤစာကြောင်းတွင် ဘာသာပြန် မရှိပါ။',
+  'Send': 'ပို့ရန်',
+  'Community chat': 'အသိုင်းအဝိုင်း စကားဝိုင်း',
+  'Talk about translation and practice':
+      'ဘာသာပြန်ခြင်းနှင့် ကျင့်စဉ် ဆွေးနွေးရန်',
+  'Choose a group': 'အုပ်စု ရွေးပါ',
+  'No messages yet': 'စာ မရှိသေးပါ',
+  'Write a message': 'စာရေးပါ',
+  'Reply': 'ပြန်စာ',
+  'Edit message': 'စာ ပြင်ရန်',
+  'edited': 'ပြင်ပြီး',
+  'Delete this message?': 'ဤစာကို ဖျက်မလား။',
+  'Report': 'တိုင်ကြားရန်',
+  'What is wrong with this message?': 'ဤစာတွင် ဘာမှားနေသနည်း။',
+  'Thank you. A moderator will look at it.':
+      'ကျေးဇူးတင်ပါသည်။ ကြီးကြပ်သူက ကြည့်ပါမည်။',
+  'Block this person': 'ဤသူကို ပိတ်ရန်',
+  'Blocked. You can undo this in the chat settings.':
+      'ပိတ်ပြီးပါပြီ။ စကားဝိုင်း ဆက်တင်တွင် ပြန်ဖွင့်နိုင်သည်။',
+  'Blocked people': 'ပိတ်ထားသူများ',
+  'Unblock': 'ပြန်ဖွင့်ရန်',
+  'Chat settings': 'စကားဝိုင်း ဆက်တင်',
+  'Name shown in the chat': 'စကားဝိုင်းတွင် ပြမည့်အမည်',
+  'Sign in to write. Please be kind: no spam and nothing offensive.':
+      'ရေးရန် အကောင့်ဝင်ပါ။ ယဉ်ကျေးစွာ ရေးပါ၊ စပမ်းနှင့် ရိုင်းစိုင်းသောစာ မရေးပါနှင့်။',
+  'Only moderators can write here.':
+      'ကြီးကြပ်သူများသာ ဤနေရာတွင် ရေးနိုင်သည်။',
+  'Hidden until a moderator has looked at it':
+      'ကြီးကြပ်သူ မကြည့်မချင်း ဖျောက်ထားသည်',
+  'Message removed': 'စာကို ဖယ်ရှားပြီး',
+  'The chat cannot be reached right now.':
+      'စကားဝိုင်းကို ယခု မဆက်သွယ်နိုင်ပါ။',
+  'Delete account': 'အကောင့် ဖျက်ရန်',
+  'Delete account?': 'အကောင့် ဖျက်မလား။',
+  'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.':
+      'သင့်အကောင့်၊ ချိန်ကိုက်ထားသော မှတ်စုများနှင့် စာများကို အပြီးဖျက်ပါမည်။ ဤစက်ရှိ မှတ်စုများ ကျန်ပါမည်။',
+  'Your account was deleted.': 'သင့်အကောင့်ကို ဖျက်ပြီးပါပြီ။',
+  'The account could not be deleted. Please try again.':
+      'အကောင့်ကို မဖျက်နိုင်ပါ။ ထပ်ကြိုးစားပါ။',
+  'Other': 'အခြား',
+  'Try again': 'ထပ်ကြိုးစားပါ',
 };

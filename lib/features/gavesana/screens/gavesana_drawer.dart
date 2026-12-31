@@ -160,6 +160,16 @@ class _MainDrawerState extends ConsumerState<MainDrawer> {
                       _closeAndGo(context, '/annotations?fromDrawer=true'),
                   selected: _isRouteActive(context, '/annotations'),
                 ),
+                _DrawerItem(
+                  icon: Icons.forum_outlined,
+                  title: loc.t('Community chat'),
+                  subtitle: loc.t('Talk about translation and practice'),
+                  onTap: () {
+                    Navigator.of(context).pop(); // close drawer
+                    context.push(AppRoutes.community);
+                  },
+                  selected: _isRouteActive(context, AppRoutes.community),
+                ),
 
                 _DrawerDivider(colors: colors),
 

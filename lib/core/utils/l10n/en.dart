@@ -1319,4 +1319,63 @@ const Map<String, String> en = {
 
   'User': 'User',
   'Assistant': 'Assistant',
+
+  // Community: suggestions and chat
+  'Suggest correction': 'Suggest correction',
+  'Send a better translation to the reviewers':
+      'Send a better translation to the reviewers',
+  'Your translation': 'Your translation',
+  'Wrong meaning': 'Wrong meaning',
+  'Better term': 'Better term',
+  'Typo or grammar': 'Typo or grammar',
+  'Missing text': 'Missing text',
+  'Note for the reviewer (optional)': 'Note for the reviewer (optional)',
+  'Sign in to send it. Your name is shown to the reviewers.':
+      'Sign in to send it. Your name is shown to the reviewers.',
+  'Thank you! Your suggestion was sent.':
+      'Thank you! Your suggestion was sent.',
+  'No connection. Your suggestion will be sent later.':
+      'No connection. Your suggestion will be sent later.',
+  'Please sign in again.': 'Please sign in again.',
+  'The suggestion could not be sent.': 'The suggestion could not be sent.',
+  'This line has no translation.': 'This line has no translation.',
+  'Send': 'Send',
+  'Community chat': 'Community chat',
+  'Talk about translation and practice':
+      'Talk about translation and practice',
+  'Choose a group': 'Choose a group',
+  'No messages yet': 'No messages yet',
+  'Write a message': 'Write a message',
+  'Reply': 'Reply',
+  'Edit message': 'Edit message',
+  'edited': 'edited',
+  'Delete this message?': 'Delete this message?',
+  'Report': 'Report',
+  'What is wrong with this message?': 'What is wrong with this message?',
+  'Thank you. A moderator will look at it.':
+      'Thank you. A moderator will look at it.',
+  'Block this person': 'Block this person',
+  'Blocked. You can undo this in the chat settings.':
+      'Blocked. You can undo this in the chat settings.',
+  'Blocked people': 'Blocked people',
+  'Unblock': 'Unblock',
+  'Chat settings': 'Chat settings',
+  'Name shown in the chat': 'Name shown in the chat',
+  'Sign in to write. Please be kind: no spam and nothing offensive.':
+      'Sign in to write. Please be kind: no spam and nothing offensive.',
+  'Only moderators can write here.': 'Only moderators can write here.',
+  'Hidden until a moderator has looked at it':
+      'Hidden until a moderator has looked at it',
+  'Message removed': 'Message removed',
+  'The chat cannot be reached right now.':
+      'The chat cannot be reached right now.',
+  'Delete account': 'Delete account',
+  'Delete account?': 'Delete account?',
+  'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.':
+      'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.',
+  'Your account was deleted.': 'Your account was deleted.',
+  'The account could not be deleted. Please try again.':
+      'The account could not be deleted. Please try again.',
+  'Other': 'Other',
+  'Try again': 'Try again',
 };

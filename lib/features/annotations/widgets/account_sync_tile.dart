@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/app_localizations.dart';
+import '../../community/services/chat_service.dart';
+import '../../community/services/suggestion_service.dart';
 import '../providers/annotations_provider.dart';
 import '../services/auth_service.dart';
 
@@ -44,6 +46,60 @@ class _AccountSyncTileState extends ConsumerState<AccountSyncTile> {
     setState(() => _busy = true);
     try {
       await ref.read(authServiceProvider).signOut();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// The website's data first: it can only be reached while the account
+  /// still exists.
+  Future<void> _deleteAccount(String userId) async {
+    final loc = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(loc.t('Delete account?')),
+        content: Text(
+          loc.t(
+            'Your account, your synced notes and your chat messages will be '
+            'deleted for good. Notes on this device stay.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(loc.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(loc.t('Delete account')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await SuggestionService.instance.deleteWebsiteAccount();
+      await const ChatService().deleteAccount();
+      await SuggestionService.instance.forget(userId);
+      await ref.read(authServiceProvider).signOut();
+      messenger.showSnackBar(
+        SnackBar(content: Text(loc.t('Your account was deleted.'))),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            loc.t('The account could not be deleted. Please try again.'),
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -157,16 +213,28 @@ class _AccountSyncTileState extends ConsumerState<AccountSyncTile> {
       ),
     );
 
-    if (!_browserTabNotice) return card;
+    final user = authState.isSignedIn ? authState.user : null;
+    if (!_browserTabNotice && user == null) return card;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         card,
-        const SizedBox(height: 8),
-        _BrowserTabNotice(
-          text: loc.signedInCloseBrowserTab,
-          onClose: () => setState(() => _browserTabNotice = false),
-        ),
+        if (_browserTabNotice) ...[
+          const SizedBox(height: 8),
+          _BrowserTabNotice(
+            text: loc.signedInCloseBrowserTab,
+            onClose: () => setState(() => _browserTabNotice = false),
+          ),
+        ],
+        if (user != null)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: _busy ? null : () => _deleteAccount(user.id),
+              style: TextButton.styleFrom(foregroundColor: colors.error),
+              child: Text(loc.t('Delete account')),
+            ),
+          ),
       ],
     );
   }

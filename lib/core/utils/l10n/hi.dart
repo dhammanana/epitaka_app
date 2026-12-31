@@ -1272,4 +1272,62 @@ const Map<String, String> hi = {
 
   'User': 'उपयोगकर्ता',
   'Assistant': 'सहायक',
+
+  // Community: suggestions and chat
+  'Suggest correction': 'सुधार सुझाएँ',
+  'Send a better translation to the reviewers':
+      'बेहतर अनुवाद समीक्षकों को भेजें',
+  'Your translation': 'आपका अनुवाद',
+  'Wrong meaning': 'गलत अर्थ',
+  'Better term': 'बेहतर शब्द',
+  'Typo or grammar': 'वर्तनी या व्याकरण',
+  'Missing text': 'छूटा हुआ पाठ',
+  'Note for the reviewer (optional)': 'समीक्षक के लिए टिप्पणी (वैकल्पिक)',
+  'Sign in to send it. Your name is shown to the reviewers.':
+      'भेजने के लिए साइन इन करें। समीक्षकों को आपका नाम दिखेगा।',
+  'Thank you! Your suggestion was sent.':
+      'धन्यवाद! आपका सुझाव भेज दिया गया।',
+  'No connection. Your suggestion will be sent later.':
+      'कनेक्शन नहीं है। आपका सुझाव बाद में भेजा जाएगा।',
+  'Please sign in again.': 'कृपया फिर से साइन इन करें।',
+  'The suggestion could not be sent.': 'सुझाव नहीं भेजा जा सका।',
+  'This line has no translation.': 'इस पंक्ति का अनुवाद नहीं है।',
+  'Send': 'भेजें',
+  'Community chat': 'सामुदायिक चैट',
+  'Talk about translation and practice': 'अनुवाद और साधना पर बातचीत',
+  'Choose a group': 'एक समूह चुनें',
+  'No messages yet': 'अभी कोई संदेश नहीं',
+  'Write a message': 'संदेश लिखें',
+  'Reply': 'जवाब दें',
+  'Edit message': 'संदेश संपादित करें',
+  'edited': 'संपादित',
+  'Delete this message?': 'यह संदेश हटाएँ?',
+  'Report': 'रिपोर्ट करें',
+  'What is wrong with this message?': 'इस संदेश में क्या गलत है?',
+  'Thank you. A moderator will look at it.':
+      'धन्यवाद। एक मॉडरेटर इसे देखेगा।',
+  'Block this person': 'इस व्यक्ति को ब्लॉक करें',
+  'Blocked. You can undo this in the chat settings.':
+      'ब्लॉक किया गया। चैट सेटिंग में इसे वापस ले सकते हैं।',
+  'Blocked people': 'ब्लॉक किए गए लोग',
+  'Unblock': 'अनब्लॉक करें',
+  'Chat settings': 'चैट सेटिंग',
+  'Name shown in the chat': 'चैट में दिखने वाला नाम',
+  'Sign in to write. Please be kind: no spam and nothing offensive.':
+      'लिखने के लिए साइन इन करें। कृपया विनम्र रहें: स्पैम या अपमानजनक कुछ नहीं।',
+  'Only moderators can write here.': 'यहाँ केवल मॉडरेटर लिख सकते हैं।',
+  'Hidden until a moderator has looked at it':
+      'मॉडरेटर के देखने तक छिपा हुआ',
+  'Message removed': 'संदेश हटाया गया',
+  'The chat cannot be reached right now.':
+      'अभी चैट से संपर्क नहीं हो पा रहा।',
+  'Delete account': 'खाता हटाएँ',
+  'Delete account?': 'खाता हटाएँ?',
+  'Your account, your synced notes and your chat messages will be deleted for good. Notes on this device stay.':
+      'आपका खाता, सिंक किए नोट और चैट संदेश हमेशा के लिए हट जाएँगे। इस डिवाइस के नोट रहेंगे।',
+  'Your account was deleted.': 'आपका खाता हटा दिया गया।',
+  'The account could not be deleted. Please try again.':
+      'खाता नहीं हटाया जा सका। कृपया फिर कोशिश करें।',
+  'Other': 'अन्य',
+  'Try again': 'फिर कोशिश करें',
 };
