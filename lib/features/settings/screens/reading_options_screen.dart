@@ -7,7 +7,7 @@ import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/utils/reading_clipboard.dart' show CopyScope;
 import '../../../features/reader/utils/reader_quote_utils.dart'
-    show pageSystemLabel;
+    show pageSystemLabel, templatePageSystem, templateWithPageSystem;
 import '../widgets/settings_app_bar.dart';
 import '../widgets/settings_section.dart';
 
@@ -368,6 +368,11 @@ class _QuoteFormatSectionState extends ConsumerState<_QuoteFormatSection> {
     final loc = widget.loc;
     final settings = ref.watch(settingsProvider);
 
+    // What the template cites wins over the saved choice (a preset, typing).
+    final pageSystem =
+        templatePageSystem(settings.quoteTemplate) ??
+        settings.quotePageNumberSystem;
+
     return SettingsSection(
       title: loc.quoteFormat,
       colors: colors,
@@ -456,18 +461,25 @@ class _QuoteFormatSectionState extends ConsumerState<_QuoteFormatSection> {
         _DropdownTile(
           icon: Icons.numbers,
           title: loc.pageSystem,
-          subtitle: pageSystemLabel(settings.quotePageNumberSystem),
-          value: pageSystemLabel(settings.quotePageNumberSystem),
+          subtitle: templatePageSystem(settings.quoteTemplate) == null
+              ? loc.pageSystemUnused
+              : pageSystemLabel(pageSystem),
+          value: pageSystemLabel(pageSystem),
           options: [
             pageSystemLabel('vri'),
             pageSystemLabel('pts'),
             pageSystemLabel('thai'),
             pageSystemLabel('my'),
           ],
-          selectedValue: pageSystemLabel(settings.quotePageNumberSystem),
+          selectedValue: pageSystemLabel(pageSystem),
           onSelected: (label) {
             final code = _pageSystemCode(label);
-            ref.read(settingsProvider.notifier).setQuotePageNumberSystem(code);
+            final notifier = ref.read(settingsProvider.notifier);
+            notifier.setQuotePageNumberSystem(code);
+            // Copy reads only the template, so the choice has to land there.
+            notifier.setQuoteTemplate(
+              templateWithPageSystem(settings.quoteTemplate, code),
+            );
           },
           colors: colors,
         ),
@@ -483,7 +495,7 @@ class _QuoteFormatSectionState extends ConsumerState<_QuoteFormatSection> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest.withOpacity(0.4),
+              color: colors.surfaceContainerHighest.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: colors.outlineVariant),
             ),

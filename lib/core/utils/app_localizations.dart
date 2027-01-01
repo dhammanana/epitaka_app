@@ -330,6 +330,8 @@ class AppLocalizations {
   String get systemLabel => _t('System');
   String get template => _t('Template');
   String get pageSystem => _t('Page System');
+  String get pageSystemUnused =>
+      _t('Not used: the template does not name one page');
 
   // ── Display layout popup ──────────────────────────────────────────────
   String get displayNoTranslation => _t('No translation');
