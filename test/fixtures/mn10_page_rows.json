@@ -1,0 +1,35 @@
+{
+ "sentences": [
+  [275, 1, "104.‘‘ Sādhāvuso ’’ ti kho te bhikkhū āyasmato sāriputtassa bhāsitaṃ abhinanditvā anumoditvā āyasmantaṃ sāriputtaṃ uttari pañhaṃ apucchuṃ –", "1.70", null, null, null],
+  [275, 2, "‘‘ siyā panāvuso, aññopi pariyāyo yathā ariyasāvako sammādiṭṭhi hoti, ujugatāssa diṭṭhi, dhamme aveccappasādena samannāgato, āgato imaṃ saddhamman ’’ ti?", null, "1.55", null, null],
+  [276, 1, "‘‘ Siyā, āvuso.", null, null, null, null],
+  [276, 2, "Yato kho, āvuso, ariyasāvako āsavañca pajānāti, āsavasamudayañca pajānāti, āsavanirodhañca pajānāti, āsavanirodhagāminiṃ paṭipadañca pajānāti – ettāvatāpi kho, āvuso, ariyasāvako sammādiṭṭhi hoti, ujugatāssa diṭṭhi, dhamme aveccappasādena samannāgato, āgato imaṃ saddhammaṃ.", null, null, null, null],
+  [276, 3, "Katamo panāvuso, āsavo, katamo āsavasamudayo, katamo āsavanirodho, katamā āsavanirodhagāminī paṭipadāti?", null, null, null, null],
+  [276, 4, "Tayome, āvuso, āsavā – kāmāsavo, bhavāsavo, avijjāsavo.", null, null, null, null],
+  [276, 5, "Avijjāsamudayā āsavasamudayo, avijjānirodhā āsavanirodho, ayameva ariyo aṭṭhaṅgiko maggo āsavanirodhagāminī paṭipadā, seyyathidaṃ – sammādiṭṭhi … pe … sammāsamādhi.", null, null, null, null],
+  [277, 1, "‘‘ Yato kho, āvuso, ariyasāvako evaṃ āsavaṃ pajānāti, evaṃ āsavasamudayaṃ pajānāti, evaṃ āsavanirodhaṃ pajānāti, evaṃ āsavanirodhagāminiṃ paṭipadaṃ pajānāti, so sabbaso rāgānusayaṃ pahāya, paṭighānusayaṃ paṭivinodetvā,‘ asmī ’ ti diṭṭhimānānusayaṃ samūhanitvā, avijjaṃ pahāya vijjaṃ uppādetvā, diṭṭheva dhamme dukkhassantakaro hoti – ettāvatāpi kho, āvuso, ariyasāvako sammādiṭṭhi hoti, ujugatāssa diṭṭhi, dhamme aveccappasādena samannāgato, āgato imaṃ saddhamman ’’ ti.", null, null, "1.102", "1.69"],
+  [278, 1, "Idamavocāyasmā sāriputto.", null, null, null, null],
+  [278, 2, "Attamanā te bhikkhū āyasmato sāriputtassa bhāsitaṃ abhinandunti.", null, null, null, null],
+  [279, 1, "Sammādiṭṭhisuttaṃ niṭṭhitaṃ navamaṃ.[ito paraṃ kesuci potthakesu imāpi gāthāyo § evaṃ dissanti –§ dukkhaṃ jarāmaraṇaṃ upādānaṃ, saḷāyatanaṃ nāmarūpaṃ. viññāṇaṃ yā sā pare, katamā panāvuso padānaṃ § kiṃ jāti taṇhā ca vedanā, avijjāya catukkanayo. cattāri pare katamā, panāvuso padānaṃ kevalaṃ § āhāro ca bhavo phasso, saṅkhāro āsavapañcamo. yāva pañca pare katamā, panāvuso padānaṃ kiṃ § katamanti chabbidhā vuttaṃ, katamāni catubbidhāni. katamo pañcavidho vutto, sabbesaṃ ekasaṅkhānaṃ pañcanayapadāni cāti]", null, null, null, null],
+  [280, 1, "10. Mahāsatipaṭṭhānasuttaṃ", null, null, null, null],
+  [281, 1, "105. Evaṃ me sutaṃ – ekaṃ samayaṃ bhagavā kurūsu viharati kammāsadhammaṃ nāma kurūnaṃ nigamo.", "1.71", null, "1.103", "1.70"],
+  [281, 2, "Tatra kho bhagavā bhikkhū āmantesi –", null, null, null, null],
+  [281, 3, "‘‘ bhikkhavo ’’ ti.", null, null, null, null],
+  [281, 4, "‘‘ Bhadante ’’ ti te bhikkhū bhagavato paccassosuṃ.", null, null, null, null],
+  [281, 5, "Bhagavā etadavoca –", null, null, null, null],
+  [282, 1, "Uddeso", null, null, null, null],
+  [283, 1, "106.‘‘ Ekāyano ayaṃ, bhikkhave, maggo sattānaṃ visuddhiyā, sokaparidevānaṃ [pariddavānaṃ (sī. pī.)] samatikkamāya, dukkhadomanassānaṃ atthaṅgamāya, ñāyassa adhigamāya, nibbānassa sacchikiriyāya, yadidaṃ cattāro satipaṭṭhānā.", null, "1.56", null, null],
+  [284, 1, "‘‘ Katame cattāro?", null, null, null, null],
+  [284, 2, "Idha, bhikkhave, bhikkhu kāye kāyānupassī viharati ātāpī sampajāno satimā, vineyya loke abhijjhādomanassaṃ;", null, null, null, null],
+  [284, 3, "vedanāsu vedanānupassī viharati ātāpī sampajāno satimā, vineyya loke abhijjhādomanassaṃ;", null, null, null, null],
+  [284, 4, "citte cittānupassī viharati ātāpī sampajāno satimā, vineyya loke abhijjhādomanassaṃ;", null, null, null, null],
+  [284, 5, "dhammesu dhammānupassī viharati ātāpī sampajāno satimā, vineyya loke abhijjhādomanassaṃ.", null, null, null, null]
+ ],
+ "headings": [
+  [275, 10, "104"],
+  [280, 4, "10. Mahāsatipaṭṭhānasuttaṃ"],
+  [281, 10, "105"],
+  [282, 5, "Uddeso"],
+  [283, 10, "106"]
+ ]
+}

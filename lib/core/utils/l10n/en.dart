@@ -314,6 +314,8 @@ const Map<String, String> en = {
   'Fast': 'Fast',
   'Template': 'Template',
   'Page System': 'Page System',
+  'Not used: the template does not name one page':
+      'Not used: the template does not name one page',
   'No translation': 'No translation',
   'Hide all translations': 'Hide all translations',
   'Line by line': 'Line by line',

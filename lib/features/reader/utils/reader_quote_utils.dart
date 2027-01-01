@@ -129,6 +129,49 @@ Map<String, String> firstAvailablePageNumbers(List<ParagraphData> paragraphs) {
   return first;
 }
 
+/// What a title and its sentence can differ in: markup, notes in brackets,
+/// page marks ("O0.1") and numbering.
+final _titleNoise = RegExp(
+  r'<[^>]*>|\[[^\]]*\]|\([^)]*\)|[OMPTV]\d+\.\d+|[\d.,\-–\s]',
+);
+
+/// Whether the sentence [pali] is only the heading [title].
+bool isTitleLine(String pali, String title) {
+  final words = pali.replaceAll(_titleNoise, '');
+  return words.isNotEmpty && words == title.replaceAll(_titleNoise, '');
+}
+
+/// Page placeholder of a citation template, with its label if it has one
+/// ("PTS p.{pts_page}").
+final _pageReference = RegExp(
+  r'(?:\b(?:VRI|PTS|Thai|Myanmar)(\s*p\.?\s*|\s+))?\{(vri|pts|thai|myanmar)_page\}',
+  caseSensitive: false,
+);
+
+/// The page system [template] cites, or null when it names none or several.
+String? templatePageSystem(String template) {
+  final found = _pageReference.allMatches(template).toList();
+  if (found.length != 1) return null;
+  final name = found.single[2]!;
+  // The label can have any case, but Copy fills in lower-case fields only.
+  if (!found.single[0]!.contains('{${name}_page}') ||
+      name != name.toLowerCase()) {
+    return null;
+  }
+  return name == 'myanmar' ? 'my' : name;
+}
+
+/// [template] citing [system] ('vri', 'pts', 'thai', 'my') in place of the one
+/// it cites now. A template with no page or several pages is left as it is.
+String templateWithPageSystem(String template, String system) {
+  if (templatePageSystem(template) == null) return template;
+  final name = system == 'my' ? 'myanmar' : system;
+  return template.replaceFirstMapped(_pageReference, (m) {
+    final label = m[1] == null ? '' : '${pageSystemLabel(system)}${m[1]}';
+    return '$label{${name}_page}';
+  });
+}
+
 /// Returns a human-readable label for a page numbering system code.
 String pageSystemLabel(String code) {
   switch (code) {

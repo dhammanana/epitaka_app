@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/database/epitaka_database.dart';
 import '../../../core/database/translation_database.dart';
 import '../../../core/models/translation_version.dart'
     show TranslationFilenameParser;
@@ -29,7 +30,7 @@ import '../utils/commentary_quote_match.dart'
         quoteMatchScore,
         quoteMatchThreshold;
 import '../utils/reader_quote_utils.dart'
-    show buildCitationFromTemplate, firstAvailablePageNumbers;
+    show buildCitationFromTemplate, firstAvailablePageNumbers, isTitleLine;
 import 'jump_service.dart';
 import 'reader_copy_service.dart' show ReaderCopyService;
 
@@ -214,7 +215,7 @@ class SectionCopyService {
         bookId,
         bookName,
         heading,
-        _firstPages(paras),
+        await _startPages(db, bookId, paras),
         paraId: range.start,
       );
       final link = _sectionLink(
@@ -227,6 +228,8 @@ class SectionCopyService {
       Color paliColor;
       Color transColor;
       try {
+        // The catch below gives the fallback colours.
+        if (!context.mounted) throw StateError('unmounted');
         final brightness = Theme.of(context).brightness;
         paliColor = settings.paliColorPair.resolve(brightness);
         transColor = settings.translationColorFor(brightness);
@@ -331,6 +334,8 @@ class SectionCopyService {
       Color paliColor;
       Color transColor;
       try {
+        // The catch below gives the fallback colours.
+        if (!context.mounted) throw StateError('unmounted');
         final brightness = Theme.of(context).brightness;
         paliColor = settings.paliColorPair.resolve(brightness);
         transColor = settings.translationColorFor(brightness);
@@ -350,7 +355,7 @@ class SectionCopyService {
         bookId,
         bookName,
         nearby,
-        _firstPages(paras),
+        await _startPages(db, bookId, paras),
         paraId: paras.first.paraId,
       );
       final link = _sectionLink(
@@ -1345,6 +1350,57 @@ class SectionCopyService {
         html.writeln('<br/>');
       }
     }
+  }
+
+  /// The pages the copied text starts on. The database marks a page only on
+  /// the line where it starts, so the mark is usually before the range. Title
+  /// lines are skipped: a new page is marked on the text under the title.
+  static Future<Map<String, String>> _startPages(
+    EpitakaDatabase db,
+    String bookId,
+    List<_CopyPara> paras,
+  ) async {
+    final text = paras
+        .expand((p) => p.lines.map((line) => (para: p, line: line)))
+        .where((e) {
+          final title = e.para.headingTitle;
+          final level = e.para.headingLevel;
+          if (e.line.pali.trim().isEmpty) return false;
+          // Level 10 is a paragraph number, not a title.
+          if (title == null || level == null || level >= 10) return true;
+          return !isTitleLine(e.line.pali, title);
+        })
+        .firstOrNull;
+    if (text == null) return _firstPages(paras);
+
+    const columns = {
+      'vri': 'vripage',
+      'pts': 'ptspage',
+      'thai': 'thaipage',
+      'my': 'mypage',
+    };
+    final marks = [
+      for (final e in columns.entries)
+        '(SELECT ${e.value} FROM sentences WHERE book_id = ?1 '
+            "AND ${e.value} != '' AND (para_id, line_id) <= (?2, ?3) "
+            'ORDER BY para_id DESC, line_id DESC LIMIT 1) AS ${e.key}',
+    ].join(', ');
+    final row = await db
+        .customSelect(
+          'SELECT $marks',
+          variables: [
+            Variable.withString(bookId),
+            Variable.withInt(text.line.paraId),
+            Variable.withInt(text.line.lineId),
+          ],
+        )
+        .getSingle();
+    return {
+      ..._firstPages(paras),
+      for (final key in columns.keys)
+        if ((row.data[key] as String?)?.isNotEmpty ?? false)
+          key: row.data[key] as String,
+    };
   }
 
   static Map<String, String> _firstPages(List<_CopyPara> paras) {
